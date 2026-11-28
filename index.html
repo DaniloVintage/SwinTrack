@@ -876,19 +876,39 @@ function renderHistory() {
     : swimmerRecords.map((h, idx) => {
         const globalIdx = historyData.indexOf(h);
         const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
+
+        // Buscar el Récord Personal (PB) del nadador en esta misma prueba y piscina
+        const sameEventRecords = swimmerRecords.filter(r => r.event === h.event && r.pool === h.pool);
+        const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
+        const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
+
         const splitsHtml = (h.splits && h.splits.length > 0)
-          ? `<div id="hist-splits-${idx}" class="hidden" style="background:#0f172a;color:#f8fafc;padding:10px;border-radius:8px;margin-top:8px;font-size:0.85rem;border:1px solid #334155;">
-              ${h.splits.map(s => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b;">
-                <span style="color:#38bdf8;font-weight:bold;">${s.dist}m</span>
-                <span style="color:#f8fafc;">Parcial: <strong>${formatTime(s.lap)}</strong></span>
-                <span style="color:#cbd5e1;">Acum: ${formatTime(s.cum)}</span>
-              </div>`).join('')}
+          ? `<div id="hist-splits-${idx}" class="hidden" style="background:#0f172a;color:#f8fafc;padding:10px;border-radius:8px;margin-top:8px;font-size:0.83rem;border:1px solid #334155;">
+              ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.75rem;color:#38bdf8;margin-bottom:6px;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
+              ${h.splits.map(s => {
+                let diffBadge = '';
+                if (!isPB && bestRecord?.splits) {
+                  const pbSplit = bestRecord.splits.find(ps => ps.dist === s.dist);
+                  if (pbSplit) {
+                    const diff = s.lap - pbSplit.lap;
+                    const sign = diff > 0 ? '+' : '';
+                    const color = diff <= 0 ? '#34d399' : '#f87171';
+                    diffBadge = `<span style="color:${color};font-weight:bold;margin-left:4px;">(${sign}${diff.toFixed(2)}s)</span>`;
+                  }
+                }
+                return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b;">
+                  <span style="color:#38bdf8;font-weight:bold;">${s.dist}m</span>
+                  <span style="color:#f8fafc;">Parcial: <strong>${formatTime(s.lap)}</strong>${diffBadge}</span>
+                  <span style="color:#cbd5e1;">Acum: ${formatTime(s.cum)}</span>
+                </div>`;
+              }).join('')}
             </div>`
           : '';
+
         return `<div style="border-bottom:1px solid #334155;padding:10px 0;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div style="flex:1;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
-              <strong style="color:#f8fafc;font-size:0.95rem;">${eventLabel} (${h.pool})</strong> <span style="color:#38bdf8;">${h.splits?.length ? '▾' : ''}</span><br>
+              <strong style="color:#f8fafc;font-size:0.95rem;">${eventLabel} (${h.pool})</strong> ${isPB ? '<span style="background:rgba(16,185,129,0.2);color:#34d399;padding:2px 6px;border-radius:6px;font-size:0.72rem;font-weight:bold;">🏆 PB</span>' : ''} <span style="color:#38bdf8;">${h.splits?.length ? '▾' : ''}</span><br>
               <small style="color:#cbd5e1;">${h.date}</small>
             </div>
             <div style="text-align:right;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
@@ -924,6 +944,7 @@ function renderHistory() {
   });
   ctx.stroke();
 }
+
 
 
 function exportCSV() {
