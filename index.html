@@ -238,9 +238,10 @@ font-weight: 900;
   </div>
 
   <!-- CÁLCULO MANUAL -->
+    <!-- CÁLCULO MANUAL, INVERSO Y ESTRATEGIA DE RITMO -->
   <div id="view-manual" class="hidden">
     <div class="card">
-      <h3>Calculadora Manual (WAQ y RFEN)</h3>
+      <h3>1. Marca ➔ Puntos WAQ y Mínima</h3>
       <div class="row">
         <div>
           <label>Piscina</label>
@@ -256,7 +257,54 @@ font-weight: 900;
       <button class="btn-primary" onclick="calcManual()">Comprobar Puntos y Mínima</button>
       <div id="manualOutput" style="margin-top:14px;"></div>
     </div>
+
+    <div class="card">
+      <h3>2. Puntos WAQ Objetivo ➔ Marca Necesaria</h3>
+      <div class="row">
+        <div>
+          <label>Piscina</label>
+          <select id="invPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
+        </div>
+        <div>
+          <label>Prueba</label>
+          <select id="invEvent" class="event-selector"></select>
+        </div>
+      </div>
+      <label>Puntos WAQ Objetivo (ej. 800)</label>
+      <input type="number" id="invPointsInput" placeholder="Ej. 815" min="1" max="1200">
+      <button class="btn-primary" onclick="calcInverseWAQ()">Calcular Marca Necesaria</button>
+      <div id="invOutput" style="margin-top:14px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>3. Planificador de Parciales (Pace)</h3>
+      <div class="row">
+        <div>
+          <label>Distancia</label>
+          <select id="paceDist">
+            <option value="100">100m</option>
+            <option value="200" selected>200m</option>
+            <option value="400">400m</option>
+            <option value="800">800m</option>
+            <option value="1500">1500m</option>
+          </select>
+        </div>
+        <div>
+          <label>Estrategia</label>
+          <select id="paceStrategy">
+            <option value="even">Ritmo Uniforme</option>
+            <option value="positive">Salida Rápida (+1.5%)</option>
+            <option value="negative">De Menos a Más (-1.5%)</option>
+          </select>
+        </div>
+      </div>
+      <label>Tiempo Objetivo (mm:ss.cc)</label>
+      <input type="text" id="paceTimeInput" placeholder="Ej. 2:00.15">
+      <button class="btn-outline" style="border-color:var(--accent);color:var(--accent);" onclick="calcPacePlan()">Generar Tabla de Paso (cada 50m)</button>
+      <div id="paceOutput" style="margin-top:12px;"></div>
+    </div>
   </div>
+
 
   <!-- HISTORIAL Y ESTADÍSTICAS -->
   <div id="view-history" class="hidden">
@@ -965,6 +1013,85 @@ function importBackup(e) {
     }
   };
   reader.readAsText(file);
+}
+
+  function calcInverseWAQ() {
+  if (profiles.length === 0) return alert("Crea primero un perfil de nadador.");
+  const p = profiles[activeIdx];
+  const pts = parseInt(document.getElementById('invPointsInput').value);
+  if (isNaN(pts) || pts <= 0) return alert("Introduce una puntuación válida (ej. 800).");
+
+  const pool = document.getElementById('invPool').value;
+  const event = document.getElementById('invEvent').value;
+  const base = WAQ_BASE[pool]?.[p.sex]?.[event];
+
+  if (!base) {
+    document.getElementById('invOutput').innerHTML = `<div style="color:#cbd5e1;font-size:0.85rem;">No hay tiempo base oficial para esta prueba en ${pool}.</div>`;
+    return;
+  }
+
+  // Despeje inverso ajustando a la centésima inferior para asegurar el puntaje
+  let targetSec = base / Math.cbrt(pts / 1000);
+  targetSec = Math.floor(targetSec * 100) / 100;
+  while (calcWAQ(pool, p.sex, event, targetSec) < pts && targetSec > 0.01) {
+    targetSec = parseFloat((targetSec - 0.01).toFixed(2));
+  }
+
+  const dist = parseInt(event.split('_'));
+  document.getElementById('invOutput').innerHTML = `
+    <div style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid #334155;">
+      <div style="font-size:0.85rem;color:#cbd5e1;">Para alcanzar <strong>${pts} pts WAQ</strong> (${p.sex} · ${pool}):</div>
+      <div style="font-size:1.5rem;font-weight:bold;color:var(--accent);margin:4px 0;">Marca necesaria: ${formatTime(targetSec)}</div>
+      <button class="btn-outline" style="margin-top:8px;padding:8px;font-size:0.82rem;" onclick="sendToPace(${dist}, '${formatTime(targetSec)}')">📊 Ver parciales cada 50m para esta marca</button>
+    </div>
+  `;
+}
+
+function sendToPace(dist, timeStr) {
+  if ([100, 200, 400, 800, 1500].includes(dist)) {
+    document.getElementById('paceDist').value = dist;
+  }
+  document.getElementById('paceTimeInput').value = timeStr;
+  calcPacePlan();
+  document.getElementById('paceOutput').scrollIntoView({ behavior: 'smooth' });
+}
+
+function calcPacePlan() {
+  const totalSec = parseTime(document.getElementById('paceTimeInput').value);
+  if (isNaN(totalSec) || totalSec <= 0) return alert("Introduce un tiempo objetivo válido (ej. 2:00.15).");
+
+  const dist = parseInt(document.getElementById('paceDist').value);
+  const strategy = document.getElementById('paceStrategy').value;
+  const laps = dist / 50;
+  const avg50 = totalSec / laps;
+
+  let factor = 0;
+  if (strategy === 'positive') factor = -0.015; // Primera mitad más rápida
+  if (strategy === 'negative') factor = 0.015;  // Segunda mitad más rápida
+
+  let cum = 0;
+  let rows = '';
+  for (let i = 0; i < laps; i++) {
+    const progress = laps > 1 ? (i / (laps - 1)) * 2 - 1 : 0; // de -1 a +1
+    let lapTime = (i === 0)
+      ? avg50 * (1 + factor * progress) - 1.2 // Ajuste por salida desde poyete en el primer 50
+      : avg50 * (1 + factor * progress) + (1.2 / (laps - 1));
+    if (i === laps - 1) lapTime = totalSec - cum; // Ajuste exacto al total en el último 50
+    cum += lapTime;
+
+    rows += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;font-size:0.88rem;">
+      <span style="color:#38bdf8;font-weight:bold;">${(i + 1) * 50}m</span>
+      <span>Parcial: <strong>${formatTime(lapTime)}</strong></span>
+      <span style="color:#cbd5e1;">Paso: ${formatTime(cum)}</span>
+    </div>`;
+  }
+
+  document.getElementById('paceOutput').innerHTML = `
+    <div style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;">
+      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:6px;">Ritmo medio: <strong>${formatTime(avg50)}</strong> / 50m</div>
+      ${rows}
+    </div>
+  `;
 }
 
 init();
