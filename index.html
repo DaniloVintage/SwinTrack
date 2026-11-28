@@ -241,7 +241,7 @@ font-weight: 900;
   </div>
   <!-- CRONÓMETRO EN CASCADA (HASTA 12 NADADORES) -->
   <div id="view-cascada" class="hidden">
-    <div class="card" id="cascada-setup">
+        <div class="card" id="cascada-setup">
       <h3>🌊 Salidas en Cascada (Calle Concurrida)</h3>
       <div class="row">
         <div>
@@ -268,18 +268,41 @@ font-weight: 900;
           </select>
         </div>
       </div>
-      <label>Distancia de la serie</label>
-      <select id="casDist">
-        <option value="50">50m</option>
-        <option value="100" selected>100m</option>
-        <option value="200">200m</option>
-        <option value="400">400m</option>
-        <option value="800">800m</option>
-        <option value="1500">1500m</option>
+
+      <div class="row">
+        <div>
+          <label>Nº Series</label>
+          <input type="number" id="casTotalSeries" value="1" min="1" max="30">
+        </div>
+        <div>
+          <label>Distancia</label>
+          <select id="casDist">
+            <option value="50">50m</option>
+            <option value="100" selected>100m</option>
+            <option value="200">200m</option>
+            <option value="400">400m</option>
+            <option value="800">800m</option>
+            <option value="1500">1500m</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Descanso entre series (tras llegar el último)</label>
+      <select id="casRest">
+        <option value="10">10 segundos</option>
+        <option value="15">15 segundos</option>
+        <option value="20" selected>20 segundos</option>
+        <option value="30">30 segundos</option>
+        <option value="40">40 segundos</option>
+        <option value="45">45 segundos</option>
+        <option value="60">1 minuto (60s)</option>
+        <option value="90">1 min 30s (90s)</option>
       </select>
-      <div id="casNamesList" style="margin-top:10px;max-height:240px;overflow-y:auto;"></div>
-      <button class="btn-green" onclick="startCascada()">▶ INICIAR CASCADA (SALIDA #1)</button>
+
+      <div id="casNamesList" style="margin-top:10px;max-height:200px;overflow-y:auto;"></div>
+      <button class="btn-green" onclick="startCascada()">▶ INICIAR CASCADA (SERIE 1)</button>
     </div>
+
 
     <div class="lcd-bezel hidden" id="cascada-running">
       <div class="lcd-screen">
@@ -1129,16 +1152,24 @@ document.addEventListener('pointerdown', function(e) {
     return;
   }
 
-  const cascadaBox = document.getElementById('cascada-running');
+    const cascadaBox = document.getElementById('cascada-running');
   if (cascadaBox && !cascadaBox.classList.contains('hidden')) {
     const now = Date.now();
-    if (now - lastTapTime < 250) return;
+    if (now - lastTapTime < 350) return;
     lastTapTime = now;
     e.preventDefault();
+
+    if (casMode === 'rest') {
+      casCurrentSerie++;
+      beginCascadaSerie();
+      return;
+    }
+
     const nextIdx = casSwimmers.findIndex(s => s.netTime === null && s.idx <= casStartedCount);
     if (nextIdx !== -1) finishCascadaSwimmer(nextIdx);
   }
 });
+
 
 
 
@@ -1464,6 +1495,7 @@ document.addEventListener('pointerdown', function(e) {
 })();
 
   let casTimer = null, casStart = 0, casSwimmers = [], casIntervalSec = 5, casStartedCount = 0;
+let casMode = 'swim', casCurrentSerie = 1, casTotalSeries = 1, casRestSec = 20, casLastBeepSec = -1;
 
 function openCascadaSetup() {
   showTab('cascada');
@@ -1485,32 +1517,37 @@ function renderCascadaInputs() {
 }
 
 function startCascada() {
+  casIntervalSec = parseInt(document.getElementById('casInterval').value);
+  casTotalSeries = parseInt(document.getElementById('casTotalSeries').value) || 1;
+  casRestSec = parseInt(document.getElementById('casRest').value) || 20;
+  casCurrentSerie = 1;
+
+  document.getElementById('cascada-setup').classList.add('hidden');
+  document.getElementById('cascada-running').classList.remove('hidden');
+  beginCascadaSerie();
+}
+
+function beginCascadaSerie() {
+  casMode = 'swim';
   vibrate(50);
-  playBeep(1760, 0.5); // Pitido de salida para el Nadador #1
+  playBeep(1760, 0.5); // Pitido fuerte de salida para el Nadador #1
   keepScreenOn();
 
   const count = parseInt(document.getElementById('casCount').value);
-  casIntervalSec = parseInt(document.getElementById('casInterval').value);
   const dist = document.getElementById('casDist').value;
 
   casSwimmers = [];
   for (let i = 0; i < count; i++) {
     const name = document.getElementById(`casName_${i}`).value.trim() || `Nadador ${i + 1}`;
-    casSwimmers.push({
-      idx: i + 1,
-      name: name,
-      offset: i * casIntervalSec,
-      netTime: null
-    });
+    casSwimmers.push({ idx: i + 1, name: name, offset: i * casIntervalSec, netTime: null });
   }
 
   casStartedCount = 1;
   casStart = performance.now();
 
-  document.getElementById('cascada-setup').classList.add('hidden');
-  document.getElementById('cascada-running').classList.remove('hidden');
-  document.getElementById('casRunTitle').textContent = `CASCADA ${dist}M (CADA ${casIntervalSec}S)`;
+  document.getElementById('casRunTitle').textContent = `SERIE ${casCurrentSerie}/${casTotalSeries} · ${dist}M (${casIntervalSec}S)`;
   document.getElementById('casNextStart').textContent = `SALIDAS: 1/${count}`;
+  document.getElementById('casStatusInfo').textContent = 'TOCA PANTALLA O NÚMERO';
   document.getElementById('casDoneInfo').textContent = `META: 0/${count}`;
 
   renderCascadaGrid();
@@ -1520,7 +1557,6 @@ function startCascada() {
     const elapsed = (performance.now() - casStart) / 1000;
     document.getElementById('casChronoTime').textContent = formatTime(elapsed);
 
-    // Dar salida automática con pitido fuerte a los siguientes nadadores cada X segundos
     const expectedStarted = Math.min(count, Math.floor(elapsed / casIntervalSec) + 1);
     if (expectedStarted > casStartedCount) {
       casStartedCount = expectedStarted;
@@ -1531,6 +1567,87 @@ function startCascada() {
     }
   }, 25);
 }
+function beginCascadaRest() {
+  casMode = 'rest';
+  casStart = performance.now();
+  casLastBeepSec = -1;
+
+  document.getElementById('casRunTitle').textContent = `DESCANSO (${casRestSec}S) ➔ SERIE ${casCurrentSerie + 1}/${casTotalSeries}`;
+  document.getElementById('casNextStart').textContent = 'PAUSA';
+  document.getElementById('casStatusInfo').textContent = 'TOCA PARA SALIR YA';
+
+  clearInterval(casTimer);
+  casTimer = setInterval(() => {
+    const elapsed = (performance.now() - casStart) / 1000;
+    const remaining = Math.max(0, casRestSec - elapsed);
+    document.getElementById('casChronoTime').textContent = formatTime(remaining);
+
+    // Pitido corto + vibración en los últimos 3 segundos (3, 2, 1)
+    const secCeil = Math.ceil(remaining);
+    if (secCeil <= 3 && secCeil > 0 && secCeil !== casLastBeepSec) {
+      casLastBeepSec = secCeil;
+      vibrate(60);
+      playBeep(950, 0.15);
+    }
+    if (remaining <= 0) {
+      casCurrentSerie++;
+      beginCascadaSerie();
+    }
+  }, 30);
+}
+
+function renderCascadaGrid() {
+  const grid = document.getElementById('casGrid');
+  grid.innerHTML = casSwimmers.map((s, i) => {
+    const hasStarted = s.idx <= casStartedCount;
+    if (s.netTime !== null) {
+      return `<div style="background:rgba(16,185,129,0.2);border:1px solid #10b981;border-radius:10px;padding:8px 4px;text-align:center;">
+        <div style="font-size:0.75rem;color:#34d399;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${s.idx} ${s.name}</div>
+        <div style="font-size:1.05rem;font-weight:900;color:#f8fafc;margin-top:2px;">${formatTime(s.netTime)}</div>
+      </div>`;
+    }
+    return `<button onclick="finishCascadaSwimmer(${i})" style="margin:0;padding:10px 4px;border-radius:10px;background:${hasStarted ? '#0284c7' : '#334155'};color:white;border:1px solid ${hasStarted ? '#38bdf8' : '#475569'};">
+      <div style="font-size:0.85rem;font-weight:900;">#${s.idx}</div>
+      <div style="font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}</div>
+      <div style="font-size:0.68rem;opacity:0.85;margin-top:2px;">+${s.offset}s</div>
+    </button>`;
+  }).join('');
+}
+
+function finishCascadaSwimmer(i) {
+  if (casMode !== 'swim') return;
+  const s = casSwimmers[i];
+  if (!s || s.netTime !== null) return;
+  const elapsed = (performance.now() - casStart) / 1000;
+  if (elapsed < s.offset) return alert(`El nadador #${s.idx} aún no ha salido (sale a los ${s.offset}s).`);
+
+  vibrate(40);
+  s.netTime = parseFloat((elapsed - s.offset).toFixed(2));
+  const doneCount = casSwimmers.filter(x => x.netTime !== null).length;
+  document.getElementById('casDoneInfo').textContent = `META: ${doneCount}/${casSwimmers.length}`;
+  renderCascadaGrid();
+
+  // Cuando llega el último nadador de la serie:
+  if (doneCount === casSwimmers.length) {
+    if (casCurrentSerie < casTotalSeries) {
+      beginCascadaRest();
+    } else {
+      clearInterval(casTimer);
+      releaseScreen();
+      vibrate();
+      playBeep(1760, 0.6);
+      document.getElementById('casStatusInfo').textContent = '✅ BLOQUE COMPLETADO';
+    }
+  }
+}
+
+function stopCascada() {
+  clearInterval(casTimer);
+  releaseScreen();
+  document.getElementById('cascada-running').classList.add('hidden');
+  document.getElementById('cascada-setup').classList.remove('hidden');
+}
+
 
 function renderCascadaGrid() {
   const grid = document.getElementById('casGrid');
