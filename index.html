@@ -4,146 +4,383 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SwimTrack Pro — WAQ & RFEN</title>
-
-
-<style>
-  .lcd-bezel {
-    background: linear-gradient(145deg, #1e293b, #0f172a);
-    border: 4px solid #334155;
-    border-radius: 22px;
-    padding: 14px;
-    box-shadow: inset 0 2px 6px rgba(255,255,255,0.08), 0 10px 25px rgba(0,0,0,0.6);
-    margin-bottom: 14px;
-  }
-  .lcd-screen {
-    background: #9ead95;
-    border: 3px solid #475569;
-    border-radius: 10px;
-    padding: 14px 12px;
-    box-shadow: inset 0 4px 10px rgba(0,0,0,0.35);
-    color: #111810;
-    position: relative;
-  }
-  .lcd-top-bar {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    border-bottom: 1px solid rgba(17,24,16,0.25);
-    padding-bottom: 4px;
-    margin-bottom: 6px;
-  }
-  .lcd-digits-wrap {
-    position: relative;
-    text-align: center;
-    font-family: 'Courier New', Courier, monospace;
-font-weight: 900;
-    font-size: 3.8rem;
-    line-height: 1;
-    padding: 6px 0;
-  }
-  .lcd-ghost {
-    color: rgba(17, 24, 16, 0.11);
-    user-select: none;
-  }
-  .lcd-real {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 6px;
-    color: #0f170e;
-    text-shadow: 1px 1px 0px rgba(17,24,16,0.18);
-  }
-  .lcd-sub {
-    display: flex;
-    justify-content: space-between;
-    font-family: 'Courier New', Courier, monospace;
-font-weight: 900;
-    font-size: 1.25rem;
-    border-top: 1px solid rgba(17,24,16,0.2);
-    padding-top: 6px;
-    margin-top: 4px;
-  }
-  .phys-buttons {
-    display: flex;
-    gap: 12px;
-    margin-top: 12px;
-  }
-  .btn-phys-lap {
-    flex: 1;
-    background: linear-gradient(180deg, #facc15, #ca8a04);
-    color: #1c1917;
-    border-bottom: 5px solid #854d0e;
-    border-radius: 14px;
-    padding: 22px 10px;
-    font-size: 1.05rem;
-    font-weight: 900;
-    margin: 0;
-  }
-  .btn-phys-lap:active { transform: translateY(3px); border-bottom-width: 2px; }
-  .btn-phys-stop {
-    flex: 1.4;
-    background: linear-gradient(180deg, #38bdf8, #0284c7);
-    color: #082f49;
-    border-bottom: 5px solid #075985;
-    border-radius: 14px;
-    padding: 22px 10px;
-    font-size: 1.15rem;
-    font-weight: 900;
-    margin: 0;
-  }
-  .btn-phys-stop.finish {
-    background: linear-gradient(180deg, #f87171, #dc2626);
-    color: white;
-    border-bottom-color: #7f1d1d;
-  }
-  .btn-phys-stop:active { transform: translateY(3px); border-bottom-width: 2px; }
-</style>
-
-
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#090d16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SwimTrack">
 <link rel="icon" href="data:,">
 <style>
-    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #10b981; --red: #ef4444; --text: #f8fafc; --muted: #cbd5e1; }
-  .card, .splits-list, .split-item, #historyList, #manualOutput { color: #f8fafc; }
-  .splits-list span, .split-item span, .split-item strong { color: #f8fafc; }
-  small { color: #cbd5e1 !important; }
-  .lcd-screen, .lcd-screen * { color: #0f170e !important; }
-  .lcd-ghost { color: rgba(17, 24, 16, 0.12) !important; }
+  :root {
+    --bg: #090d16;
+    --surface: #111827;
+    --surface-2: #192234;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --accent: #0ea5e9;
+    --accent-hover: #0284c7;
+    --green: #10b981;
+    --red: #e11d48;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --radius: 14px;
+  }
 
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: var(--bg);
-  header { background: var(--card); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10; }
-  header h1 { margin: 0; font-size: 1.05rem; color: var(--accent); }
-  #activeSwimmerSelect { width: auto; max-width: 190px; padding: 6px 8px; font-size: 0.85rem; background: #0f172a; border: 1px solid #475569; color: white; border-radius: 8px; }
-  .container { max-width: 500px; margin: 0 auto; padding: 14px; }
-  .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
-  h3 { margin-top: 0; font-size: 1.05rem; }
-  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
-  input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 0.95rem; }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    background: rgba(9, 13, 22, 0.85);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: #ffffff;
+  }
+
+  #activeSwimmerSelect {
+    width: auto;
+    max-width: 175px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    border-radius: 10px;
+  }
+
+  .container {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 14px 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  h3 {
+    margin: 0 0 12px 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    color: #ffffff;
+  }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+    margin: 12px 0 5px 0;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: #ffffff;
+    font-size: 0.95rem;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
   .row { display: flex; gap: 10px; }
   .row > div { flex: 1; }
-  button { width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: bold; cursor: pointer; margin-top: 12px; }
-  .btn-primary { background: var(--accent); color: white; }
-  .btn-green { background: var(--green); color: #052e16; font-size: 1.15rem; padding: 20px; }
-  .btn-red { background: var(--red); color: white; font-size: 1.15rem; padding: 20px; }
-  .btn-outline { background: transparent; border: 1px solid #475569; color: var(--text); }
-  .chrono-display { font-size: 3.1rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 14px 0; color: #38bdf8; }
-  .splits-list { max-height: 170px; overflow-y: auto; font-size: 0.88rem; border-top: 1px solid #334155; padding-top: 8px; }
-  .split-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #0f172a; }
-  .badge-ok { background: rgba(16,185,129,0.2); color: #34d399; padding: 8px 10px; border-radius: 8px; font-weight: bold; margin-top: 8px; font-size: 0.88rem; }
-  .badge-no { background: rgba(239,68,68,0.2); color: #f87171; padding: 8px 10px; border-radius: 8px; font-weight: bold; margin-top: 8px; font-size: 0.88rem; }
-  nav { position: fixed; bottom: 0; width: 100%; background: var(--card); display: flex; border-top: 1px solid #334155; z-index: 10; }
-  nav button { margin: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 0.8rem; padding: 12px 4px; }
-  nav button.active { color: var(--accent); border-top: 2px solid var(--accent); }
-  .hidden { display: none; }
-  canvas { width: 100%; height: 180px; background: #0f172a; border-radius: 8px; margin-top: 10px; }
+
+  button {
+    width: 100%;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 11px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+
+  button:active { transform: scale(0.985); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.25);
+  }
+
+  .btn-green {
+    background: var(--green);
+    color: #042f1e;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(16, 185, 129, 0.25);
+  }
+
+  .btn-red {
+    background: var(--red);
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .btn-outline {
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+  }
+
+  #view-home .card button {
+    text-align: left;
+    padding: 15px 16px;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .splits-list {
+    max-height: 185px;
+    overflow-y: auto;
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .split-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 2px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .badge-ok {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #34d399;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-top: 8px;
+    font-size: 0.84rem;
+  }
+
+  .badge-no {
+    background: rgba(225, 29, 72, 0.14);
+    border: 1px solid rgba(225, 29, 72, 0.35);
+    color: #fda4af;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-top: 8px;
+    font-size: 0.84rem;
+  }
+
+  /* CARCASA CRONÓMETRO CLÁSICO PROFESIONAL */
+  .lcd-bezel {
+    background: linear-gradient(180deg, #262f40 0%, #141923 100%);
+    border: 2px solid #374151;
+    border-radius: 26px;
+    padding: 16px 14px 18px;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.15),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.6),
+      0 14px 30px rgba(0, 0, 0, 0.55);
+    margin-bottom: 14px;
+  }
+
+  .lcd-screen {
+    background: radial-gradient(circle at 50% 45%, #b4c2ab 0%, #99a890 100%);
+    border: 4px solid #0f131a;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow:
+      inset 0 4px 12px rgba(0, 0, 0, 0.42),
+      0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #141c14 !important;
+    position: relative;
+  }
+
+  .lcd-screen * { color: #141c14 !important; }
+
+  .lcd-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(20, 28, 20, 0.22);
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+
+  .lcd-digits-wrap {
+    position: relative;
+    text-align: center;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    font-size: 3.35rem;
+    letter-spacing: -1.5px;
+    line-height: 1.05;
+    padding: 8px 0;
+  }
+
+  .lcd-ghost {
+    color: rgba(20, 28, 20, 0.09) !important;
+    user-select: none;
+  }
+
+  .lcd-real {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    color: #111811 !important;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .lcd-sub {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border-top: 1px solid rgba(20, 28, 20, 0.22);
+    padding-top: 6px;
+    margin-top: 4px;
+  }
+
+  /* PULSADORES FÍSICOS ESTILO CRONÓMETRO DE PISCINA */
+  .phys-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .btn-phys-lap {
+    flex: 1;
+    background: linear-gradient(180deg, #4b5563 0%, #374151 100%);
+    color: #f9fafb;
+    border: 1px solid #6b7280;
+    border-bottom: 4px solid #1f2937;
+    border-radius: 14px;
+    padding: 18px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    margin: 0;
+  }
+
+  .btn-phys-lap:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+  .btn-phys-stop {
+    flex: 1.45;
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff;
+    border: 1px solid #38bdf8;
+    border-bottom: 4px solid #0c4a6e;
+    border-radius: 14px;
+    padding: 18px 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    margin: 0;
+  }
+
+  .btn-phys-stop.finish {
+    background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+    border-color: #fb7185;
+    border-bottom-color: #881337;
+  }
+
+  .btn-phys-stop:active { transform: translateY(2px); border-bottom-width: 2px; }
+
+  /* BARRA DE NAVEGACIÓN INFERIOR */
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(17, 24, 39, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    display: flex;
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 20;
+  }
+
+  nav button {
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 11px 4px;
+    border-top: 2px solid transparent;
+  }
+
+  nav button.active {
+    color: var(--accent);
+    border-top-color: var(--accent);
+  }
+
+  .hidden { display: none !important; }
+
+  canvas {
+    width: 100%;
+    height: 185px;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-top: 10px;
+  }
 </style>
+
 </head>
 <body>
 
