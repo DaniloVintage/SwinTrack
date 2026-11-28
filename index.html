@@ -1126,8 +1126,20 @@ document.addEventListener('pointerdown', function(e) {
   if (seriesBox && !seriesBox.classList.contains('hidden')) {
     e.preventDefault();
     handleSeriesTap();
+    return;
+  }
+
+  const cascadaBox = document.getElementById('cascada-running');
+  if (cascadaBox && !cascadaBox.classList.contains('hidden')) {
+    const now = Date.now();
+    if (now - lastTapTime < 250) return;
+    lastTapTime = now;
+    e.preventDefault();
+    const nextIdx = casSwimmers.findIndex(s => s.netTime === null && s.idx <= casStartedCount);
+    if (nextIdx !== -1) finishCascadaSwimmer(nextIdx);
   }
 });
+
 
 
   function exportBackup() {
