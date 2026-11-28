@@ -1517,7 +1517,7 @@ function renderCascadaInputs() {
 }
 
 function startCascada() {
-  casIntervalSec = parseInt(document.getElementById('casInterval').value);
+  casIntervalSec = parseInt(document.getElementById('casInterval').value);|| 5;
   casTotalSeries = parseInt(document.getElementById('casTotalSeries').value) || 1;
   casRestSec = parseInt(document.getElementById('casRest').value) || 20;
   casCurrentSerie = 1;
@@ -1627,12 +1627,12 @@ function finishCascadaSwimmer(i) {
   document.getElementById('casDoneInfo').textContent = `META: ${doneCount}/${casSwimmers.length}`;
   renderCascadaGrid();
 
-  // Cuando llega el último nadador de la serie:
+  // Cuando llega el último nadador de esta serie:
   if (doneCount === casSwimmers.length) {
-    if (casCurrentSerie < casTotalSeries) {
+    clearInterval(casTimer);
+    if (Number(casCurrentSerie) < Number(casTotalSeries)) {
       beginCascadaRest();
     } else {
-      clearInterval(casTimer);
       releaseScreen();
       vibrate();
       playBeep(1760, 0.6);
@@ -1640,6 +1640,7 @@ function finishCascadaSwimmer(i) {
     }
   }
 }
+
 
 function stopCascada() {
   clearInterval(casTimer);
