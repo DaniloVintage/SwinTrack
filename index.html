@@ -249,7 +249,7 @@ font-weight: 900;
           <select id="casCount" onchange="renderCascadaInputs()">
             <option value="2">2 nadadores</option>
             <option value="3">3 nadadores</option>
-            <option value="4" selected>4 nadadores</option>
+            <option value="4" selected>>4 nadadores</option>
             <option value="5">5 nadadores</option>
             <option value="6">6 nadadores</option>
             <option value="7">7 nadadores</option>
@@ -793,10 +793,10 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  ['home','crono','manual','history','perfil','series','cascada'].forEach(v => document.getElementById('view-'+v).classList.add('hidden'));
+  ['home','crono','manual','history','perfil','series','cascada'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('view-'+tab).classList.remove('hidden');
-  document.getElementById('nav-'+tab).classList.add('active');
+  document.getElementById('view-'+tab)?.classList.remove('hidden');
+  document.getElementById('nav-'+tab)?.classList.add('active');
   if (tab === 'history') renderHistory();
 }
 
