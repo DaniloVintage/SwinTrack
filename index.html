@@ -163,6 +163,8 @@ font-weight: 900;
       <p id="homeWelcome" style="color:var(--muted);font-size:0.9rem;margin-top:0;"></p>
       <button class="btn-primary" onclick="showTab('crono')">⏱️ Iniciar Cronómetro en Vivo</button>
       <button class="btn-outline" onclick="showTab('manual')">🔢 Calcular Marca Manualmente</button>
+    <button class="btn-outline" style="border-color:var(--green);color:#34d399;" onclick="showTab('series')">🔁 Cronómetro de Series (Entrenamiento)</button>
+
     </div>
   </div>
 
@@ -239,6 +241,63 @@ font-weight: 900;
 
   <!-- CÁLCULO MANUAL -->
     <!-- CÁLCULO MANUAL, INVERSO Y ESTRATEGIA DE RITMO -->
+  <!-- MODO ENTRENAMIENTO: SERIES Y DESCANSOS -->
+  <div id="view-series" class="hidden">
+    <div class="card" id="series-setup">
+      <h3>🔁 Configurar Bloque de Series</h3>
+      <div class="row">
+        <div>
+          <label>Nº Repeticiones</label>
+          <input type="number" id="sReps" value="4" min="1" max="50">
+        </div>
+        <div>
+          <label>Distancia Serie</label>
+          <select id="sDist">
+            <option value="25">25m</option>
+            <option value="50">50m</option>
+            <option value="100" selected>100m</option>
+            <option value="200">200m</option>
+            <option value="400">400m</option>
+          </select>
+        </div>
+      </div>
+      <label>Tiempo de Descanso entre series</label>
+      <select id="sRest">
+        <option value="10">10 segundos</option>
+        <option value="15">15 segundos</option>
+        <option value="20" selected>20 segundos</option>
+        <option value="30">30 segundos</option>
+        <option value="40">40 segundos</option>
+        <option value="45">45 segundos</option>
+        <option value="60">1 minuto (60s)</option>
+        <option value="90">1 min 30s (90s)</option>
+      </select>
+      <button class="btn-green" onclick="startSeries()">▶ EMPEZAR SERIE 1</button>
+    </div>
+
+    <div class="lcd-bezel hidden" id="series-running">
+      <div class="lcd-screen" onclick="handleSeriesTap()" style="cursor:pointer;">
+        <div class="lcd-top-bar">
+          <span id="sRunTitle">SERIE 1 DE 4 (100M)</span>
+          <span id="sRunState" style="background:#0f170e;color:#9ead95 !important;padding:1px 6px;border-radius:4px;">NADANDO</span>
+        </div>
+        <div class="lcd-digits-wrap">
+          <div class="lcd-ghost">88:88.88</div>
+          <div class="lcd-real" id="sChronoTime">00:00.00</div>
+        </div>
+        <div class="lcd-sub">
+          <span id="sLastRepInfo">ÚLT: --.--</span>
+          <span id="sAvgInfo">MEDIA: --.--</span>
+        </div>
+      </div>
+
+      <button id="sBtnAction" class="btn-phys-stop" style="width:100%;margin-top:12px;" onclick="handleSeriesTap()">⏱️ FIN SERIE 1 (DESCANSO)</button>
+      <div class="splits-list" id="seriesList" style="margin-top:12px;"></div>
+      <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="finishSeriesBlock()">⏹ Terminar bloque de series</button>
+    </div>
+  </div>
+
+  
   <div id="view-manual" class="hidden">
     <div class="card">
       <h3>1. Marca ➔ Puntos WAQ y Mínima</h3>
@@ -645,7 +704,7 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  ['home','crono','manual','history','perfil'].forEach(v => document.getElementById('view-'+v).classList.add('hidden'));
+  ['home','crono','manual','history','perfil','series'].forEach(v => document.getElementById('view-'+v).classList.add('hidden'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('view-'+tab).classList.remove('hidden');
   document.getElementById('nav-'+tab).classList.add('active');
@@ -1113,6 +1172,122 @@ function calcPacePlan() {
       ${rows}
     </div>
   `;
+}
+let sTimer = null, sStart = 0, sMode = 'swim', sCurrentRep = 1, sTotalReps = 4, sRestSec = 20, sResults = [], sLastBeepSec = -1;
+
+function startSeries() {
+  vibrate(50);
+  keepScreenOn();
+  sTotalReps = parseInt(document.getElementById('sReps').value) || 4;
+  sRestSec = parseInt(document.getElementById('sRest').value) || 20;
+  sCurrentRep = 1;
+  sResults = [];
+  document.getElementById('series-setup').classList.add('hidden');
+  document.getElementById('series-running').classList.remove('hidden');
+  document.getElementById('seriesList').innerHTML = '';
+  document.getElementById('sLastRepInfo').textContent = 'ÚLT: --.--';
+  document.getElementById('sAvgInfo').textContent = 'MEDIA: --.--';
+  beginSwimRep();
+}
+
+function beginSwimRep() {
+  sMode = 'swim';
+  sStart = performance.now();
+  const dist = document.getElementById('sDist').value;
+  document.getElementById('sRunTitle').textContent = `SERIE ${sCurrentRep} DE ${sTotalReps} (${dist}M)`;
+  const stateEl = document.getElementById('sRunState');
+  stateEl.textContent = '🏊 NADANDO';
+  stateEl.style.background = '#0f170e';
+
+  const btn = document.getElementById('sBtnAction');
+  if (sCurrentRep >= sTotalReps) {
+    btn.textContent = `🏁 TERMINAR ÚLTIMA SERIE (${sCurrentRep}/${sTotalReps})`;
+    btn.className = 'btn-phys-stop finish';
+  } else {
+    btn.textContent = `⏱️ FIN SERIE ${sCurrentRep} ➔ DESCANSO (${sRestSec}s)`;
+    btn.className = 'btn-phys-stop';
+  }
+
+  clearInterval(sTimer);
+  sTimer = setInterval(() => {
+    document.getElementById('sChronoTime').textContent = formatTime((performance.now() - sStart) / 1000);
+  }, 20);
+}
+
+function beginRestPeriod() {
+  sMode = 'rest';
+  sStart = performance.now();
+  sLastBeepSec = -1;
+  document.getElementById('sRunTitle').textContent = `DESCANSO (${sRestSec}s) ➔ SIGUIENTE: SERIE ${sCurrentRep + 1}`;
+  const stateEl = document.getElementById('sRunState');
+  stateEl.textContent = '⏳ DESCANSO';
+  stateEl.style.background = '#854d0e';
+
+  const btn = document.getElementById('sBtnAction');
+  btn.textContent = `▶ SALIR YA (SERIE ${sCurrentRep + 1})`;
+  btn.className = 'btn-phys-lap';
+
+  clearInterval(sTimer);
+  sTimer = setInterval(() => {
+    const elapsed = (performance.now() - sStart) / 1000;
+    const remaining = Math.max(0, sRestSec - elapsed);
+    document.getElementById('sChronoTime').textContent = formatTime(remaining);
+
+    // Vibración de aviso en los últimos 3 segundos (3, 2, 1)
+    const secCeil = Math.ceil(remaining);
+    if (secCeil <= 3 && secCeil > 0 && secCeil !== sLastBeepSec) {
+      sLastBeepSec = secCeil;
+      vibrate(60);
+    }
+    if (remaining <= 0) {
+      vibrate([100, 50, 100]);
+      sCurrentRep++;
+      beginSwimRep();
+    }
+  }, 30);
+}
+
+function handleSeriesTap() {
+  const now = Date.now();
+  if (now - lastTapTime < 350) return;
+  lastTapTime = now;
+
+  if (sMode === 'swim') {
+    vibrate(40);
+    const repTime = parseFloat(((performance.now() - sStart) / 1000).toFixed(2));
+    sResults.push({ rep: sCurrentRep, time: repTime });
+    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
+
+    document.getElementById('sLastRepInfo').textContent = `ÚLT: ${formatTime(repTime)}`;
+    document.getElementById('sAvgInfo').textContent = `MEDIA: ${formatTime(avg)}`;
+    document.getElementById('seriesList').innerHTML = sResults.map(r =>
+      `<div class="split-item"><span><strong>Serie ${r.rep}</strong></span><span><strong>${formatTime(r.time)}</strong></span></div>`
+    ).reverse().join('');
+
+    if (sCurrentRep >= sTotalReps) {
+      finishSeriesBlock();
+    } else {
+      beginRestPeriod();
+    }
+  } else if (sMode === 'rest') {
+    // Permite salir antes si el entrenador da la salida manual
+    vibrate(50);
+    sCurrentRep++;
+    beginSwimRep();
+  }
+}
+
+function finishSeriesBlock() {
+  clearInterval(sTimer);
+  releaseScreen();
+  vibrate([80, 50, 80]);
+  if (sResults.length > 0) {
+    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
+    const best = Math.min(...sResults.map(r => r.time));
+    alert(`✅ Bloque terminado (${sResults.length} series)\n• Media: ${formatTime(avg)}\n• Mejor serie: ${formatTime(best)}`);
+  }
+  document.getElementById('series-running').classList.add('hidden');
+  document.getElementById('series-setup').classList.remove('hidden');
 }
 
 init();
