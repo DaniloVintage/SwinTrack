@@ -1690,9 +1690,14 @@ function buildShareText(swimmerName, sex, year, pool, eventKey, timeSec, pts, sp
 }
 
 function sendWhatsAppMessage(text) {
-  const url = `https://whatsapp.com{encodeURIComponent(text)}`;
-  window.open(url, '_blank');
+  if (navigator.share) {
+    navigator.share({ title: 'Marca SwimTrack', text: text }).catch(() => {});
+  } else {
+    const url = 'https://whatsapp.com' + encodeURIComponent(text);
+    window.open(url, '_blank');
+  }
 }
+
 
 function shareCurrentResult() {
   const p = profiles[activeIdx];
