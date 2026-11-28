@@ -313,6 +313,46 @@ font-weight: 900;
 </button>
 
     </div>
+    function exportBackup() {
+  const backup = {
+    app: "SwimTrack",
+    fecha: new Date().toISOString(),
+    profiles: profiles,
+    historyData: historyData
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `swimtrack_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data.profiles) || !Array.isArray(data.historyData)) {
+        return alert("❌ El archivo no es una copia de seguridad válida de SwimTrack.");
+      }
+      if (!confirm(`Se restaurarán ${data.profiles.length} nadadores y ${data.historyData.length} marcas (reemplazando los actuales). ¿Continuar?`)) return;
+      profiles = data.profiles;
+      historyData = data.historyData;
+      activeIdx = 0;
+      localStorage.setItem('swimProfiles', JSON.stringify(profiles));
+      localStorage.setItem('swimHistory', JSON.stringify(historyData));
+      localStorage.setItem('activeSwimmerIdx', '0');
+      alert("✅ Copia de seguridad restaurada con éxito.");
+      location.reload();
+    } catch (err) {
+      alert("❌ Error al leer el archivo de copia de seguridad.");
+    }
+  };
+  reader.readAsText(file);
+}
+
         <div class="card">
       <details>
         <summary style="cursor:pointer;font-weight:bold;color:var(--accent);font-size:0.95rem;">
@@ -916,6 +956,47 @@ document.addEventListener('pointerdown', function(e) {
   e.preventDefault();
   recordSplit();
 });
+
+
+  function exportBackup() {
+  const backup = {
+    app: "SwimTrack",
+    fecha: new Date().toISOString(),
+    profiles: profiles,
+    historyData: historyData
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `swimtrack_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!Array.isArray(data.profiles) || !Array.isArray(data.historyData)) {
+        return alert("❌ El archivo no es una copia de seguridad válida de SwimTrack.");
+      }
+      if (!confirm(`Se restaurarán ${data.profiles.length} nadadores y ${data.historyData.length} marcas (reemplazando los actuales). ¿Continuar?`)) return;
+      profiles = data.profiles;
+      historyData = data.historyData;
+      activeIdx = 0;
+      localStorage.setItem('swimProfiles', JSON.stringify(profiles));
+      localStorage.setItem('swimHistory', JSON.stringify(historyData));
+      localStorage.setItem('activeSwimmerIdx', '0');
+      alert("✅ Copia de seguridad restaurada con éxito.");
+      location.reload();
+    } catch (err) {
+      alert("❌ Error al leer el archivo de copia de seguridad.");
+    }
+  };
+  reader.readAsText(file);
+}
 
 init();
 (function setupDynamicPWA() {
