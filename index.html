@@ -236,6 +236,7 @@ font-weight: 900;
       </label>
       <div id="resMinimaBox"></div>
       <button class="btn-green" style="padding:14px;font-size:1rem;" onclick="saveToHistory()">💾 Guardar en Historial</button>
+      <button class="btn-primary" style="background:#25D366;color:#052e16;" onclick="shareCurrentResult()">📤 Compartir por WhatsApp</button>
       <button class="btn-outline" onclick="resetChrono()">Descartar / Nueva Toma</button>
     </div>
   </div>
@@ -1063,6 +1064,8 @@ function renderHistory() {
               <strong style="color:#f8fafc;font-size:1rem;">${formatTime(h.timeSec)}</strong><br>
               <small style="color:#38bdf8;font-weight:bold;">${h.pts} pts WAQ</small>
             </div>
+            <button onclick="shareHistoryRecord(${globalIdx})" title="Compartir por WhatsApp" style="width:auto;margin:0;padding:7px 10px;background:rgba(37,211,102,0.2);border:1px solid #25D366;color:#4ade80;border-radius:8px;font-size:0.85rem;">📤</button>
+
             <button onclick="deleteRecord(${globalIdx})" title="Eliminar registro" style="width:auto;margin:0;padding:7px 10px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;border-radius:8px;font-size:0.85rem;">🗑️</button>
           </div>
           ${splitsHtml}
@@ -1653,6 +1656,60 @@ function stopCascada() {
   releaseScreen();
   document.getElementById('cascada-running').classList.add('hidden');
   document.getElementById('cascada-setup').classList.remove('hidden');
+}
+function buildShareText(swimmerName, sex, year, pool, eventKey, timeSec, pts, splitsArr, dateStr) {
+  const eventLabel = EVENTS[eventKey] || eventKey.replace('_', ' ');
+  const y = parseInt(year);
+  let minimaLine = '';
+
+  (RFEN_DATA.campeonatos || []).forEach(c => {
+    if (c.piscina !== pool) return;
+    const sexTable = c.minimas?.[sex];
+    if (!sexTable) return;
+    const min = sexTable[year]?.[eventKey] || (y >= 2007 && y <= 2013 ? sexTable["SUB20"]?.[eventKey] : null) || sexTable["ABSOLUTO"]?.[eventKey];
+    if (min) {
+      const diff = (timeSec - min).toFixed(2);
+      minimaLine += timeSec <= min
+        ? `\n🎯 *Mínima RFEN:* ¡CONSEGUIDA! (${formatTime(min)} | ${diff}s)`
+        : `\n🎯 *Mínima RFEN:* ${formatTime(min)} (a +${diff}s)`;
+    }
+  });
+
+  let splitsText = '';
+  if (splitsArr && splitsArr.length > 0) {
+    splitsText = '\n\n⏱️ *Parciales:*\n' + splitsArr.map(s => `• ${s.dist}m: *${formatTime(s.lap)}* (${formatTime(s.cum)})`).join('\n');
+  }
+
+  return `🏊 *RESUMEN DE MARCA — SwimTrack*\n` +
+         `👤 *Nadador/a:* ${swimmerName} (${year})\n` +
+         `📅 *Fecha:* ${dateStr}\n` +
+         `🏅 *Prueba:* ${eventLabel} (${pool})\n` +
+         `⏱️ *Marca:* *${formatTime(timeSec)}*\n` +
+         `📊 *Puntos WAQ:* *${pts} pts*` +
+         minimaLine + splitsText;
+}
+
+function sendWhatsAppMessage(text) {
+  const url = `https://whatsapp.com{encodeURIComponent(text)}`;
+  window.open(url, '_blank');
+}
+
+function shareCurrentResult() {
+  const p = profiles[activeIdx];
+  const finalSec = parseFloat((rawFinalSec + (document.getElementById('chkManualOffset').checked ? 0.20 : 0)).toFixed(2));
+  const pool = document.getElementById('cPool').value;
+  const event = document.getElementById('cEvent').value;
+  const pts = calcWAQ(pool, p.sex, event, finalSec);
+  const text = buildShareText(p.name, p.sex, p.year, pool, event, finalSec, pts, splits, new Date().toLocaleDateString('es-ES'));
+  sendWhatsAppMessage(text);
+}
+
+function shareHistoryRecord(globalIdx) {
+  const h = historyData[globalIdx];
+  if (!h) return;
+  const p = profiles.find(prof => prof.id === h.swimmerId) || profiles[activeIdx];
+  const text = buildShareText(h.name, p.sex, p.year, h.pool, h.event, h.timeSec, h.pts, h.splits, h.date);
+  sendWhatsAppMessage(text);
 }
 
 
