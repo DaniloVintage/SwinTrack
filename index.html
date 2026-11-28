@@ -109,7 +109,13 @@ font-weight: 900;
 <meta name="apple-mobile-web-app-title" content="SwimTrack">
 <link rel="icon" href="data:,">
 <style>
-  :root { --bg: #0f172a; --card: #1e293b; --accent: #0ea5e9; --green: #10b981; --red: #ef4444; --text: #f8fafc; --muted: #94a3b8; }
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #10b981; --red: #ef4444; --text: #f8fafc; --muted: #cbd5e1; }
+  .card, .splits-list, .split-item, #historyList, #manualOutput { color: #f8fafc; }
+  .splits-list span, .split-item span, .split-item strong { color: #f8fafc; }
+  small { color: #cbd5e1 !important; }
+  .lcd-screen, .lcd-screen * { color: #0f170e !important; }
+  .lcd-ghost { color: rgba(17, 24, 16, 0.12) !important; }
+
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body { margin: 0; background: var(--bg);
   header { background: var(--card); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; position: sticky; top: 0; z-index: 10; }
@@ -784,6 +790,14 @@ function calcManual() {
   document.getElementById('manualOutput').innerHTML = `<div style="font-size:1.2rem;">Marca: <strong>${formatTime(sec)}</strong> · Puntos WAQ: <strong style="color:var(--accent)">${calcWAQ(pool, p.sex, event, sec)} pts</strong></div>${checkMinimasHTML(pool, p.sex, p.year, event, sec)}`;
 }
 
+function deleteRecord(globalIdx) {
+  if (globalIdx < 0 || globalIdx >= historyData.length) return;
+  if (!confirm('¿Seguro que quieres eliminar esta marca del historial?')) return;
+  historyData.splice(globalIdx, 1);
+  localStorage.setItem('swimHistory', JSON.stringify(historyData));
+  renderHistory();
+}
+
 function renderHistory() {
   if (profiles.length === 0) return;
   const p = profiles[activeIdx];
@@ -800,39 +814,41 @@ function renderHistory() {
     pbEl.textContent = '';
   }
 
-    document.getElementById('historyList').innerHTML = swimmerRecords.length === 0
-    ? '<p style="color:var(--muted)">Sin registros para este nadador.</p>'
+  document.getElementById('historyList').innerHTML = swimmerRecords.length === 0
+    ? '<p style="color:#cbd5e1;">Sin registros para este nadador.</p>'
     : swimmerRecords.map((h, idx) => {
+        const globalIdx = historyData.indexOf(h);
+        const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
         const splitsHtml = (h.splits && h.splits.length > 0)
-          ? `<div id="hist-splits-${idx}" class="hidden" style="background:#0f172a;padding:8px;border-radius:8px;margin-top:6px;font-size:0.8rem;">
-              ${h.splits.map(s => `<div style="display:flex;justify-content:space-between;padding:2px 0;">
-                <span>${s.dist}m</span>
-                <span>Parcial: <strong>${formatTime(s.lap)}</strong></span>
-                <span style="color:var(--muted)">Acum: ${formatTime(s.cum)}</span>
+          ? `<div id="hist-splits-${idx}" class="hidden" style="background:#0f172a;color:#f8fafc;padding:10px;border-radius:8px;margin-top:8px;font-size:0.85rem;border:1px solid #334155;">
+              ${h.splits.map(s => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1e293b;">
+                <span style="color:#38bdf8;font-weight:bold;">${s.dist}m</span>
+                <span style="color:#f8fafc;">Parcial: <strong>${formatTime(s.lap)}</strong></span>
+                <span style="color:#cbd5e1;">Acum: ${formatTime(s.cum)}</span>
               </div>`).join('')}
             </div>`
           : '';
-        return `<div style="border-bottom:1px solid #0f172a;padding:8px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
-            <div>
-              <strong>${h.event.replace('_',' ')} (${h.pool})</strong> ${h.splits?.length ? '▾' : ''}<br>
-              <small style="color:var(--muted)">${h.date}</small>
+        return `<div style="border-bottom:1px solid #334155;padding:10px 0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
+              <strong style="color:#f8fafc;font-size:0.95rem;">${eventLabel} (${h.pool})</strong> <span style="color:#38bdf8;">${h.splits?.length ? '▾' : ''}</span><br>
+              <small style="color:#cbd5e1;">${h.date}</small>
             </div>
-            <div style="text-align:right">
-              <strong>${formatTime(h.timeSec)}</strong><br>
-              <small style="color:var(--accent)">${h.pts} pts WAQ</small>
+            <div style="text-align:right;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
+              <strong style="color:#f8fafc;font-size:1rem;">${formatTime(h.timeSec)}</strong><br>
+              <small style="color:#38bdf8;font-weight:bold;">${h.pts} pts WAQ</small>
             </div>
+            <button onclick="deleteRecord(${globalIdx})" title="Eliminar registro" style="width:auto;margin:0;padding:7px 10px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;border-radius:8px;font-size:0.85rem;">🗑️</button>
           </div>
           ${splitsHtml}
         </div>`;
       }).join('');
 
-
   const canvas = document.getElementById('chartCanvas');
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (filtered.length < 2) {
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = '13px sans-serif';
     ctx.fillText('Guarda al menos 2 marcas de esta prueba y piscina para ver la gráfica', 15, 95);
     return;
@@ -841,7 +857,7 @@ function renderHistory() {
   const times = filtered.map(f => f.timeSec);
   const minT = Math.min(...times) * 0.995;
   const maxT = Math.max(...times) * 1.005;
-  ctx.strokeStyle = '#0ea5e9';
+  ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 3;
   ctx.beginPath();
   filtered.forEach((item, i) => {
@@ -851,6 +867,7 @@ function renderHistory() {
   });
   ctx.stroke();
 }
+
 
 function exportCSV() {
   if (historyData.length === 0) return alert("No hay datos para exportar.");
