@@ -475,6 +475,32 @@ font-weight: 900;
       <div id="pbBanner" style="margin-top:10px;font-size:0.9rem;color:var(--green);font-weight:bold;"></div>
       <canvas id="chartCanvas" width="440" height="180"></canvas>
       <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.85rem;" onclick="exportCSV()">📥 Exportar Historial a Excel (CSV)</button>
+            <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;margin-top:12px;">
+        <div style="font-weight:bold;color:#38bdf8;font-size:0.9rem;margin-bottom:8px;">📄 Generar Informe PDF del Nadador</div>
+        <div class="row">
+          <div>
+            <label style="margin-top:0;">Temporada</label>
+            <select id="pdfSeason">
+              <option value="ALL">Todas las temporadas</option>
+              <option value="2026-2027" selected>2026-2027</option>
+              <option value="2025-2026">2025-2026</option>
+              <option value="2027-2028">2027-2028</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:0;">Piscina</label>
+            <select id="pdfPool">
+              <option value="ALL">Todas (25m y 50m)</option>
+              <option value="p50">50 metros</option>
+              <option value="p25">25 metros</option>
+            </select>
+          </div>
+        </div>
+        <label>Pruebas a incluir (marca una o varias)</label>
+        <div id="pdfEventsBox" style="max-height:110px;overflow-y:auto;background:#1e293b;padding:8px;border-radius:8px;border:1px solid #475569;font-size:0.82rem;"></div>
+        <button class="btn-primary" style="margin-top:10px;padding:10px;" onclick="generateSwimmerPDF()">🖨️ Generar / Guardar PDF</button>
+      </div>
+
       <div id="historyList" style="margin-top:12px;"></div>
     </div>
   </div>
@@ -496,6 +522,8 @@ font-weight: 900;
         </div>
       </div>
       <button class="btn-primary" onclick="addProfile()">Guardar Nadador</button>
+      <div id="profilesManageList" style="margin-top:14px;border-top:1px solid #334155;padding-top:10px;"></div>
+
     </div>
 
     <div class="card">
@@ -732,6 +760,17 @@ function init() {
     sel.innerHTML = Object.entries(EVENTS).map(([id, label]) => `<option value="${id}">${label}</option>`).join('');
     sel.value = "200_libre";
   });
+
+  const pdfBox = document.getElementById('pdfEventsBox');
+  if (pdfBox) {
+    pdfBox.innerHTML = `<label style="display:flex;align-items:center;gap:6px;margin:2px 0;color:#38bdf8;font-weight:bold;cursor:pointer;">
+      <input type="checkbox" id="pdfSelectAll" checked style="width:auto;" onchange="document.querySelectorAll('.pdf-ev-chk').forEach(c => c.checked = this.checked)"> Seleccionar todas
+    </label>` + Object.entries(EVENTS).map(([id, label]) =>
+      `<label style="display:flex;align-items:center;gap:6px;margin:2px 0;color:#f8fafc;cursor:pointer;">
+        <input type="checkbox" class="pdf-ev-chk" value="${id}" checked style="width:auto;"> ${label}
+      </label>`
+    ).join('');
+  }
   renderProfileSelect();
   if (profiles.length === 0) showTab('perfil');
   else showTab('home');
@@ -741,15 +780,48 @@ function init() {
 
 function renderProfileSelect() {
   const sel = document.getElementById('activeSwimmerSelect');
+  const manageEl = document.getElementById('profilesManageList');
+
   if (profiles.length === 0) {
     sel.innerHTML = '<option>Sin perfil</option>';
+    document.getElementById('homeWelcome').textContent = 'Crea un perfil de nadador para empezar.';
+    if (manageEl) manageEl.innerHTML = '';
     return;
   }
+
+  if (activeIdx >= profiles.length) activeIdx = 0;
   sel.innerHTML = profiles.map((p, i) => `<option value="${i}">${p.name} (${p.year})</option>`).join('');
   sel.value = activeIdx;
+
   const p = profiles[activeIdx];
   document.getElementById('homeWelcome').textContent = `Nadador activo: ${p.name} · Sexo: ${p.sex} · Año: ${p.year}`;
+
+  if (manageEl) {
+    manageEl.innerHTML = `<div style="font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;">Perfiles guardados (${profiles.length}):</div>` +
+      profiles.map((prof, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #0f172a;">
+          <span style="font-size:0.88rem;color:#f8fafc;"><strong>${prof.name}</strong> (${prof.sex} · ${prof.year})</span>
+          <button onclick="deleteProfile(${i})" style="width:auto;margin:0;padding:4px 8px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;border-radius:6px;font-size:0.78rem;">🗑️ Borrar</button>
+        </div>
+      `).join('');
+  }
 }
+
+function deleteProfile(idx) {
+  const prof = profiles[idx];
+  if (!prof) return;
+  if (!confirm(`¿Seguro que quieres eliminar el perfil de "${prof.name}" y todas sus marcas guardadas?`)) return;
+
+  historyData = historyData.filter(h => h.swimmerId !== prof.id);
+  profiles.splice(idx, 1);
+  activeIdx = 0;
+
+  localStorage.setItem('swimProfiles', JSON.stringify(profiles));
+  localStorage.setItem('swimHistory', JSON.stringify(historyData));
+  localStorage.setItem('activeSwimmerIdx', '0');
+  renderProfileSelect();
+}
+
 
 function switchProfile() {
   activeIdx = parseInt(document.getElementById('activeSwimmerSelect').value);
@@ -1717,6 +1789,94 @@ function shareHistoryRecord(globalIdx) {
   sendWhatsAppMessage(text);
 }
 
+function getSwimSeason(dateStr) {
+  // Convierte "dd/mm/yyyy" a temporada (Septiembre a Agosto)
+  const parts = (dateStr || '').split('/');
+  if (parts.length !== 3) return '2026-2027';
+  const month = parseInt(parts, 10);
+  const year = parseInt(parts, 10);
+  return month >= 9 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+}
+
+function generateSwimmerPDF() {
+  if (profiles.length === 0) return alert('No hay ningún nadador seleccionado.');
+  const p = profiles[activeIdx];
+  const seasonFilter = document.getElementById('pdfSeason').value;
+  const poolFilter = document.getElementById('pdfPool').value;
+  const selectedEvents = Array.from(document.querySelectorAll('.pdf-ev-chk:checked')).map(c => c.value);
+
+  if (selectedEvents.length === 0) return alert('Marca al menos una prueba para generar el informe.');
+
+  const records = historyData.filter(h => {
+    if (h.swimmerId !== p.id) return false;
+    if (poolFilter !== 'ALL' && h.pool !== poolFilter) return false;
+    if (seasonFilter !== 'ALL' && getSwimSeason(h.date) !== seasonFilter) return false;
+    if (!selectedEvents.includes(h.event)) return false;
+    return true;
+  });
+
+  if (records.length === 0) {
+    return alert('No hay registros guardados que coincidan con esos filtros.');
+  }
+
+  const rowsHtml = records.map(h => {
+    const evName = EVENTS[h.event] || h.event;
+    const splitsStr = (h.splits && h.splits.length > 0)
+      ? h.splits.map(s => `${s.dist}m: ${formatTime(s.lap)}`).join(' | ')
+      : '—';
+    return `<tr>
+      <td>${h.date}</td>
+      <td><strong>${evName}</strong></td>
+      <td>${h.pool}</td>
+      <td><strong>${formatTime(h.timeSec)}</strong></td>
+      <td>${h.pts} pts</td>
+      <td style="font-size:11px;color:#475569;">${splitsStr}</td>
+    </tr>`;
+  }).join('');
+
+  const printWin = window.open('', '_blank');
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <title>Informe_${p.name.replace(/\s+/g, '_')}</title>
+      <style>
+        body { font-family: Arial, sans-serif; color: #0f172a; padding: 24px; }
+        .header { border-bottom: 3px solid #0284c7; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+        h1 { margin: 0; color: #0284c7; font-size: 22px; }
+        .meta { font-size: 13px; color: #334155; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #0f172a; color: white; text-align: left; padding: 8px; }
+        td { border-bottom: 1px solid #cbd5e1; padding: 8px; vertical-align: top; }
+        tr:nth-child(even) { background: #f8fafc; }
+        .footer { margin-top: 20px; font-size: 11px; color: #64748b; text-align: right; }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div>
+          <h1>🏊 INFORME DE MARCAS — SWIMTRACK</h1>
+          <div class="meta"><strong>Nadador/a:</strong> ${p.name} · <strong>Sexo:</strong> ${p.sex} · <strong>Año:</strong> ${p.year}</div>
+        </div>
+        <div style="text-align:right;font-size:12px;color:#475569;">
+          <div><strong>Temporada:</strong> ${seasonFilter === 'ALL' ? 'Todas' : seasonFilter}</div>
+          <div><strong>Piscina:</strong> ${poolFilter === 'ALL' ? '25m y 50m' : poolFilter}</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Fecha</th><th>Prueba</th><th>Piscina</th><th>Marca</th><th>WAQ</th><th>Parciales</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="footer">Generado el ${new Date().toLocaleDateString('es-ES')} con SwimTrack Pro</div>
+      <script>window.onload = function() { window.print(); };<\/script>
+    </body>
+    </html>
+  `);
+  printWin.document.close();
+}
 
 init();
 
