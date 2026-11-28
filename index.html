@@ -1790,13 +1790,14 @@ function shareHistoryRecord(globalIdx) {
 }
 
 function getSwimSeason(dateStr) {
-  // Convierte "dd/mm/yyyy" a temporada (Septiembre a Agosto)
   const parts = (dateStr || '').split('/');
   if (parts.length !== 3) return '2026-2027';
-  const month = parseInt(parts, 10);
-  const year = parseInt(parts, 10);
+  const month = parseInt(parts[1], 10);
+  const year = parseInt(parts[2], 10);
+  if (isNaN(month) || isNaN(year)) return '2026-2027';
   return month >= 9 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
+
 
 function generateSwimmerPDF() {
   if (profiles.length === 0) return alert('No hay ningún nadador seleccionado.');
