@@ -1174,9 +1174,31 @@ function calcPacePlan() {
   `;
 }
 let sTimer = null, sStart = 0, sMode = 'swim', sCurrentRep = 1, sTotalReps = 4, sRestSec = 20, sResults = [], sLastBeepSec = -1;
+let audioCtx = null;
+
+function playBeep(freq = 1500, duration = 0.5) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square'; // Onda cuadrada: suena mucho más fuerte y penetrante en ambientes ruidosos
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+    gain.gain.setValueAtTime(1.0, audioCtx.currentTime); // Volumen máximo (100%)
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
 
 function startSeries() {
   vibrate(50);
+  playBeep(880, 0.1);
   keepScreenOn();
   sTotalReps = parseInt(document.getElementById('sReps').value) || 4;
   sRestSec = parseInt(document.getElementById('sRest').value) || 20;
@@ -1233,19 +1255,20 @@ function beginRestPeriod() {
     const remaining = Math.max(0, sRestSec - elapsed);
     document.getElementById('sChronoTime').textContent = formatTime(remaining);
 
-    // Vibración de aviso en los últimos 3 segundos (3, 2, 1)
+        // Pitido corto + vibración en los últimos 3 segundos (3, 2, 1)
     const secCeil = Math.ceil(remaining);
     if (secCeil <= 3 && secCeil > 0 && secCeil !== sLastBeepSec) {
       sLastBeepSec = secCeil;
       vibrate(60);
+      playBeep(950, 0.15);
     }
     if (remaining <= 0) {
-      vibrate([100, 50, 100]);
+      vibrate([120, 60, 120]);
+      playBeep(1760, 0.65); // Pitido largo y agudo de SALIDA
       sCurrentRep++;
       beginSwimRep();
     }
-  }, 30);
-}
+
 
 function handleSeriesTap() {
   const now = Date.now();
