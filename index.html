@@ -1255,7 +1255,6 @@ function beginRestPeriod() {
     const remaining = Math.max(0, sRestSec - elapsed);
     document.getElementById('sChronoTime').textContent = formatTime(remaining);
 
-        // Pitido corto + vibración en los últimos 3 segundos (3, 2, 1)
     const secCeil = Math.ceil(remaining);
     if (secCeil <= 3 && secCeil > 0 && secCeil !== sLastBeepSec) {
       sLastBeepSec = secCeil;
@@ -1263,13 +1262,125 @@ function beginRestPeriod() {
       playBeep(950, 0.15);
     }
     if (remaining <= 0) {
-      vibrate([120, 60, 120]);
-      playBeep(1760, 0.65); // Pitido largo y agudo de SALIDA
+      vibrate();
+      playBeep(1760, 0.65);
       sCurrentRep++;
       beginSwimRep();
     }
+  }, 30);
+}
+
+function handleSeriesTap() {
+  const now = Date.now();
+  if (now - lastTapTime < 350) return;
+  lastTapTime = now;
+
+  if (sMode === 'swim') {
+    vibrate(40);
+    const repTime = parseFloat(((performance.now() - sStart) / 1000).toFixed(2));
+    sResults.push({ rep: sCurrentRep, time: repTime });
+    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
+
+    document.getElementById('sLastRepInfo').textContent = `ÚLT: ${formatTime(repTime)}`;
+    document.getElementById('sAvgInfo').textContent = `MEDIA: ${formatTime(avg)}`;
+    document.getElementById('seriesList').innerHTML = sResults.map(r =>
+      `<div class="split-item"><span><strong>Serie ${r.rep}</strong></span><span><strong>${formatTime(r.time)}</strong></span></div>`
+    ).reverse().join('');
+
+    if (sCurrentRep >= sTotalReps) {
+      finishSeriesBlock();
+    } else {
+      beginRestPeriod();
+    }
+  } else if (sMode === 'rest') {
+    vibrate(50);
+    sCurrentRep++;
+    beginSwimRep();
   }
-                       }
+}
+
+function finishSeriesBlock() {
+  clearInterval(sTimer);
+  releaseScreen();
+  vibrate();
+  if (sResults.length > 0) {
+    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
+    const best = Math.min(...sResults.map(r => r.time));
+    alert(`✅ Bloque terminado (${sResults.length} series)\n• Media: ${formatTime(avg)}\n• Mejor serie: ${formatTime(best)}`);
+  }
+  document.getElementById('series-running').classList.add('hidden');
+  document.getElementById('series-setup').classList.remove('hidden');
+}
+
+async function forceAppUpdate(btn) {
+  if (btn) btn.textContent = '⏳';
+  if ('caches' in window) {
+    const keys = await caches.keys();
+    await Promise.all(keys.map(k => caches.delete(k)));
+  }
+  if ('serviceWorker' in navigator) {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r => r.update()));
+  }
+  alert('✅ Aplicación actualizada a la última versión.');
+  location.reload(true);
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const cronoView = document.getElementById('view-crono');
+  if (cronoView.classList.contains('hidden')) return;
+  e.preventDefault();
+  const isSetupVisible = !document.getElementById('crono-setup').classList.contains('hidden');
+  const isRunningVisible = !document.getElementById('crono-running').classList.contains('hidden');
+  if (isSetupVisible) startChrono();
+  else if (isRunningVisible) recordSplit();
+});
+
+document.addEventListener('pointerdown', function(e) {
+  const runningBox = document.getElementById('crono-running');
+  if (!runningBox || runningBox.classList.contains('hidden')) return;
+  if (e.target.closest('button, select, input, nav, header')) return;
+  e.preventDefault();
+  recordSplit();
+});
+
+(function setupDynamicPWA() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 34;
+  ctx.beginPath(); ctx.arc(256, 272, 160, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 28; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(256, 176); ctx.lineTo(256, 272); ctx.lineTo(320, 312); ctx.stroke();
+  ctx.fillStyle = '#0ea5e9'; ctx.fillRect(216, 64, 80, 28);
+
+  const pngUrl = c.toDataURL('image/png');
+  const appleIcon = document.createElement('link');
+  appleIcon.rel = 'apple-touch-icon'; appleIcon.href = pngUrl;
+  document.head.appendChild(appleIcon);
+
+  const manifest = {
+    name: "SwimTrack Pro — WAQ & RFEN",
+    short_name: "SwimTrack",
+    start_url: location.href,
+    display: "standalone",
+    background_color: "#0f172a",
+    theme_color: "#0f172a",
+    icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any" }]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+  const link = document.createElement('link');
+  link.rel = 'manifest'; link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+
+init();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
     
 
 
