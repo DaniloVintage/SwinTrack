@@ -1517,15 +1517,20 @@ function renderCascadaInputs() {
 }
 
 function startCascada() {
-  casIntervalSec = parseInt(document.getElementById('casInterval').value);|| 5;
-  casTotalSeries = parseInt(document.getElementById('casTotalSeries').value) || 1;
-  casRestSec = parseInt(document.getElementById('casRest').value) || 20;
+  const intVal = parseInt(document.getElementById('casInterval').value, 10);
+  const serVal = parseInt(document.getElementById('casTotalSeries').value, 10);
+  const resVal = parseInt(document.getElementById('casRest').value, 10);
+
+  casIntervalSec = isNaN(intVal) ? 5 : intVal;
+  casTotalSeries = isNaN(serVal) ? 1 : serVal;
+  casRestSec = isNaN(resVal) ? 20 : resVal;
   casCurrentSerie = 1;
 
   document.getElementById('cascada-setup').classList.add('hidden');
   document.getElementById('cascada-running').classList.remove('hidden');
   beginCascadaSerie();
 }
+
 
 function beginCascadaSerie() {
   casMode = 'swim';
