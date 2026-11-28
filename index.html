@@ -313,45 +313,14 @@ font-weight: 900;
 </button>
 
     </div>
-    function exportBackup() {
-  const backup = {
-    app: "SwimTrack",
-    fecha: new Date().toISOString(),
-    profiles: profiles,
-    historyData: historyData
-  };
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `swimtrack_backup_${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-}
+     <div class="card">
+   <h3>💾 Copia de Seguridad (Perfiles e Historial)</h3>
+   <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">Guarda un archivo con todos tus nadadores y marcas para no perderlos nunca o pasarlos a otro móvil.</p>
+   <button class="btn-primary" style="margin-top:6px;" onclick="exportBackup()">📤 Descargar Copia de Seguridad (.json)</button>
+   <label style="margin-top:12px;">Restaurar Copia de Seguridad</label>
+   <input type="file" accept=".json" onchange="importBackup(event)">
+ </div>
 
-function importBackup(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const data = JSON.parse(ev.target.result);
-      if (!Array.isArray(data.profiles) || !Array.isArray(data.historyData)) {
-        return alert("❌ El archivo no es una copia de seguridad válida de SwimTrack.");
-      }
-      if (!confirm(`Se restaurarán ${data.profiles.length} nadadores y ${data.historyData.length} marcas (reemplazando los actuales). ¿Continuar?`)) return;
-      profiles = data.profiles;
-      historyData = data.historyData;
-      activeIdx = 0;
-      localStorage.setItem('swimProfiles', JSON.stringify(profiles));
-      localStorage.setItem('swimHistory', JSON.stringify(historyData));
-      localStorage.setItem('activeSwimmerIdx', '0');
-      alert("✅ Copia de seguridad restaurada con éxito.");
-      location.reload();
-    } catch (err) {
-      alert("❌ Error al leer el archivo de copia de seguridad.");
-    }
-  };
-  reader.readAsText(file);
-}
 
         <div class="card">
       <details>
