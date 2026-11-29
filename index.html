@@ -881,11 +881,36 @@
       </button>
     </div>
 
-    <!-- PANEL 1: TABLA DE MEJORES MARCAS PERSONALES (PB) -->
+        <!-- PANEL 1: MEJORES MARCAS PERSONALES (PB) CON FILTROS Y DESPLEGABLES -->
     <div id="stats-panel-pb">
       <div class="card">
-        <h3>🏆 Tabla de Mejores Marcas (PB)</h3>
-        <div id="pbTableContainer" style="margin-top:10px;overflow-x:auto;"></div>
+        <h3>🏆 Mejores Marcas Personales (PB)</h3>
+        <div class="row">
+          <div>
+            <label style="margin-top:0;">Temporada</label>
+            <select id="pbFilterSeason" onchange="renderHistory()">
+              <option value="ALL">Todas (Histórico)</option>
+              <option value="2026-2027">2026-2027</option>
+              <option value="2025-2026">2025-2026</option>
+              <option value="2027-2028">2027-2028</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin-top:0;">Piscina</label>
+            <select id="pbFilterPool" onchange="renderHistory()">
+              <option value="ALL">Todas (25m y 50m)</option>
+              <option value="p50">50 metros</option>
+              <option value="p25">25 metros</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Filtrar por Prueba</label>
+        <select id="pbFilterEvent" onchange="renderHistory()">
+          <option value="ALL">Todas las pruebas</option>
+        </select>
+
+        <div id="pbTableContainer" style="margin-top:14px;"></div>
       </div>
     </div>
 
@@ -1586,41 +1611,97 @@ function renderHistory() {
   const filterPool = document.getElementById('hFilterPool').value;
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
 
-  // 1. TABLA DE MEJORES MARCAS PERSONALES (PB)
+    // 1. MEJORES MARCAS PERSONALES (PB) CON FILTROS Y ACORDEONES DESPLEGABLES
   const pbContainer = document.getElementById('pbTableContainer');
-  if (pbContainer) {
-    const rows = Object.entries(EVENTS).map(([evKey, evLabel]) => {
-      const r50 = swimmerRecords.filter(r => r.event === evKey && r.pool === 'p50');
-      const r25 = swimmerRecords.filter(r => r.event === evKey && r.pool === 'p25');
-      if (r50.length === 0 && r25.length === 0) return '';
-
-      const best50 = r50.length ? r50.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
-      const best25 = r25.length ? r25.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
-
-      return `<tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:8px 4px;font-weight:700;color:var(--text);">${evLabel}</td>
-        <td style="padding:8px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">
-          ${best50 ? `<strong style="color:var(--green);">${formatTime(best50.timeSec)}</strong><br><small style="color:var(--accent);">${best50.pts} pts</small>` : '<span style="color:var(--muted);">—</span>'}
-        </td>
-        <td style="padding:8px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">
-          ${best25 ? `<strong style="color:var(--green);">${formatTime(best25.timeSec)}</strong><br><small style="color:var(--accent);">${best25.pts} pts</small>` : '<span style="color:var(--muted);">—</span>'}
-        </td>
-      </tr>`;
-    }).join('');
-
-    pbContainer.innerHTML = rows
-      ? `<table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
-          <thead>
-            <tr style="border-bottom:1px solid var(--border);color:var(--muted);text-transform:uppercase;font-size:0.72rem;">
-              <th style="text-align:left;padding:6px 4px;">Prueba</th>
-              <th style="text-align:right;padding:6px 4px;">Piscina 50m</th>
-              <th style="text-align:right;padding:6px 4px;">Piscina 25m</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>`
-      : '<p style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Aún no hay marcas guardadas para este nadador.</p>';
+  const pbEvSel = document.getElementById('pbFilterEvent');
+  if (pbEvSel && pbEvSel.options.length <= 1) {
+    Object.entries(EVENTS).forEach(([k, label]) => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = label;
+      pbEvSel.appendChild(opt);
+    });
   }
+
+  if (pbContainer) {
+    const fSeason = document.getElementById('pbFilterSeason')?.value || 'ALL';
+    const fPool = document.getElementById('pbFilterPool')?.value || 'ALL';
+    const fEvent = pbEvSel?.value || 'ALL';
+
+    // Filtrar marcas por temporada y piscina
+    const filteredForPB = swimmerRecords.filter(r => {
+      if (fPool !== 'ALL' && r.pool !== fPool) return false;
+      if (fSeason !== 'ALL' && r.date) {
+        const [startY, endY] = fSeason.split('-').map(Number);
+        const seasonStart = `${startY}-09-01`;
+        const seasonEnd = `${endY}-08-31`;
+        if (r.date < seasonStart || r.date > seasonEnd) return false;
+      }
+      return true;
+    });
+
+    const cards = Object.entries(EVENTS)
+      .filter(([evKey]) => fEvent === 'ALL' || evKey === fEvent)
+      .map(([evKey, evLabel]) => {
+        const r50 = filteredForPB.filter(r => r.event === evKey && r.pool === 'p50');
+        const r25 = filteredForPB.filter(r => r.event === evKey && r.pool === 'p25');
+        if (r50.length === 0 && r25.length === 0) return '';
+
+        const best50 = r50.length ? r50.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
+        const best25 = r25.length ? r25.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
+
+        // Resumen compacto en la cabecera del desplegable
+        const headerBadge = [
+          best50 && fPool !== 'p25' ? `50m: <strong style="color:var(--green);">${formatTime(best50.timeSec)}</strong>` : '',
+          best25 && fPool !== 'p50' ? `25m: <strong style="color:var(--accent);">${formatTime(best25.timeSec)}</strong>` : ''
+        ].filter(Boolean).join(' · ');
+
+        const renderDetailBlock = (rec, labelPool) => {
+          if (!rec) return '';
+          const splitsBlock = (rec.splits && rec.splits.length)
+            ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--border);font-size:0.8rem;">
+                <div style="color:var(--muted);font-weight:700;margin-bottom:4px;">Parciales del récord:</div>
+                ${rec.splits.map(s => `
+                  <div style="display:flex;justify-content:space-between;padding:2px 0;font-variant-numeric:tabular-nums;">
+                    <span style="color:var(--accent);font-weight:700;">${s.dist}m</span>
+                    <span>Parcial: <strong>${formatTime(s.lap)}</strong></span>
+                    <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
+                  </div>`).join('')}
+              </div>`
+            : '';
+
+          return `<div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <span style="font-size:0.75rem;font-weight:800;color:var(--accent);text-transform:uppercase;">Piscina ${labelPool}</span><br>
+                <small style="color:var(--muted);">📅 ${rec.date || 'Sin fecha'}</small>
+              </div>
+              <div style="text-align:right;font-variant-numeric:tabular-nums;">
+                <strong style="font-size:1.05rem;color:var(--green);">${formatTime(rec.timeSec)}</strong><br>
+                <small style="font-weight:700;color:var(--text);">${rec.pts} pts WAQ</small>
+              </div>
+            </div>
+            ${splitsBlock}
+          </div>`;
+        };
+
+        return `<details class="modern-acc" style="margin-bottom:8px;background:var(--input-bg);">
+          <summary style="padding:12px 14px;font-size:0.86rem;">
+            <span style="display:flex;flex-direction:column;gap:2px;">
+              <strong style="color:var(--text);">${evLabel}</strong>
+              <span style="font-size:0.78rem;color:var(--muted);font-family:'JetBrains Mono',monospace;">${headerBadge}</span>
+            </span>
+          </summary>
+          <div class="acc-body" style="padding:10px 12px 4px;">
+            ${fPool !== 'p25' ? renderDetailBlock(best50, '50m') : ''}
+            ${fPool !== 'p50' ? renderDetailBlock(best25, '25m') : ''}
+          </div>
+        </details>`;
+      }).join('');
+
+    pbContainer.innerHTML = cards || '<p style="font-size:0.84rem;color:var(--muted);text-align:center;margin:10px 0;">No hay marcas registradas con estos filtros.</p>';
+  }
+
 
   // 2. BANNER DE MEJOR MARCA EN GRÁFICA
   const filtered = swimmerRecords.filter(h => h.event === filterEv && h.pool === filterPool).reverse();
