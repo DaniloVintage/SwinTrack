@@ -387,6 +387,16 @@
         <label>Prueba a Cronometrar</label>
         <select id="cEvent" class="event-selector" style="font-weight:700;font-size:1rem;"></select>
       </div>
+       <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin-top:12px;">
+        <div>
+          <strong style="font-size:0.86rem;color:var(--text);">🗣️ Voz de Pista (Manos Libres)</strong><br>
+          <small style="font-size:0.74rem;color:var(--muted);">Canta parciales y diferencia vs récord</small>
+        </div>
+        <button type="button" id="btnVoiceToggle" onclick="toggleVoiceMode()" style="width:auto;margin:0;padding:8px 14px;border-radius:10px;font-size:0.8rem;background:var(--input-bg);border:1px solid var(--border);color:var(--muted);">
+          🔇 OFF
+        </button>
+      </div>
+
 
       <button class="btn-start-pro" onclick="startChrono()">
         ▶ DAR SALIDA (START)
@@ -1615,6 +1625,7 @@ function recordSplit() {
   if (distEl) distEl.textContent = `DIST: ${last.dist}M`;
 
   updateGhostBanner(last.dist, last.cum, totalDist);
+  if (currentDist < totalDist) speakSplitUpdate(last.dist, last.lap, last.cum, totalDist);
 
   if (splitsEl) {
     splitsEl.innerHTML = splits.map(s => {
@@ -1667,6 +1678,8 @@ function finishChrono(finalSec) {
 vibrate([60, 50, 60]);
   clearInterval(timerInterval);
   rawFinalSec = parseFloat(finalSec.toFixed(2));
+     speakFinishTime(rawFinalSec);
+
   document.getElementById('crono-running').classList.add('hidden');
   document.getElementById('crono-result').classList.remove('hidden');
   document.getElementById('chkManualOffset').checked = false;
@@ -3459,6 +3472,88 @@ function renderMinimasRadar() {
   }
 
   container.innerHTML = html;
+}
+let voiceCoachEnabled = localStorage.getItem('swimtrack_voice') === '1';
+
+function updateVoiceButtonUI() {
+  const btn = document.getElementById('btnVoiceToggle');
+  if (!btn) return;
+  if (voiceCoachEnabled) {
+    btn.textContent = '🔊 ON';
+    btn.style.background = 'rgba(16,185,129,0.18)';
+    btn.style.borderColor = 'var(--green)';
+    btn.style.color = 'var(--green)';
+  } else {
+    btn.textContent = '🔇 OFF';
+    btn.style.background = 'var(--input-bg)';
+    btn.style.borderColor = 'var(--border)';
+    btn.style.color = 'var(--muted)';
+  }
+}
+window.addEventListener('DOMContentLoaded', updateVoiceButtonUI);
+
+function speakText(text) {
+  if (!voiceCoachEnabled || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel(); // Corta cualquier frase anterior si los toques son seguidos
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'es-ES';
+    utter.rate = 1.15; // Ritmo ágil de entrenador en pista
+    utter.pitch = 1.0;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+function toggleVoiceMode() {
+  voiceCoachEnabled = !voiceCoachEnabled;
+  localStorage.setItem('swimtrack_voice', voiceCoachEnabled ? '1' : '0');
+  updateVoiceButtonUI();
+  if (voiceCoachEnabled) {
+    // Imprescindible en móvil: desbloquea el audio al tocar el botón
+    speakText('Voz de pista activada');
+  } else if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function formatSecForSpeech(sec) {
+  const mins = Math.floor(sec / 60);
+  const rem = (sec % 60).toFixed(2);
+  const [whole, cents] = rem.split('.');
+  if (mins > 0) {
+    return `${mins} ${mins === 1 ? 'minuto' : 'minutos'}, ${parseInt(whole)} coma ${cents}`;
+  }
+  return `${parseInt(whole)} coma ${cents}`;
+}
+
+function speakSplitUpdate(dist, lapSec, cumSec, totalDist) {
+  if (!voiceCoachEnabled) return;
+  let phrase = `${dist} metros: ${formatSecForSpeech(lapSec)}.`;
+
+  if (activeGhostTarget) {
+    const targetCum = getGhostCumAtDist(activeGhostTarget, dist, totalDist);
+    if (targetCum !== null) {
+      const diff = cumSec - targetCum;
+      const absDiff = Math.abs(diff).toFixed(1).replace('.', ' coma ');
+      if (Math.abs(diff) < 0.08) {
+        phrase += ' Clavado en récord.';
+      } else if (diff < 0) {
+        phrase += ` Vas ${absDiff} más rápido.`;
+      } else {
+        phrase += ` A más ${absDiff}.`;
+      }
+    }
+  }
+  speakText(phrase);
+}
+
+function speakFinishTime(finalSec) {
+  if (!voiceCoachEnabled) return;
+  let phrase = `Meta: ${formatSecForSpeech(finalSec)}.`;
+  if (activeGhostTarget && finalSec <= activeGhostTarget.totalTime) {
+    phrase += ' ¡Nuevo récord personal!';
+  }
+  speakText(phrase);
 }
 
 
