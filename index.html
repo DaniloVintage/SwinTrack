@@ -3399,16 +3399,30 @@ function renderMinimasRadar() {
     });
   });
 
+    // Eliminar posibles duplicados exactos de campeonato/prueba/mínima
+  const uniqueByKey = (arr) => {
+    const seen = new Set();
+    return arr.filter(item => {
+      const k = `${item.evLabel}_${item.poolLabel}_${item.champ}_${item.min}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  };
+
+  const uniqueAchieved = uniqueByKey(achieved);
+  const uniqueNearMisses = uniqueByKey(nearMisses);
+
   // Ordenar las más cercanas por porcentaje de distancia al corte
-  nearMisses.sort((a, b) => a.pctDiff - b.pctDiff);
-  const top3 = nearMisses.slice(0, 3);
+  uniqueNearMisses.sort((a, b) => a.pctDiff - b.pctDiff);
+  const top3 = uniqueNearMisses.slice(0, 3);
 
   let html = '';
 
-  if (achieved.length > 0) {
+  if (uniqueAchieved.length > 0) {
     html += `<div style="margin-bottom:12px;">
-      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--green);margin-bottom:6px;">✅ Mínimas Conseguidas (${achieved.length})</div>
-      ${achieved.map(a => `
+      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--green);margin-bottom:6px;">✅ Mínimas Conseguidas (${uniqueAchieved.length})</div>
+      ${uniqueAchieved.map(a => `
         <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:0.82rem;">
           <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text);">
             <span>🟢 ${a.evLabel} (${a.poolLabel})</span>
@@ -3425,7 +3439,7 @@ function renderMinimasRadar() {
   if (top3.length > 0) {
     const medals = ['🥇', '🥈', '🥉'];
     html += `<div>
-      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">🎯 Top 3 Pruebas Más Cerca de Mínima</div>
+      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">🎯 Top ${top3.length} Pruebas Más Cerca de Mínima</div>
       ${top3.map((m, i) => `
         <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:6px;font-size:0.82rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -3440,11 +3454,13 @@ function renderMinimasRadar() {
         </div>
       `).join('')}
     </div>`;
-  } else if (achieved.length === 0) {
+  } else if (uniqueAchieved.length === 0) {
     html = '<p style="font-size:0.82rem;color:var(--muted);margin:4px 0;">No hay mínimas RFEN aplicables a las pruebas guardadas de este nadador.</p>';
   }
 
   container.innerHTML = html;
+}
+
 }
 
    
