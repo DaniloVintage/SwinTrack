@@ -2907,6 +2907,41 @@ function finishWorkoutBuilder() {
   const setupPanel = document.getElementById('entrene-setup');
   if (setupPanel) setupPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+function showToast(message) {
+  let container = document.getElementById('toastContainer');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const text = String(message || '').trim();
+  const toast = document.createElement('div');
+  toast.className = 'toast-msg';
+
+  if (/✅|guardad|restaurad|cargad|exportad|copiad/i.test(text)) {
+    toast.classList.add('toast-ok');
+  } else if (/❌|error|inválid|no hay|falta|introduce|selecciona|mínimo|añade al menos/i.test(text)) {
+    toast.classList.add('toast-err');
+  } else if (/⚠️|aviso|atención|espera/i.test(text)) {
+    toast.classList.add('toast-warn');
+  }
+
+  toast.textContent = text;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-8px)';
+    toast.style.transition = 'all 0.25s ease';
+    setTimeout(() => toast.remove(), 260);
+  }, 3200);
+}
+
+window.alert = function(msg) {
+  showToast(msg);
+};
 
 
 </script>
