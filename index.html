@@ -10,9 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="SwimTrack">
 <link rel="icon" href="data:,">
 <style>
-  @import url('https://googleapis.com');
-
-  :root {
+   :root {
     --bg: #060913;
     --bg-gradient: radial-gradient(circle at 50% 0%, #111c33 0%, #060913 65%);
     --header-bg: rgba(6, 9, 19, 0.82);
@@ -2877,59 +2875,7 @@ function switchPerfilSubTab(panel, btn) {
   document.querySelectorAll('#perfilSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
 }
-let historyGroupMode = 'event';
 
-function setHistoryGroupMode(mode, btn) {
-  historyGroupMode = mode;
-  document.querySelectorAll('#historyAccordion .seg-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  renderGroupedHistory();
-}
-
-function renderGroupedHistory() {
-  const container = document.getElementById('groupedHistoryContainer');
-  const rawList = document.getElementById('historyList');
-  if (!container || !rawList) return;
-
-  // Asegura que la lista original esté actualizada
-  if (typeof renderHistory === 'function' && !rawList.innerHTML.trim()) {
-    renderHistory();
-  }
-
-  const items = Array.from(rawList.children);
-  if (!items.length) {
-    container.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;">No hay marcas registradas todavía.</p>';
-    return;
-  }
-
-  // Agrupa los elementos según el modo elegido (Prueba o Fecha)
-  const groups = {};
-  items.forEach(el => {
-    const txt = el.innerText || '';
-    const dateMatch = txt.match(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/);
-    const eventSelect = document.getElementById('hFilterEvent');
-    const currentEvent = eventSelect ? eventSelect.options[eventSelect.selectedIndex]?.text : 'Prueba';
-
-    const key = historyGroupMode === 'date'
-      ? (dateMatch ? `📅 ${dateMatch[0]}` : '📅 Sin fecha')
-      : `🏊 ${currentEvent}`;
-
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(el.outerHTML);
-  });
-
-  // Dibuja cada grupo como un acordeón desplegable independiente
-  container.innerHTML = Object.entries(groups).map(([title, rows]) => `
-    <details class="modern-acc" style="margin-bottom:8px;background:var(--input-bg);">
-      <summary style="padding:12px 14px;font-size:0.86rem;">
-        <span>${title} <small style="color:var(--muted);font-weight:500;">(${rows.length})</small></span>
-      </summary>
-      <div class="acc-body" style="padding:8px 12px;">
-        ${rows.join('')}
-      </div>
-    </details>
-  `).join('');
-}
 
 </script>
 </body>
