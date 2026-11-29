@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SwimTrack">
 <link rel="icon" href="data:,">
+   <link rel="manifest" href="./manifest.json">
+
 <style>
    :root {
     --bg: #060913;
@@ -2972,16 +2974,14 @@ window.alert = function(msg) {
 async function lockPortraitOrientation() {
   try {
     if (screen.orientation && screen.orientation.lock) {
-      await screen.orientation.lock('portrait');
+      await screen.orientation.lock('portrait-primary');
     }
-  } catch (e) {
-    // Algunos navegadores requieren pantalla completa o modo PWA instalada
-  }
+  } catch (e) {}
 }
 window.addEventListener('load', lockPortraitOrientation);
 document.addEventListener('touchstart', lockPortraitOrientation, { once: true });
 
-
+   
 </script>
 </body>
 </html>
