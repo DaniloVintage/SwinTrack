@@ -841,12 +841,18 @@
         <canvas id="chartCanvas" width="440" height="180"></canvas>
       </div>
 
-      <details class="modern-acc">
-        <summary>📋 Historial de marcas</summary>
-        <div class="acc-body" style="padding-top:6px;">
-          <div id="historyList"></div>
+           <details class="modern-acc" id="historyAccordion" ontoggle="if(this.open) renderGroupedHistory()">
+        <summary>📋 Historial de Marcas (Toca para desplegar)</summary>
+        <div class="acc-body" style="padding-top:10px;">
+          <div class="seg-group" style="margin-bottom:12px;">
+            <button type="button" class="seg-btn active" id="histModeEvent" onclick="setHistoryGroupMode('event', this)">🏊 Por Prueba</button>
+            <button type="button" class="seg-btn" id="histModeDate" onclick="setHistoryGroupMode('date', this)">📅 Por Fecha</button>
+          </div>
+          <div id="groupedHistoryContainer"></div>
+          <div id="historyList" class="hidden"></div>
         </div>
       </details>
+
     </div>
 
     <!-- PANEL 3: GENERAR PDF Y EXPORTAR EXCEL -->
@@ -1492,13 +1498,24 @@ function deleteRecord(globalIdx) {
   renderHistory();
 }
 
+let historyGroupMode = 'event';
+
+function setHistoryGroupMode(mode, btn) {
+  historyGroupMode = mode;
+  document.querySelectorAll('#historyAccordion .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHistory();
+}
+
 function renderHistory() {
   if (profiles.length === 0) return;
   const p = profiles[activeIdx];
   const filterEv = document.getElementById('hFilterEvent').value;
   const filterPool = document.getElementById('hFilterPool').value;
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
-    const pbContainer = document.getElementById('pbTableContainer');
+
+  // 1. TABLA DE MEJORES MARCAS PERSONALES (PB)
+  const pbContainer = document.getElementById('pbTableContainer');
   if (pbContainer) {
     const rows = Object.entries(EVENTS).map(([evKey, evLabel]) => {
       const r50 = swimmerRecords.filter(r => r.event === evKey && r.pool === 'p50');
@@ -1508,13 +1525,13 @@ function renderHistory() {
       const best50 = r50.length ? r50.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
       const best25 = r25.length ? r25.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
 
-      return `<tr style="border-bottom:1px solid #1e293b;">
-        <td style="padding:7px 4px;font-weight:700;color:#f8fafc;">${evLabel}</td>
-        <td style="padding:7px 4px;text-align:right;font-family:monospace;">
-          ${best50 ? `<strong style="color:#34d399;">${formatTime(best50.timeSec)}</strong><br><small style="color:#38bdf8;">${best50.pts} pts</small>` : '<span style="color:#64748b;">—</span>'}
+      return `<tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px 4px;font-weight:700;color:var(--text);">${evLabel}</td>
+        <td style="padding:8px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">
+          ${best50 ? `<strong style="color:var(--green);">${formatTime(best50.timeSec)}</strong><br><small style="color:var(--accent);">${best50.pts} pts</small>` : '<span style="color:var(--muted);">—</span>'}
         </td>
-        <td style="padding:7px 4px;text-align:right;font-family:monospace;">
-          ${best25 ? `<strong style="color:#34d399;">${formatTime(best25.timeSec)}</strong><br><small style="color:#38bdf8;">${best25.pts} pts</small>` : '<span style="color:#64748b;">—</span>'}
+        <td style="padding:8px 4px;text-align:right;font-family:'JetBrains Mono',monospace;">
+          ${best25 ? `<strong style="color:var(--green);">${formatTime(best25.timeSec)}</strong><br><small style="color:var(--accent);">${best25.pts} pts</small>` : '<span style="color:var(--muted);">—</span>'}
         </td>
       </tr>`;
     }).join('');
@@ -1522,7 +1539,7 @@ function renderHistory() {
     pbContainer.innerHTML = rows
       ? `<table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
           <thead>
-            <tr style="border-bottom:1px solid #334155;color:#94a3b8;text-transform:uppercase;font-size:0.72rem;">
+            <tr style="border-bottom:1px solid var(--border);color:var(--muted);text-transform:uppercase;font-size:0.72rem;">
               <th style="text-align:left;padding:6px 4px;">Prueba</th>
               <th style="text-align:right;padding:6px 4px;">Piscina 50m</th>
               <th style="text-align:right;padding:6px 4px;">Piscina 25m</th>
@@ -1530,33 +1547,53 @@ function renderHistory() {
           </thead>
           <tbody>${rows}</tbody>
         </table>`
-      : '<p style="font-size:0.82rem;color:#94a3b8;margin:4px 0;">Aún no hay marcas guardadas para este nadador.</p>';
+      : '<p style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Aún no hay marcas guardadas para este nadador.</p>';
   }
 
+  // 2. BANNER DE MEJOR MARCA EN GRÁFICA
   const filtered = swimmerRecords.filter(h => h.event === filterEv && h.pool === filterPool).reverse();
-
   const pbEl = document.getElementById('pbBanner');
   if (filtered.length > 0) {
     const best = Math.min(...filtered.map(f => f.timeSec));
-    pbEl.textContent = `🏆 Mejor Marca (${filterPool}): ${formatTime(best)}`;
+    pbEl.classList.remove('hidden');
+    pbEl.textContent = `🏆 Mejor Marca (${filterPool === 'p50' ? '50m' : '25m'}): ${formatTime(best)}`;
   } else {
-    pbEl.textContent = '';
+    pbEl.classList.add('hidden');
   }
 
-  document.getElementById('historyList').innerHTML = swimmerRecords.length === 0
-    ? '<p style="color:#cbd5e1;">Sin registros para este nadador.</p>'
-    : swimmerRecords.map((h, idx) => {
-        const globalIdx = historyData.indexOf(h);
-        const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
+  // 3. HISTORIAL AGRUPADO (POR PRUEBA O POR FECHA) EN ACORDEONES DESPLEGABLES
+  const listEl = document.getElementById('historyList');
+  if (swimmerRecords.length === 0) {
+    listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;">Sin registros para este nadador.</p>';
+  } else {
+    const ordered = [...swimmerRecords].reverse(); // Más recientes primero
+    const groups = {};
 
-        // Buscar el Récord Personal (PB) del nadador en esta misma prueba y piscina
+    ordered.forEach(h => {
+      const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
+      const poolLabel = h.pool === 'p50' ? '50m' : '25m';
+      const groupKey = historyGroupMode === 'date'
+        ? `📅 ${h.date}`
+        : `🏊 ${eventLabel} (${poolLabel})`;
+
+      if (!groups[groupKey]) groups[groupKey] = [];
+      groups[groupKey].push(h);
+    });
+
+    listEl.innerHTML = Object.entries(groups).map(([groupTitle, items]) => {
+      const rowsHtml = items.map((h, idx) => {
+        const globalIdx = historyData.indexOf(h);
+        const uid = `${globalIdx}_${idx}`;
+        const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
+        const poolLabel = h.pool === 'p50' ? '50m' : '25m';
+
         const sameEventRecords = swimmerRecords.filter(r => r.event === h.event && r.pool === h.pool);
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
 
         const splitsHtml = (h.splits && h.splits.length > 0)
-          ? `<div id="hist-splits-${idx}" class="hidden" style="background:#0f172a;color:#f8fafc;padding:10px;border-radius:8px;margin-top:8px;font-size:0.83rem;border:1px solid #334155;">
-              ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.75rem;color:#38bdf8;margin-bottom:6px;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
+          ? `<div id="hist-splits-${uid}" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
+              ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
               ${h.splits.map(s => {
                 let diffBadge = '';
                 if (!isPB && bestRecord?.splits) {
@@ -1564,43 +1601,59 @@ function renderHistory() {
                   if (pbSplit) {
                     const diff = s.lap - pbSplit.lap;
                     const sign = diff > 0 ? '+' : '';
-                    const color = diff <= 0 ? '#34d399' : '#f87171';
-                    diffBadge = `<span style="color:${color};font-weight:bold;margin-left:4px;">(${sign}${diff.toFixed(2)}s)</span>`;
+                    const color = diff <= 0 ? 'var(--green)' : 'var(--red)';
+                    diffBadge = `<span style="color:${color};font-weight:700;margin-left:4px;">(${sign}${diff.toFixed(2)}s)</span>`;
                   }
                 }
-                return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #1e293b;">
-                  <span style="color:#38bdf8;font-weight:bold;">${s.dist}m</span>
-                  <span style="color:#f8fafc;">Parcial: <strong>${formatTime(s.lap)}</strong>${diffBadge}</span>
-                  <span style="color:#cbd5e1;">Acum: ${formatTime(s.cum)}</span>
+                return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
+                  <span style="color:var(--accent);font-weight:700;">${s.dist}m</span>
+                  <span>Parcial: <strong>${formatTime(s.lap)}</strong>${diffBadge}</span>
+                  <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
                 </div>`;
               }).join('')}
             </div>`
           : '';
 
-        return `<div style="border-bottom:1px solid #334155;padding:10px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="flex:1;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
-              <strong style="color:#f8fafc;font-size:0.95rem;">${eventLabel} (${h.pool})</strong> ${isPB ? '<span style="background:rgba(16,185,129,0.2);color:#34d399;padding:2px 6px;border-radius:6px;font-size:0.72rem;font-weight:bold;">🏆 PB</span>' : ''} <span style="color:#38bdf8;">${h.splits?.length ? '▾' : ''}</span><br>
-              <small style="color:#cbd5e1;">${h.date}</small>
-            </div>
-            <div style="text-align:right;cursor:pointer;" onclick="document.getElementById('hist-splits-${idx}')?.classList.toggle('hidden')">
-              <strong style="color:#f8fafc;font-size:1rem;">${formatTime(h.timeSec)}</strong><br>
-              <small style="color:#38bdf8;font-weight:bold;">${h.pts} pts WAQ</small>
-            </div>
-            <button onclick="shareHistoryRecord(${globalIdx})" title="Compartir por WhatsApp" style="width:auto;margin:0;padding:7px 10px;background:rgba(37,211,102,0.2);border:1px solid #25D366;color:#4ade80;border-radius:8px;font-size:0.85rem;">📤</button>
+        const primaryInfo = historyGroupMode === 'date'
+          ? `${eventLabel} (${poolLabel})`
+          : `${h.date}`;
 
-            <button onclick="deleteRecord(${globalIdx})" title="Eliminar registro" style="width:auto;margin:0;padding:7px 10px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;border-radius:8px;font-size:0.85rem;">🗑️</button>
+        return `<div style="border-bottom:1px solid var(--border);padding:9px 0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1;cursor:pointer;" onclick="document.getElementById('hist-splits-${uid}')?.classList.toggle('hidden')">
+              <strong style="color:var(--text);font-size:0.88rem;">${primaryInfo}</strong>
+              ${isPB ? '<span style="background:rgba(16,185,129,0.18);color:var(--green);padding:2px 6px;border-radius:6px;font-size:0.7rem;font-weight:700;margin-left:4px;">🏆 PB</span>' : ''}
+              <span style="color:var(--accent);font-size:0.85rem;">${h.splits?.length ? ' ▾' : ''}</span>
+            </div>
+            <div style="text-align:right;cursor:pointer;font-variant-numeric:tabular-nums;" onclick="document.getElementById('hist-splits-${uid}')?.classList.toggle('hidden')">
+              <strong style="color:var(--text);font-size:0.95rem;">${formatTime(h.timeSec)}</strong><br>
+              <small style="color:var(--accent);font-weight:700;">${h.pts} pts WAQ</small>
+            </div>
+            <button onclick="shareHistoryRecord(${globalIdx})" title="Compartir por WhatsApp" style="width:auto;margin:0;padding:7px 9px;background:rgba(37,211,102,0.16);border:1px solid rgba(37,211,102,0.5);color:#10b981;border-radius:9px;font-size:0.82rem;">📤</button>
+            <button onclick="deleteRecord(${globalIdx})" title="Eliminar registro" style="width:auto;margin:0;padding:7px 9px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.45);color:var(--red);border-radius:9px;font-size:0.82rem;">🗑️</button>
           </div>
           ${splitsHtml}
         </div>`;
       }).join('');
 
+      return `<details class="modern-acc" style="margin-bottom:8px;background:var(--input-bg);">
+        <summary style="padding:12px 14px;font-size:0.86rem;">
+          <span>${groupTitle} <small style="color:var(--muted);font-weight:600;">(${items.length})</small></span>
+        </summary>
+        <div class="acc-body" style="padding:4px 12px 10px;">
+          ${rowsHtml}
+        </div>
+      </details>`;
+    }).join('');
+  }
+
+  // 4. GRÁFICA CANVAS
   const canvas = document.getElementById('chartCanvas');
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (filtered.length < 2) {
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px Inter, sans-serif';
     ctx.fillText('Guarda al menos 2 marcas de esta prueba y piscina para ver la gráfica', 15, 95);
     return;
   }
@@ -1608,7 +1661,7 @@ function renderHistory() {
   const times = filtered.map(f => f.timeSec);
   const minT = Math.min(...times) * 0.995;
   const maxT = Math.max(...times) * 1.005;
-  ctx.strokeStyle = '#38bdf8';
+  ctx.strokeStyle = '#0ea5e9';
   ctx.lineWidth = 3;
   ctx.beginPath();
   filtered.forEach((item, i) => {
@@ -1618,6 +1671,7 @@ function renderHistory() {
   });
   ctx.stroke();
 }
+
 
 
 
@@ -2822,6 +2876,59 @@ function switchPerfilSubTab(panel, btn) {
   });
   document.querySelectorAll('#perfilSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+}
+let historyGroupMode = 'event';
+
+function setHistoryGroupMode(mode, btn) {
+  historyGroupMode = mode;
+  document.querySelectorAll('#historyAccordion .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderGroupedHistory();
+}
+
+function renderGroupedHistory() {
+  const container = document.getElementById('groupedHistoryContainer');
+  const rawList = document.getElementById('historyList');
+  if (!container || !rawList) return;
+
+  // Asegura que la lista original esté actualizada
+  if (typeof renderHistory === 'function' && !rawList.innerHTML.trim()) {
+    renderHistory();
+  }
+
+  const items = Array.from(rawList.children);
+  if (!items.length) {
+    container.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;">No hay marcas registradas todavía.</p>';
+    return;
+  }
+
+  // Agrupa los elementos según el modo elegido (Prueba o Fecha)
+  const groups = {};
+  items.forEach(el => {
+    const txt = el.innerText || '';
+    const dateMatch = txt.match(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/);
+    const eventSelect = document.getElementById('hFilterEvent');
+    const currentEvent = eventSelect ? eventSelect.options[eventSelect.selectedIndex]?.text : 'Prueba';
+
+    const key = historyGroupMode === 'date'
+      ? (dateMatch ? `📅 ${dateMatch[0]}` : '📅 Sin fecha')
+      : `🏊 ${currentEvent}`;
+
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(el.outerHTML);
+  });
+
+  // Dibuja cada grupo como un acordeón desplegable independiente
+  container.innerHTML = Object.entries(groups).map(([title, rows]) => `
+    <details class="modern-acc" style="margin-bottom:8px;background:var(--input-bg);">
+      <summary style="padding:12px 14px;font-size:0.86rem;">
+        <span>${title} <small style="color:var(--muted);font-weight:500;">(${rows.length})</small></span>
+      </summary>
+      <div class="acc-body" style="padding:8px 12px;">
+        ${rows.join('')}
+      </div>
+    </details>
+  `).join('');
 }
 
 </script>
