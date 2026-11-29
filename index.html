@@ -370,6 +370,12 @@
   <div id="view-series" class="hidden">
     <div class="card" id="series-setup">
       <h3>🔁 Configurar Bloque de Series</h3>
+            <label>Piscina</label>
+      <select id="sPool">
+        <option value="p25">25 metros</option>
+        <option value="p50">50 metros</option>
+      </select>
+
       <div class="row">
         <div>
           <label>Nº Repeticiones</label>
@@ -1529,8 +1535,9 @@ function startSeries() {
 function beginSwimRep() {
   sMode = 'swim';
   sStart = performance.now();
-  const dist = document.getElementById('sDist').value;
-  document.getElementById('sRunTitle').textContent = `SERIE ${sCurrentRep} DE ${sTotalReps} (${dist}M)`;
+    const dist = document.getElementById('sDist').value;
+  const pool = document.getElementById('sPool')?.value || 'p25';
+  document.getElementById('sRunTitle').textContent = `SERIE ${sCurrentRep}/${sTotalReps} · ${dist}M (${pool.toUpperCase()})`;
   const stateEl = document.getElementById('sRunState');
   stateEl.textContent = '🏊 NADANDO';
   stateEl.style.background = '#0f170e';
