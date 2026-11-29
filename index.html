@@ -116,6 +116,71 @@
   .main-wrap { display: block !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
   .container { width: 100% !important; max-width: 520px !important; margin: 0 auto !important; }
 
+  /* AJUSTE ANCHO EXACTO HEADER */
+  header { width: 100%; max-width: 100vw; padding: 10px 12px; gap: 6px; }
+  header h1 { font-size: 1rem; white-space: nowrap; }
+  #activeSwimmerSelect { max-width: 125px; padding: 6px 10px; font-size: 0.78rem; }
+
+  /* CONTROLES SEGMENTADOS MODERNOS (CRONO SETUP) */
+  .seg-group {
+    display: flex;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .seg-btn {
+    flex: 1;
+    margin: 0;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 700;
+    box-shadow: none;
+    transition: all 0.2s ease;
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 10px var(--accent-glow);
+  }
+
+  .event-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-top: 14px;
+  }
+
+  .event-box label { margin-top: 0; color: var(--accent); }
+
+  .btn-start-pro {
+    margin-top: 18px;
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #022c22;
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    box-shadow: 0 10px 25px var(--green-glow), inset 0 1px 0 rgba(255,255,255,0.4);
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .btn-start-pro span {
+    font-size: 0.74rem;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  
 </style>
 
 
@@ -166,31 +231,47 @@
 
   <!-- CRONÓMETRO -->
   <div id="view-crono" class="hidden">
-    <div class="card" id="crono-setup">
-      <h3>Configurar Toma de Tiempos</h3>
-      <div class="row">
-        <div>
-          <label>Piscina</label>
-          <select id="cPool" onchange="updateSplitOptions()">
-            <option value="p50">50 metros</option>
-            <option value="p25">25 metros</option>
-          </select>
-        </div>
-        <div>
-          <label>Parciales cada</label>
-         <select id="cSplitDist">
-  <option value="50">50m</option>
-  <option value="100">100m</option>
-  <option value="200">200m</option>
-  <option value="400">400m</option>
-</select>
-
-        </div>
+        <div class="card" id="crono-setup">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="margin:0;">⏱️ Configurar Toma</h3>
+        <span style="font-size:0.72rem;font-weight:700;color:var(--accent);background:rgba(14,165,233,0.12);padding:4px 10px;border-radius:99px;">MODO EN VIVO</span>
       </div>
-      <label>Prueba</label>
-      <select id="cEvent" class="event-selector"></select>
-      <button class="btn-green" onclick="startChrono()">▶ SALIDA (START)</button>
+
+      <label>Longitud de Piscina</label>
+      <div class="seg-group" id="poolSegGroup">
+        <button type="button" class="seg-btn active" onclick="setCronoPool('p50', this)">🏊‍♂️ 50m (Larga)</button>
+        <button type="button" class="seg-btn" onclick="setCronoPool('p25', this)">🏊‍♂️ 25m (Corta)</button>
+      </div>
+      <select id="cPool" onchange="updateSplitOptions()" class="hidden">
+        <option value="p50">50 metros</option>
+        <option value="p25">25 metros</option>
+      </select>
+
+      <label>Frecuencia de Parciales</label>
+      <div class="seg-group" id="splitSegGroup">
+        <button type="button" class="seg-btn active" onclick="setCronoSplit('50', this)">50m</button>
+        <button type="button" class="seg-btn" onclick="setCronoSplit('100', this)">100m</button>
+        <button type="button" class="seg-btn" onclick="setCronoSplit('200', this)">200m</button>
+        <button type="button" class="seg-btn" onclick="setCronoSplit('400', this)">400m</button>
+      </div>
+      <select id="cSplitDist" class="hidden">
+        <option value="50">50m</option>
+        <option value="100">100m</option>
+        <option value="200">200m</option>
+        <option value="400">400m</option>
+      </select>
+
+      <div class="event-box">
+        <label>Prueba a Cronometrar</label>
+        <select id="cEvent" class="event-selector" style="font-weight:700;font-size:1rem;"></select>
+      </div>
+
+      <button class="btn-start-pro" onclick="startChrono()">
+        ▶ DAR SALIDA (START)
+        <span>Toca en el pitido o señal de salida</span>
+      </button>
     </div>
+
 
            <div class="lcd-bezel hidden" id="crono-running">
       <div class="lcd-screen" onclick="recordSplit()" style="cursor:pointer;">
@@ -2535,6 +2616,19 @@ if (localStorage.getItem('swimtrack_sun_mode') === '1') {
     const btn = document.getElementById('sunToggleBtn');
     if (btn) btn.textContent = '🌙';
   });
+}
+function setCronoPool(val, btn) {
+  const sel = document.getElementById('cPool');
+  sel.value = val;
+  document.querySelectorAll('#poolSegGroup .seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (typeof updateSplitOptions === 'function') updateSplitOptions();
+}
+
+function setCronoSplit(val, btn) {
+  document.getElementById('cSplitDist').value = val;
+  document.querySelectorAll('#splitSegGroup .seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
 }
 
 </script>
