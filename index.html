@@ -3500,17 +3500,18 @@ function renderMinimasRadar() {
 
   container.innerHTML = html;
 }
-let voiceCoachEnabled = localStorage.getItem('swimtrack_voice') === '1';
+window.voiceCoachEnabled = localStorage.getItem('swimtrack_voice') === '1';
+window._activeUtterance = null;
 
 function updateVoiceButtonUI() {
   const btn = document.getElementById('btnVoiceToggle');
   const hBtn = document.getElementById('headerVoiceBtn');
   if (hBtn) {
-    hBtn.textContent = voiceCoachEnabled ? '🔊' : '🔇';
-    hBtn.style.borderColor = voiceCoachEnabled ? 'var(--green)' : 'var(--border)';
+    hBtn.textContent = window.voiceCoachEnabled ? '🔊' : '🔇';
+    hBtn.style.borderColor = window.voiceCoachEnabled ? 'var(--green)' : 'var(--border)';
   }
   if (!btn) return;
-  if (voiceCoachEnabled) {
+  if (window.voiceCoachEnabled) {
     btn.textContent = '🔊 ON';
     btn.style.background = 'rgba(16,185,129,0.18)';
     btn.style.borderColor = 'var(--green)';
@@ -3522,34 +3523,69 @@ function updateVoiceButtonUI() {
     btn.style.color = 'var(--muted)';
   }
 }
-
 window.addEventListener('DOMContentLoaded', updateVoiceButtonUI);
 
-window.lastSpeechTime = window.lastSpeechTime || 0;
-
 function speakText(text) {
-  if (!voiceCoachEnabled || !('speechSynthesis' in window)) return;
+  if (!window.voiceCoachEnabled || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.resume();
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'es-ES';
+    utter.rate = 1.1;
     utter.volume = 1.0;
-    utter.rate = 1.15;
-    utter.pitch = 1.0;
+    window._activeUtterance = utter;
     window.speechSynthesis.speak(utter);
   } catch (e) {}
 }
 
 function toggleVoiceMode() {
-  voiceCoachEnabled = !voiceCoachEnabled;
-  localStorage.setItem('swimtrack_voice', voiceCoachEnabled ? '1' : '0');
+  window.voiceCoachEnabled = !window.voiceCoachEnabled;
+  localStorage.setItem('swimtrack_voice', window.voiceCoachEnabled ? '1' : '0');
   updateVoiceButtonUI();
-  if (voiceCoachEnabled) {
-    speakText('Voz de pista activada');
+  if (window.voiceCoachEnabled) {
+    speakText('Voz activada');
+    if (typeof showToast === 'function') showToast('🔊 Voz de pista activada');
   } else if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
+    if (typeof showToast === 'function') showToast('🔇 Voz silenciada');
   }
+}
+
+function formatSecForSpeech(sec) {
+  const mins = Math.floor(sec / 60);
+  const rem = (sec % 60).toFixed(2);
+  const [whole, cents] = rem.split('.');
+  if (mins > 0) {
+    return `${mins} ${mins === 1 ? 'minuto' : 'minutos'}, ${parseInt(whole)} coma ${cents}`;
+  }
+  return `${parseInt(whole)} coma ${cents}`;
+}
+
+function speakSplitUpdate(dist, lapSec, cumSec, totalDist) {
+  if (!window.voiceCoachEnabled) return;
+  let phrase = `${dist} metros: ${formatSecForSpeech(lapSec)}.`;
+  if (typeof activeGhostTarget !== 'undefined' && activeGhostTarget) {
+    const targetCum = getGhostCumAtDist(activeGhostTarget, dist, totalDist);
+    if (targetCum !== null) {
+      const diff = cumSec - targetCum;
+      const absDiff = Math.abs(diff).toFixed(1).replace('.', ' coma ');
+      if (Math.abs(diff) < 0.08) phrase += ' Clavado en récord.';
+      else if (diff < 0) phrase += ` Vas ${absDiff} más rápido.`;
+      else phrase += ` A más ${absDiff}.`;
+    }
+  }
+  speakText(phrase);
+}
+
+function speakFinishTime(finalSec) {
+  if (!window.voiceCoachEnabled) return;
+  let phrase = `Meta: ${formatSecForSpeech(finalSec)}.`;
+  if (typeof activeGhostTarget !== 'undefined' && activeGhostTarget && finalSec <= activeGhostTarget.totalTime) {
+    phrase += ' ¡Nuevo récord personal!';
+  }
+  speakText(phrase);
 }
 
 
