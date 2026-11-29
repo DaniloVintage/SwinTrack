@@ -598,16 +598,23 @@
 
     </div>
 
-    <div class="card">
-      <h3>Cargar tus archivos JSON</h3>
-      <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">Sube aquí tu archivo de mínimas RFEN o tiempos base WAQ para actualizar la app sin tocar el código.</p>
-      <label>Importar JSON de Mínimas RFEN</label>
-      <input type="file" accept=".json" onchange="importJSON(event, 'rfen')">
-      <label>Importar JSON de Tiempos Base WAQ</label>
-      <input type="file" accept=".json" onchange="importJSON(event, 'waq')">
-      <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;color:#38bdf8;" onclick="localStorage.removeItem('customRfen');localStorage.removeItem('customWaq');alert('✅ Tablas oficiales de GitHub restauradas');location.reload();">
-  ♻️ Usar tablas oficiales integradas (borrar JSON manual)
-</button>
+       <div class="card">
+      <details>
+        <summary style="cursor:pointer;font-weight:600;color:var(--muted);font-size:0.85rem;">
+          ⚙️ Opciones avanzadas de tablas (JSON manual)
+        </summary>
+        <div style="margin-top:10px;">
+          <label>Importar JSON de Mínimas RFEN</label>
+          <input type="file" accept=".json" onchange="importJSON(event, 'rfen')">
+          <label>Importar JSON de Tiempos Base WAQ</label>
+          <input type="file" accept=".json" onchange="importJSON(event, 'waq')">
+          <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;color:#38bdf8;" onclick="localStorage.removeItem('customRfen');localStorage.removeItem('customWaq');alert('✅ Tablas oficiales de GitHub restauradas');location.reload();">
+            ♻️ Usar tablas oficiales integradas
+          </button>
+        </div>
+      </details>
+    </div>
+
 
     </div>
      <div class="card">
