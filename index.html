@@ -1717,41 +1717,63 @@ function recalcResult() {
       </div>`;
   }
 
-  // 2. Mini-calculadora SWOLF rápida
-  const totalDist = parseInt(event.split('_'));
+   // 2. Mini-calculadora SWOLF rápida (Diseño limpio en 2 filas)
+  const totalDist = parseInt(event.split('_')[0]);
   const poolLen = pool === 'p25' ? 25 : 50;
   const lapsCount = Math.max(1, totalDist / poolLen);
   const avgSecPerLap = finalSec / lapsCount;
 
   techBox.innerHTML = `
     ${dropOffHtml}
-    <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:var(--accent);">🏊 Índice SWOLF (${poolLen}m)</span>
+        <span style="font-size:0.72rem;color:var(--muted);">Menos = Más eficiente</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
         <div>
-          <span style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--accent);">🏊 Índice SWOLF (${poolLen}m)</span><br>
-          <small style="color:var(--muted);font-size:0.76rem;">Media largo: <strong>${avgSecPerLap.toFixed(2)}s</strong> + brazadas</small>
+          <label style="margin:0 0 4px;font-size:0.68rem;">Brazadas por largo</label>
+          <input type="number" id="swolfStrokesInput" placeholder="Ej. ${poolLen === 25 ? '14' : '32'}" min="1" max="150"
+            oninput="updateQuickSwolf(${avgSecPerLap.toFixed(2)}, ${poolLen})"
+            style="width:100%;padding:9px;font-size:0.95rem;font-weight:700;text-align:center;">
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input type="number" id="swolfStrokesInput" placeholder="Brazadas" min="1" max="150"
-            oninput="updateQuickSwolf(${avgSecPerLap.toFixed(2)})"
-            style="width:88px;padding:8px;font-size:0.85rem;text-align:center;">
-          <div id="swolfScoreBadge" style="min-width:54px;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:1rem;color:var(--green);">—</div>
+        <div style="background:var(--input-bg);border:1px solid var(--border);border-radius:11px;padding:7px 10px;text-align:center;">
+          <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;color:var(--muted);">Resultado SWOLF</div>
+          <div id="swolfScoreBadge" style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:1.25rem;color:var(--green);line-height:1.2;margin-top:2px;">—</div>
+          <div id="swolfHintText" style="font-size:0.68rem;color:var(--muted);margin-top:1px;">Media: ${avgSecPerLap.toFixed(1)}s/largo</div>
         </div>
       </div>
     </div>`;
 }
 
-function updateQuickSwolf(avgLapSec) {
+function updateQuickSwolf(avgLapSec, poolLen) {
   const strokes = parseFloat(document.getElementById('swolfStrokesInput')?.value);
   const badge = document.getElementById('swolfScoreBadge');
+  const hint = document.getElementById('swolfHintText');
   if (!badge) return;
+
   if (!strokes || strokes <= 0) {
     badge.textContent = '—';
+    if (hint) hint.textContent = `Media: ${avgLapSec.toFixed(1)}s/largo`;
     return;
   }
+
   const swolf = Math.round(avgLapSec + strokes);
-  badge.textContent = `${swolf} pts`;
+  badge.textContent = `${swolf}`;
+
+  if (hint) {
+    const goodLimit = poolLen === 25 ? 32 : 70;
+    const okLimit = poolLen === 25 ? 40 : 85;
+    if (swolf <= goodLimit) {
+      hint.innerHTML = `<span style="color:var(--green);font-weight:700;">🔥 Gran deslizamiento</span>`;
+    } else if (swolf <= okLimit) {
+      hint.innerHTML = `<span style="color:var(--accent);font-weight:700;">✅ Eficiencia media</span>`;
+    } else {
+      hint.innerHTML = `<span style="color:#f59e0b;font-weight:700;">⚠️ Mucha brazada</span>`;
+    }
+  }
 }
+
 
 function saveToHistory() {
   const p = profiles[activeIdx];
