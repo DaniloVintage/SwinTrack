@@ -486,6 +486,12 @@
 
     <div class="card">
       <h3>3. Planificador de Parciales (Pace)</h3>
+            <label>Piscina</label>
+      <select id="pacePool">
+        <option value="p50">50 metros</option>
+        <option value="p25">25 metros</option>
+      </select>
+
       <div class="row">
         <div>
           <label>Distancia</label>
@@ -1448,9 +1454,14 @@ function importBackup(e) {
 }
 
 function sendToPace(dist, timeStr) {
-  if ([100, 200, 400, 800, 1500].includes(dist)) {
+  const validDists =;
+  if (validDists.includes(dist)) {
     document.getElementById('paceDist').value = dist;
   }
+  const invPoolEl = document.getElementById('invPool');
+  const pacePoolEl = document.getElementById('pacePool');
+  if (invPoolEl && pacePoolEl) pacePoolEl.value = invPoolEl.value;
+
   document.getElementById('paceTimeInput').value = timeStr;
   calcPacePlan();
   document.getElementById('paceOutput').scrollIntoView({ behavior: 'smooth' });
@@ -1460,23 +1471,27 @@ function calcPacePlan() {
   const totalSec = parseTime(document.getElementById('paceTimeInput').value);
   if (isNaN(totalSec) || totalSec <= 0) return alert("Introduce un tiempo objetivo válido (ej. 2:00.15).");
 
-  const dist = parseInt(document.getElementById('paceDist').value);
+  const pool = document.getElementById('pacePool')?.value || 'p50';
+  const dist = parseInt(document.getElementById('paceDist').value, 10);
   const strategy = document.getElementById('paceStrategy').value;
   const laps = dist / 50;
   const avg50 = totalSec / laps;
 
   let factor = 0;
-  if (strategy === 'positive') factor = -0.015; // Primera mitad más rápida
-  if (strategy === 'negative') factor = 0.015;  // Segunda mitad más rápida
+  if (strategy === 'positive') factor = -0.015;
+  if (strategy === 'negative') factor = 0.015;
+
+  // En p50 el primer 50m no tiene viraje (ventaja ~1.2s); en p25 tiene 1 viraje (ventaja ~0.85s)
+  const startAdvantage = pool === 'p25' ? 0.85 : 1.20;
 
   let cum = 0;
   let rows = '';
   for (let i = 0; i < laps; i++) {
-    const progress = laps > 1 ? (i / (laps - 1)) * 2 - 1 : 0; // de -1 a +1
+    const progress = laps > 1 ? (i / (laps - 1)) * 2 - 1 : 0;
     let lapTime = (i === 0)
-      ? avg50 * (1 + factor * progress) - 1.2 // Ajuste por salida desde poyete en el primer 50
-      : avg50 * (1 + factor * progress) + (1.2 / (laps - 1));
-    if (i === laps - 1) lapTime = totalSec - cum; // Ajuste exacto al total en el último 50
+      ? avg50 * (1 + factor * progress) - startAdvantage
+      : avg50 * (1 + factor * progress) + (startAdvantage / (laps - 1));
+    if (i === laps - 1) lapTime = totalSec - cum;
     cum += lapTime;
 
     rows += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;font-size:0.88rem;">
@@ -1488,11 +1503,12 @@ function calcPacePlan() {
 
   document.getElementById('paceOutput').innerHTML = `
     <div style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;">
-      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:6px;">Ritmo medio: <strong>${formatTime(avg50)}</strong> / 50m</div>
+      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:6px;">Piscina <strong>${pool === 'p25' ? '25m' : '50m'}</strong> · Ritmo medio: <strong>${formatTime(avg50)}</strong> / 50m</div>
       ${rows}
     </div>
   `;
 }
+
 let sTimer = null, sStart = 0, sMode = 'swim', sCurrentRep = 1, sTotalReps = 4, sRestSec = 20, sResults = [], sLastBeepSec = -1;
 let audioCtx = null;
 
