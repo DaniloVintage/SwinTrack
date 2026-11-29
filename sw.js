@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swimtrack-v5';
+const CACHE_NAME = 'swimtrack-v6';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', event => {
