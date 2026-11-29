@@ -1479,8 +1479,8 @@ function calcPacePlan() {
   const avg50 = totalSec / laps;
 
   let factor = 0;
-  if (strategy === 'positive') factor = -0.015;
-  if (strategy === 'negative') factor = 0.015;
+ if (strategy === 'positive') factor = 0.015;  // Salida rápida: menos tiempo al inicio, más al final
+if (strategy === 'negative') factor = -0.015; // De menos a más (negativo): más tiempo al inicio, menos al final
 
   // En p50 el primer 50m no tiene viraje (ventaja ~1.2s); en p25 tiene 1 viraje (ventaja ~0.85s)
   const startAdvantage = pool === 'p25' ? 0.85 : 1.20;
