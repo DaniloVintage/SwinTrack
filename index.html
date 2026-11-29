@@ -127,6 +127,10 @@
         <button class="btn-phys-lap" onclick="undoSplit()">↩ DESHACER</button>
         <button id="btnAction" class="btn-phys-stop" onclick="recordSplit()">⏱️ PARCIAL</button>
       </div>
+            <button id="btnStrokeRate" onclick="tapStrokeRate()" style="margin-top:10px;padding:11px;background:#1e293b;border:1px solid #38bdf8;color:#38bdf8;border-radius:12px;font-size:0.88rem;font-weight:700;">
+        🏊 Frecuencia Brazada: Pulsar 3 ciclos (0/3)
+      </button>
+
 
       <div class="splits-list" id="splitsList" style="margin-top:12px;"></div>
       <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="stopChrono()">⏹ Detener antes de meta</button>
@@ -996,6 +1000,10 @@ function startChrono() {
     const timeEl = document.getElementById('chronoTime');
     if (timeEl) timeEl.textContent = formatTime((performance.now() - startTime) / 1000);
   }, 20);
+  srTaps = [];
+const srBtn = document.getElementById('btnStrokeRate');
+if (srBtn) { srBtn.style.background = '#1e293b'; srBtn.style.borderColor = '#38bdf8'; srBtn.style.color = '#38bdf8'; srBtn.textContent = '🏊 Frecuencia Brazada: Pulsar 3 ciclos (0/3)'; }
+
 }
 
 function updateActionButton(nextDist, totalDist) {
@@ -2190,6 +2198,41 @@ function saveManualToHistory() {
   localStorage.setItem('swimHistory', JSON.stringify(historyData));
   calcManual();
   alert(`✅ Marca guardada para ${p.name}: ${formatTime(timeSec)} (${pts} pts WAQ)`);
+}
+let srTaps = [];
+
+function tapStrokeRate() {
+  vibrate(30);
+  const now = performance.now();
+  const btn = document.getElementById('btnStrokeRate');
+  if (!btn) return;
+
+  // Si pasaron más de 10 segundos desde el último toque, reinicia la medición
+  if (srTaps.length > 0 && (now - srTaps[srTaps.length - 1]) > 10000) {
+    srTaps = [];
+  }
+
+  srTaps.push(now);
+
+  if (srTaps.length < 4) {
+    const cycleNum = srTaps.length - 1;
+    btn.style.background = '#0369a1';
+    btn.style.color = '#ffffff';
+    btn.textContent = cycleNum === 0
+      ? '🏊 Midiendo ciclo 1... (pulsa en la siguiente entrada)'
+      : `🏊 Ciclo ${cycleNum}/3 completado...`;
+  } else {
+    // 4 toques = 3 ciclos completos
+    const totalSec = (srTaps[3] - srTaps[0]) / 1000;
+    const spm = ((3 * 60) / totalSec).toFixed(1);
+    const secPerCycle = (totalSec / 3).toFixed(2);
+
+    btn.style.background = 'rgba(16, 185, 129, 0.2)';
+    btn.style.borderColor = '#10b981';
+    btn.style.color = '#34d399';
+    btn.textContent = `🏊 ${spm} brazadas/min (${secPerCycle}s/ciclo) · Toca para repetir`;
+    srTaps = [];
+  }
 }
 
 init();
