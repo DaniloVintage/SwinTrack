@@ -1360,14 +1360,13 @@ document.addEventListener('pointerdown', function(e) {
 });
 
 
-
-
-  function exportBackup() {
+function exportBackup() {
   const backup = {
     app: "SwimTrack",
     fecha: new Date().toISOString(),
     profiles: profiles,
-    historyData: historyData
+    historyData: historyData,
+    savedWorkouts: savedWorkouts
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -1386,10 +1385,17 @@ function importBackup(e) {
       if (!Array.isArray(data.profiles) || !Array.isArray(data.historyData)) {
         return alert("❌ El archivo no es una copia de seguridad válida de SwimTrack.");
       }
-      if (!confirm(`Se restaurarán ${data.profiles.length} nadadores y ${data.historyData.length} marcas (reemplazando los actuales). ¿Continuar?`)) return;
+      const workoutsCount = Array.isArray(data.savedWorkouts) ? data.savedWorkouts.length : 0;
+      if (!confirm(`Se restaurarán ${data.profiles.length} nadadores, ${data.historyData.length} marcas y ${workoutsCount} entrenes guardados (reemplazando los actuales). ¿Continuar?`)) return;
+
       profiles = data.profiles;
       historyData = data.historyData;
+      if (Array.isArray(data.savedWorkouts)) {
+        savedWorkouts = data.savedWorkouts;
+        localStorage.setItem('swimSavedWorkouts', JSON.stringify(savedWorkouts));
+      }
       activeIdx = 0;
+
       localStorage.setItem('swimProfiles', JSON.stringify(profiles));
       localStorage.setItem('swimHistory', JSON.stringify(historyData));
       localStorage.setItem('activeSwimmerIdx', '0');
@@ -1401,6 +1407,7 @@ function importBackup(e) {
   };
   reader.readAsText(file);
 }
+
 
   function calcInverseWAQ() {
   if (profiles.length === 0) return alert("Crea primero un perfil de nadador.");
