@@ -253,6 +253,26 @@
   .acc-body {
     padding: 16px 18px;
   }
+  /* AVISO DE BLOQUEO EN VERTICAL PARA MÓVILES */
+  #portraitLockOverlay {
+    display: none;
+  }
+
+  @media screen and (orientation: landscape) and (max-height: 520px) {
+    #portraitLockOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+  }
 
   
 </style>
@@ -261,6 +281,13 @@
 
 </head>
 <body>
+<div id="portraitLockOverlay">
+  <div style="font-size:3rem;margin-bottom:12px;">📱🔄</div>
+  <h3 style="margin:0 0 8px;font-size:1.15rem;">Usa SwimTrack en vertical</h3>
+  <p style="margin:0;color:var(--muted);font-size:0.9rem;max-width:280px;">
+    Gira el teléfono a posición vertical para mantener visibles los botones y parciales del cronómetro.
+  </p>
+</div>
 
 <header>
   <h1>🏊 SwimTrack</h1>
@@ -2942,6 +2969,17 @@ function showToast(message) {
 window.alert = function(msg) {
   showToast(msg);
 };
+async function lockPortraitOrientation() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('portrait');
+    }
+  } catch (e) {
+    // Algunos navegadores requieren pantalla completa o modo PWA instalada
+  }
+}
+window.addEventListener('load', lockPortraitOrientation);
+document.addEventListener('touchstart', lockPortraitOrientation, { once: true });
 
 
 </script>
