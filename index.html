@@ -868,26 +868,27 @@
 
   <!-- HISTORIAL Y ESTADÍSTICAS -->
   <div id="view-history" class="hidden">
-    <!-- BARRA DE 3 PESTAÑAS INTERNAS (CERO SCROLL) -->
+        <!-- BARRA DE 4 PESTAÑAS INTERNAS (CERO SCROLL) -->
     <div class="sub-tabs" id="statsSubTabs">
-      <button type="button" class="sub-tab-btn active" onclick="switchStatsSubTab('pb', this)">
-        <span>🏆</span>Mejores (PB)
+      <button type="button" class="sub-tab-btn active" onclick="switchStatsSubTab('pb', this)" style="font-size:0.72rem;padding:9px 3px;">
+        <span>🏆</span>Mejores
       </button>
-      <button type="button" class="sub-tab-btn" onclick="switchStatsSubTab('chart', this)">
+      <button type="button" class="sub-tab-btn" onclick="switchStatsSubTab('chart', this)" style="font-size:0.72rem;padding:9px 3px;">
         <span>📈</span>Evolución
       </button>
-      <button type="button" class="sub-tab-btn" onclick="switchStatsSubTab('export', this)">
-        <span>📄</span>PDF / Excel
+      <button type="button" class="sub-tab-btn" onclick="switchStatsSubTab('export', this)" style="font-size:0.72rem;padding:9px 3px;">
+        <span>📄</span>PDF/Excel
+      </button>
+      <button type="button" class="sub-tab-btn" onclick="switchStatsSubTab('radar', this)" style="font-size:0.72rem;padding:9px 3px;">
+        <span>🎯</span>Radar
       </button>
     </div>
+
 
         <!-- PANEL 1: MEJORES MARCAS PERSONALES (PB) CON FILTROS Y DESPLEGABLES -->
     <div id="stats-panel-pb">
       <div class="card">
-               <details class="modern-acc" id="radarMinimasAcc" style="margin-bottom:12px;">
-        <summary>🎯 Radar Caza-Mínimas RFEN (Top Oportunidades)</summary>
-        <div class="acc-body" id="radarMinimasContainer" style="padding-top:8px;"></div>
-      </details>
+             
 
         <h3>🏆 Mejores Marcas Personales (PB)</h3>
         <div class="row">
@@ -993,6 +994,16 @@
       </details>
     </div>
   </div>
+    <!-- PANEL 4: RADAR CAZA-MÍNIMAS RFEN -->
+    <div id="stats-panel-radar" class="hidden">
+      <div class="card">
+        <h3>🎯 Radar Caza-Mínimas RFEN</h3>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;margin-bottom:12px;">
+          Análisis automático de tus marcas conseguidas y las 3 pruebas donde estás más cerca del corte nacional.
+        </p>
+        <div id="radarMinimasContainer"></div>
+      </div>
+    </div>
 
 
   <!-- PERFILES Y ACTUALIZACIÓN JSON -->
@@ -3244,14 +3255,16 @@ function setCronoSplit(val, btn) {
   btn.classList.add('active');
 }
 function switchStatsSubTab(panel, btn) {
-  ['pb', 'chart', 'export'].forEach(id => {
+  ['pb', 'chart', 'export', 'radar'].forEach(id => {
     const el = document.getElementById('stats-panel-' + id);
     if (el) el.classList.toggle('hidden', id !== panel);
   });
   document.querySelectorAll('#statsSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   if (panel === 'chart' && typeof renderHistory === 'function') renderHistory();
+  if (panel === 'radar' && typeof renderMinimasRadar === 'function') renderMinimasRadar();
 }
+
 
 function switchManualSubTab(panel, btn) {
   ['mark', 'points', 'pace'].forEach(id => {
