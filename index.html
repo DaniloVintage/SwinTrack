@@ -671,102 +671,136 @@
     </div>
   </div>
 
-  
-  <div id="view-manual" class="hidden">
-        <div class="card">
-      <h3>1. Marca Manual ➔ Comprobar o Guardar</h3>
-      <div class="row">
-        <div>
-          <label>Piscina</label>
-          <select id="mPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
-        </div>
-        <div>
-          <label>Prueba</label>
-          <select id="mEvent" class="event-selector"></select>
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label>Marca (mm:ss.cc o ss.cc)</label>
-          <input type="text" id="mTimeInput" placeholder="Ej. 2:01.45 o 58.30">
-        </div>
-        <div>
-          <label>Fecha de la marca</label>
-          <input type="date" id="mDateInput">
-        </div>
-      </div>
-      <label>Parciales cada 50m (opcional, separados por comas)</label>
-      <input type="text" id="mSplitsInput" placeholder="Ej. 28.40, 30.85, 31.20, 31.00">
-      <div class="row">
-        <div>
-          <button class="btn-primary" onclick="calcManual()">Comprobar</button>
-        </div>
-        <div>
-          <button class="btn-green" style="padding:13px;font-size:0.95rem;" onclick="saveManualToHistory()">💾 Guardar Marca</button>
-        </div>
-      </div>
-      <div id="manualOutput" style="margin-top:14px;"></div>
+    <div id="view-manual" class="hidden">
+    <!-- BARRA DE 3 PESTAÑAS INTERNAS (CERO SCROLL) -->
+    <div class="sub-tabs" id="manualSubTabs">
+      <button type="button" class="sub-tab-btn active" onclick="switchManualSubTab('mark', this)">
+        <span>🏅</span>Marca / WAQ
+      </button>
+      <button type="button" class="sub-tab-btn" onclick="switchManualSubTab('points', this)">
+        <span>🎯</span>Pts Objetivo
+      </button>
+      <button type="button" class="sub-tab-btn" onclick="switchManualSubTab('pace', this)">
+        <span>⏱️</span>Plan Pace
+      </button>
     </div>
 
-
-    <div class="card">
-      <h3>2. Puntos WAQ Objetivo ➔ Marca Necesaria</h3>
-      <div class="row">
-        <div>
-          <label>Piscina</label>
-          <select id="invPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
-        </div>
-        <div>
-          <label>Prueba</label>
-          <select id="invEvent" class="event-selector"></select>
-        </div>
-      </div>
-      <label>Puntos WAQ Objetivo (ej. 800)</label>
-      <input type="number" id="invPointsInput" placeholder="Ej. 815" min="1" max="1200">
-      <button class="btn-primary" onclick="calcInverseWAQ()">Calcular Marca Necesaria</button>
-      <div id="invOutput" style="margin-top:14px;"></div>
-    </div>
-
-    <div class="card">
-      <h3>3. Planificador de Parciales (Pace)</h3>
+    <!-- PANEL 1: COMPROBAR O GUARDAR MARCA -->
+    <div id="manual-panel-mark">
+      <div class="card">
+        <h3>🏅 Marca Manual ➔ Comprobar o Guardar</h3>
+        <div class="row">
+          <div>
             <label>Piscina</label>
-      <select id="pacePool">
-        <option value="p50">50 metros</option>
-        <option value="p25">25 metros</option>
-      </select>
+            <select id="mPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
+          </div>
+          <div>
+            <label>Prueba</label>
+            <select id="mEvent" class="event-selector"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Marca (mm:ss.cc o ss.cc)</label>
+            <input type="text" id="mTimeInput" placeholder="Ej. 2:01.45 o 58.30">
+          </div>
+          <div>
+            <label>Fecha de la marca</label>
+            <input type="date" id="mDateInput">
+          </div>
+        </div>
 
-      <div class="row">
-        <div>
-          <label>Distancia</label>
-          <select id="paceDist">
-            <option value="100">100m</option>
-            <option value="200" selected>200m</option>
-            <option value="400">400m</option>
-            <option value="800">800m</option>
-            <option value="1500">1500m</option>
-          </select>
+        <details class="modern-acc" style="margin-top:14px;margin-bottom:4px;">
+          <summary style="padding:11px 14px;font-size:0.84rem;">➕ Añadir parciales cada 50m (opcional)</summary>
+          <div class="acc-body" style="padding-top:4px;">
+            <input type="text" id="mSplitsInput" placeholder="Ej. 28.40, 30.85, 31.20, 31.00">
+          </div>
+        </details>
+
+        <div class="row">
+          <div>
+            <button class="btn-primary" onclick="calcManual()">Comprobar</button>
+          </div>
+          <div>
+            <button class="btn-green" style="padding:14px;font-size:0.92rem;" onclick="saveManualToHistory()">💾 Guardar</button>
+          </div>
         </div>
-        <div>
-          <label>Estrategia</label>
-          <select id="paceStrategy">
-            <option value="even">Ritmo Uniforme</option>
-            <option value="positive">Salida Rápida (+1.5%)</option>
-            <option value="negative">De Menos a Más (-1.5%)</option>
-          </select>
-        </div>
+        <div id="manualOutput" style="margin-top:14px;"></div>
       </div>
-      <label>Tiempo Objetivo (mm:ss.cc)</label>
-      <input type="text" id="paceTimeInput" placeholder="Ej. 2:00.15">
-      <button class="btn-outline" style="border-color:var(--accent);color:var(--accent);" onclick="calcPacePlan()">Generar Tabla de Paso (cada 50m)</button>
-      <div id="paceOutput" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- PANEL 2: PUNTOS WAQ OBJETIVO -->
+    <div id="manual-panel-points" class="hidden">
+      <div class="card">
+        <h3>🎯 Puntos WAQ ➔ Marca Necesaria</h3>
+        <div class="row">
+          <div>
+            <label>Piscina</label>
+            <select id="invPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
+          </div>
+          <div>
+            <label>Prueba</label>
+            <select id="invEvent" class="event-selector"></select>
+          </div>
+        </div>
+        <label>Puntos WAQ Objetivo (ej. 800)</label>
+        <input type="number" id="invPointsInput" placeholder="Ej. 815" min="1" max="1200">
+        <button class="btn-primary" onclick="calcInverseWAQ()">Calcular Marca Necesaria</button>
+        <div id="invOutput" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: PLANIFICADOR DE PARCIALES (PACE) -->
+    <div id="manual-panel-pace" class="hidden">
+      <div class="card">
+        <h3>⏱️ Planificador de Parciales (Pace)</h3>
+        <div class="row">
+          <div>
+            <label>Piscina</label>
+            <select id="pacePool">
+              <option value="p50">50 metros</option>
+              <option value="p25">25 metros</option>
+            </select>
+          </div>
+          <div>
+            <label>Distancia</label>
+            <select id="paceDist">
+              <option value="100">100m</option>
+              <option value="200" selected>200m</option>
+              <option value="400">400m</option>
+              <option value="800">800m</option>
+              <option value="1500">1500m</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Estrategia</label>
+            <select id="paceStrategy">
+              <option value="even">Ritmo Uniforme</option>
+              <option value="positive">Salida Rápida (+1.5%)</option>
+              <option value="negative">De Menos a Más (-1.5%)</option>
+            </select>
+          </div>
+          <div>
+            <label>Tiempo Objetivo</label>
+            <input type="text" id="paceTimeInput" placeholder="Ej. 2:00.15">
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="calcPacePlan()">📊 Generar Tabla de Paso (50m)</button>
+        <div id="paceOutput" style="margin-top:14px;"></div>
+      </div>
     </div>
   </div>
+
 
 
   <!-- HISTORIAL Y ESTADÍSTICAS -->
   <div id="view-history" class="hidden">
     <!-- BARRA DE 3 PESTAÑAS INTERNAS (CERO SCROLL) -->
-    <div class="sub-tabs">
+    <div class="sub-tabs" id="statsSubTabs">
       <button type="button" class="sub-tab-btn active" onclick="switchStatsSubTab('pb', this)">
         <span>🏆</span>Mejores (PB)
       </button>
@@ -2747,7 +2781,17 @@ function switchStatsSubTab(panel, btn) {
     const el = document.getElementById('stats-panel-' + id);
     if (el) el.classList.toggle('hidden', id !== panel);
   });
-  document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#statsSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (panel === 'chart' && typeof renderHistory === 'function') renderHistory();
+}
+
+function switchManualSubTab(panel, btn) {
+  ['mark', 'points', 'pace'].forEach(id => {
+    const el = document.getElementById('manual-panel-' + id);
+    if (el) el.classList.toggle('hidden', id !== panel);
+  });
+  document.querySelectorAll('#manualSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
 }
 
