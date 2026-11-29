@@ -1439,15 +1439,95 @@ function updateSplitOptions() {
 }
 
 
+let activeGhostTarget = null;
+
+function buildGhostTarget(swimmerId, pool, eventKey, totalDist) {
+  const sameRecords = historyData.filter(h => h.swimmerId === swimmerId && h.pool === pool && h.event === eventKey);
+  if (sameRecords.length === 0) return null;
+
+  const bestRec = sameRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
+  if (!bestRec) return null;
+
+  const hasExactSplits = Array.isArray(bestRec.splits) && bestRec.splits.length > 0;
+  return {
+    totalTime: bestRec.timeSec,
+    splits: hasExactSplits ? bestRec.splits : [],
+    hasExactSplits
+  };
+}
+
+function getGhostCumAtDist(ghost, dist, totalDist) {
+  if (!ghost) return null;
+  if (ghost.hasExactSplits) {
+    const exact = ghost.splits.find(s => s.dist === dist);
+    if (exact) return exact.cum;
+  }
+  // Si no hay parciales reales para esa distancia, calcula el paso estimado desde el PB total
+  if (dist >= totalDist) return ghost.totalTime;
+  if (totalDist <= 50) return ghost.totalTime * (dist / totalDist);
+
+  const diveAdvantage = Math.min(1.5, ghost.totalTime * 0.04);
+  const basePacePerMeter = (ghost.totalTime + diveAdvantage) / totalDist;
+  const first50Time = (basePacePerMeter * 50) - diveAdvantage;
+
+  if (dist <= 50) return first50Time * (dist / 50);
+  return first50Time + basePacePerMeter * (dist - 50);
+}
+
+function updateGhostBanner(currentDist, currentCum, totalDist) {
+  let banner = document.getElementById('ghostPacerBanner');
+  if (!banner) {
+    const splitsEl = document.getElementById('splitsList');
+    if (!splitsEl) return;
+    banner = document.createElement('div');
+    banner.id = 'ghostPacerBanner';
+    banner.style.cssText = 'padding:10px 12px;border-radius:12px;margin-top:10px;font-size:0.84rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--border);background:var(--card2);';
+    splitsEl.parentNode.insertBefore(banner, splitsEl);
+  }
+
+  if (!activeGhostTarget) {
+    banner.innerHTML = `<span style="color:var(--muted);">👻 Sin marca previa en esta prueba</span><span style="color:var(--accent);font-size:0.75rem;">NUEVO RÉCORD</span>`;
+    return;
+  }
+
+  const pbFormatted = formatTime(activeGhostTarget.totalTime);
+  const modeTag = activeGhostTarget.hasExactSplits ? 'PB real' : 'PB est.';
+
+  if (!currentDist) {
+    banner.style.borderColor = 'var(--border)';
+    banner.innerHTML = `<span>👻 Objetivo (${modeTag}): <strong>${pbFormatted}</strong></span><span style="color:var(--accent);font-size:0.75rem;">EN ESPERA</span>`;
+    return;
+  }
+
+  const targetCum = getGhostCumAtDist(activeGhostTarget, currentDist, totalDist);
+  const diff = currentCum - targetCum;
+  const sign = diff > 0 ? '+' : '';
+  const isAhead = diff <= 0;
+
+  banner.style.borderColor = isAhead ? 'var(--green)' : 'var(--red)';
+  banner.style.background = isAhead ? 'rgba(16,185,129,0.14)' : 'rgba(244,63,94,0.14)';
+  banner.innerHTML = `
+    <span>👻 vs PB (${currentDist}m · ${modeTag}):</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:0.95rem;color:${isAhead ? 'var(--green)' : 'var(--red)'};">
+      ${sign}${diff.toFixed(2)}s
+    </span>
+  `;
+}
+
 function startChrono() {
   vibrate(50);
   keepScreenOn();
   if (profiles.length === 0) return alert("Crea primero un perfil de nadador.");
+  const p = profiles[activeIdx];
   const ev = document.getElementById('cEvent');
+  const pool = document.getElementById('cPool').value;
   const totalDist = parseInt(ev.value.split('_')[0]);
   const step = parseInt(document.getElementById('cSplitDist').value);
+
   splits = [];
+  activeGhostTarget = buildGhostTarget(p.id, pool, ev.value, totalDist);
   startTime = performance.now();
+
   document.getElementById('crono-setup')?.classList.add('hidden');
   document.getElementById('crono-result')?.classList.add('hidden');
   document.getElementById('crono-running')?.classList.remove('hidden');
@@ -1458,22 +1538,29 @@ function startChrono() {
   const distEl = document.getElementById('lcdDistInfo');
   const splitsEl = document.getElementById('splitsList');
 
-  if (titleEl) titleEl.textContent = `${ev.options[ev.selectedIndex].text} (${document.getElementById('cPool').value})`;
+  if (titleEl) titleEl.textContent = `${ev.options[ev.selectedIndex].text} (${pool})`;
   if (targetEl) targetEl.textContent = `META: ${totalDist}M`;
   if (lapEl) lapEl.textContent = `LAP 00: 00.00`;
   if (distEl) distEl.textContent = `DIST: 0M`;
   if (splitsEl) splitsEl.innerHTML = '';
 
+  updateGhostBanner(0, 0, totalDist);
   updateActionButton(step, totalDist);
+
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
     const timeEl = document.getElementById('chronoTime');
     if (timeEl) timeEl.textContent = formatTime((performance.now() - startTime) / 1000);
   }, 20);
-  srTaps = [];
-const srBtn = document.getElementById('btnStrokeRate');
-if (srBtn) { srBtn.style.background = '#1e293b'; srBtn.style.borderColor = '#38bdf8'; srBtn.style.color = '#38bdf8'; srBtn.textContent = '🏊 Frecuencia Brazada: Pulsar 3 ciclos (0/3)'; }
 
+  srTaps = [];
+  const srBtn = document.getElementById('btnStrokeRate');
+  if (srBtn) {
+    srBtn.style.background = '#1e293b';
+    srBtn.style.borderColor = '#38bdf8';
+    srBtn.style.color = '#38bdf8';
+    srBtn.textContent = '🏊 Frecuencia Brazada: Pulsar 3 ciclos (0/3)';
+  }
 }
 
 function updateActionButton(nextDist, totalDist) {
@@ -1498,10 +1585,10 @@ function recordSplit() {
   const elapsed = (performance.now() - startTime) / 1000;
   const totalDist = parseInt(document.getElementById('cEvent').value.split('_')[0]);
   const step = parseInt(document.getElementById('cSplitDist').value);
-  const currentDist = (splits.length + 1) * step;
+  const currentDist = Math.min((splits.length + 1) * step, totalDist);
   const prevTime = splits.length > 0 ? splits[splits.length - 1].cum : 0;
 
-  splits.push({ dist: Math.min(currentDist, totalDist), cum: elapsed, lap: elapsed - prevTime });
+  splits.push({ dist: currentDist, cum: elapsed, lap: elapsed - prevTime });
   const last = splits[splits.length - 1];
 
   const lapEl = document.getElementById('lcdLapInfo');
@@ -1510,8 +1597,22 @@ function recordSplit() {
 
   if (lapEl) lapEl.textContent = `LAP ${String(splits.length).padStart(2,'0')}: ${formatTime(last.lap)}`;
   if (distEl) distEl.textContent = `DIST: ${last.dist}M`;
+
+  updateGhostBanner(last.dist, last.cum, totalDist);
+
   if (splitsEl) {
-    splitsEl.innerHTML = splits.map(s => `<div class="split-item"><span><strong>${s.dist}m</strong></span><span>Parcial: ${formatTime(s.lap)}</span><span>Acum: ${formatTime(s.cum)}</span></div>`).reverse().join('');
+    splitsEl.innerHTML = splits.map(s => {
+      let ghostBadge = '';
+      if (activeGhostTarget) {
+        const targetCum = getGhostCumAtDist(activeGhostTarget, s.dist, totalDist);
+        if (targetCum !== null) {
+          const d = s.cum - targetCum;
+          const sign = d > 0 ? '+' : '';
+          ghostBadge = ` <small style="font-weight:700;color:${d <= 0 ? 'var(--green)' : 'var(--red)'};">(${sign}${d.toFixed(2)}s)</small>`;
+        }
+      }
+      return `<div class="split-item"><span><strong>${s.dist}m</strong></span><span>Parcial: ${formatTime(s.lap)}</span><span>Acum: ${formatTime(s.cum)}${ghostBadge}</span></div>`;
+    }).reverse().join('');
   }
 
   if (currentDist >= totalDist) finishChrono(elapsed);
@@ -1523,9 +1624,26 @@ function undoSplit() {
   splits.pop();
   const totalDist = parseInt(document.getElementById('cEvent').value.split('_')[0]);
   const step = parseInt(document.getElementById('cSplitDist').value);
-  document.getElementById('splitsList').innerHTML = splits.map(s => `<div class="split-item"><span><strong>${s.dist}m</strong></span><span>Parcial: ${formatTime(s.lap)}</span><span>Acum: ${formatTime(s.cum)}</span></div>`).reverse().join('');
+  const last = splits.length > 0 ? splits[splits.length - 1] : null;
+
+  updateGhostBanner(last ? last.dist : 0, last ? last.cum : 0, totalDist);
+
+  document.getElementById('splitsList').innerHTML = splits.map(s => {
+    let ghostBadge = '';
+    if (activeGhostTarget) {
+      const targetCum = getGhostCumAtDist(activeGhostTarget, s.dist, totalDist);
+      if (targetCum !== null) {
+        const d = s.cum - targetCum;
+        const sign = d > 0 ? '+' : '';
+        ghostBadge = ` <small style="font-weight:700;color:${d <= 0 ? 'var(--green)' : 'var(--red)'};">(${sign}${d.toFixed(2)}s)</small>`;
+      }
+    }
+    return `<div class="split-item"><span><strong>${s.dist}m</strong></span><span>Parcial: ${formatTime(s.lap)}</span><span>Acum: ${formatTime(s.cum)}${ghostBadge}</span></div>`;
+  }).reverse().join('');
+
   updateActionButton((splits.length + 1) * step, totalDist);
 }
+
 
 function stopChrono() { finishChrono((performance.now() - startTime) / 1000); }
 
