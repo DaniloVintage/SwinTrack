@@ -224,6 +224,27 @@
       </select>
       <button class="btn-outline" style="border-color:#a855f7;color:#d8b4fe;" onclick="addWorkoutBlock()">+ Añadir Bloque al Entrene</button>
       <div id="woBlocksList" style="margin-top:12px;"></div>
+            <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;margin-top:12px;">
+        <div style="font-size:0.82rem;font-weight:bold;color:#38bdf8;margin-bottom:6px;">📚 Biblioteca de Entrenes Guardados</div>
+        <div class="row">
+          <div>
+            <input type="text" id="woSaveName" placeholder="Nombre (ej. Lunes Fondo)">
+          </div>
+          <div style="flex:0.65;">
+            <button class="btn-primary" style="margin:0;padding:11px;font-size:0.85rem;" onclick="saveWorkoutTemplate()">💾 Guardar</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <div>
+            <select id="woSavedSelect"></select>
+          </div>
+          <div style="flex:0.75;display:flex;gap:6px;">
+            <button class="btn-outline" style="margin:0;padding:10px;font-size:0.82rem;border-color:#10b981;color:#34d399;" onclick="loadWorkoutTemplate()">📂 Cargar</button>
+            <button class="btn-outline" style="margin:0;padding:10px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="deleteWorkoutTemplate()">🗑️</button>
+          </div>
+        </div>
+      </div>
+
       <button class="btn-green" onclick="startFullWorkout()">▶ INICIAR ENTRENE COMPLETO</button>
     </div>
 
@@ -1980,7 +2001,68 @@ let woSwimmersArr = [], woStarted = 0, woLastBeep = -1;
 function openWorkoutSetup() {
   showTab('entrene');
   renderWorkoutBlocks();
+  renderSavedWorkoutsSelect();
 }
+ let savedWorkouts = JSON.parse(localStorage.getItem('swimSavedWorkouts')) || [];
+
+function renderSavedWorkoutsSelect() {
+  const sel = document.getElementById('woSavedSelect');
+  if (!sel) return;
+  if (savedWorkouts.length === 0) {
+    sel.innerHTML = '<option value="">Sin entrenes guardados</option>';
+    return;
+  }
+  sel.innerHTML = savedWorkouts.map((w, i) => `<option value="${i}">${w.name} (${w.blocks.length} blq)</option>`).join('');
+}
+
+function saveWorkoutTemplate() {
+  if (workoutBlocks.length === 0) return alert('Añade primero al menos un bloque al entrene.');
+  const nameInput = document.getElementById('woSaveName');
+  const name = nameInput.value.trim();
+  if (!name) return alert('Escribe un nombre para guardar este entrene (ej. Velocidad 50m).');
+
+  // Si ya existe uno con el mismo nombre, lo actualiza; si no, crea uno nuevo
+  const existingIdx = savedWorkouts.findIndex(w => w.name.toLowerCase() === name.toLowerCase());
+  const copyBlocks = JSON.parse(JSON.stringify(workoutBlocks));
+
+  if (existingIdx !== -1) {
+    savedWorkouts[existingIdx].blocks = copyBlocks;
+  } else {
+    savedWorkouts.push({ name: name, blocks: copyBlocks });
+  }
+
+  localStorage.setItem('swimSavedWorkouts', JSON.stringify(savedWorkouts));
+  nameInput.value = '';
+  renderSavedWorkoutsSelect();
+  alert(`✅ Entrene "${name}" guardado en tu biblioteca.`);
+}
+
+function loadWorkoutTemplate() {
+  const sel = document.getElementById('woSavedSelect');
+  if (!sel || sel.value === '') return alert('No hay ningún entrene seleccionado.');
+  const idx = parseInt(sel.value, 10);
+  const chosen = savedWorkouts[idx];
+  if (!chosen) return;
+
+  workoutBlocks = JSON.parse(JSON.stringify(chosen.blocks));
+  localStorage.setItem('swimWorkoutPlan', JSON.stringify(workoutBlocks));
+  renderWorkoutBlocks();
+  alert(`📂 Entrene "${chosen.name}" cargado y listo para iniciar.`);
+}
+
+function deleteWorkoutTemplate() {
+  const sel = document.getElementById('woSavedSelect');
+  if (!sel || sel.value === '') return;
+  const idx = parseInt(sel.value, 10);
+  const chosen = savedWorkouts[idx];
+  if (!chosen) return;
+  if (!confirm(`¿Eliminar el entrene guardado "${chosen.name}"?`)) return;
+
+  savedWorkouts.splice(idx, 1);
+  localStorage.setItem('swimSavedWorkouts', JSON.stringify(savedWorkouts));
+  renderSavedWorkoutsSelect();
+}
+ 
 
 function addWorkoutBlock() {
   const ev = document.getElementById('woEvent');
