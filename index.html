@@ -1658,13 +1658,99 @@ vibrate([60, 50, 60]);
 }
 
 function recalcResult() {
-    const p = profiles[activeIdx];
+  const p = profiles[activeIdx];
   const finalSec = parseFloat((rawFinalSec + (document.getElementById('chkManualOffset').checked ? 0.20 : 0)).toFixed(2));
   const pool = document.getElementById('cPool').value;
   const event = document.getElementById('cEvent').value;
+
   document.getElementById('resTime').textContent = formatTime(finalSec);
   document.getElementById('resWaq').textContent = calcWAQ(pool, p.sex, event, finalSec);
   document.getElementById('resMinimaBox').innerHTML = checkMinimasHTML(pool, p.sex, p.year, event, finalSec);
+
+  // PANEL TÉCNICO: DETECTOR DE FATIGA (DROP-OFF) + CALCULADORA SWOLF
+  let techBox = document.getElementById('resTechAnalysisBox');
+  if (!techBox) {
+    const minimaBox = document.getElementById('resMinimaBox');
+    if (minimaBox) {
+      techBox = document.createElement('div');
+      techBox.id = 'resTechAnalysisBox';
+      techBox.style.marginTop = '12px';
+      minimaBox.parentNode.insertBefore(techBox, minimaBox.nextSibling);
+    }
+  }
+  if (!techBox) return;
+
+  // 1. Cálculo de Drop-off (1ª mitad vs 2ª mitad)
+  let dropOffHtml = '';
+  if (Array.isArray(splits) && splits.length >= 2) {
+    const halfIdx = Math.floor(splits.length / 2);
+    const firstHalfTime = splits[halfIdx - 1].cum;
+    const secondHalfTime = finalSec - firstHalfTime;
+    const dropPct = ((secondHalfTime - firstHalfTime) / firstHalfTime) * 100;
+    const sign = dropPct > 0 ? '+' : '';
+
+    let statusText = '';
+    let statusColor = 'var(--green)';
+    let bgTint = 'rgba(16,185,129,0.12)';
+
+    if (dropPct < 0) {
+      statusText = `🔥 Remate en negativo (${sign}${dropPct.toFixed(1)}%)`;
+    } else if (dropPct <= 4.5) {
+      statusText = `✅ Gestión óptima (caída del ${dropPct.toFixed(1)}%)`;
+    } else if (dropPct <= 7.5) {
+      statusText = `⚠️ Fatiga moderada (caída del ${dropPct.toFixed(1)}%)`;
+      statusColor = '#f59e0b';
+      bgTint = 'rgba(245,158,11,0.12)';
+    } else {
+      statusText = `🚨 Salida muy rápida (caída del ${dropPct.toFixed(1)}%)`;
+      statusColor = 'var(--red)';
+      bgTint = 'rgba(244,63,94,0.12)';
+    }
+
+    dropOffHtml = `
+      <div style="background:${bgTint};border:1px solid ${statusColor};border-radius:12px;padding:10px 12px;margin-bottom:10px;">
+        <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:3px;">📉 Gestión de Carrera (1ª vs 2ª Mitad)</div>
+        <div style="font-size:0.88rem;font-weight:800;color:${statusColor};">${statusText}</div>
+        <div style="font-size:0.78rem;color:var(--text);margin-top:4px;font-family:'JetBrains Mono',monospace;">
+          1ª Mitad: <strong>${formatTime(firstHalfTime)}</strong> · 2ª Mitad: <strong>${formatTime(secondHalfTime)}</strong>
+        </div>
+      </div>`;
+  }
+
+  // 2. Mini-calculadora SWOLF rápida
+  const totalDist = parseInt(event.split('_'));
+  const poolLen = pool === 'p25' ? 25 : 50;
+  const lapsCount = Math.max(1, totalDist / poolLen);
+  const avgSecPerLap = finalSec / lapsCount;
+
+  techBox.innerHTML = `
+    ${dropOffHtml}
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <span style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--accent);">🏊 Índice SWOLF (${poolLen}m)</span><br>
+          <small style="color:var(--muted);font-size:0.76rem;">Media largo: <strong>${avgSecPerLap.toFixed(2)}s</strong> + brazadas</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="swolfStrokesInput" placeholder="Brazadas" min="1" max="150"
+            oninput="updateQuickSwolf(${avgSecPerLap.toFixed(2)})"
+            style="width:88px;padding:8px;font-size:0.85rem;text-align:center;">
+          <div id="swolfScoreBadge" style="min-width:54px;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:1rem;color:var(--green);">—</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateQuickSwolf(avgLapSec) {
+  const strokes = parseFloat(document.getElementById('swolfStrokesInput')?.value);
+  const badge = document.getElementById('swolfScoreBadge');
+  if (!badge) return;
+  if (!strokes || strokes <= 0) {
+    badge.textContent = '—';
+    return;
+  }
+  const swolf = Math.round(avgLapSec + strokes);
+  badge.textContent = `${swolf} pts`;
 }
 
 function saveToHistory() {
