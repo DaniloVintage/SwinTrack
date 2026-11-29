@@ -1628,17 +1628,24 @@ function renderHistory() {
     const fPool = document.getElementById('pbFilterPool')?.value || 'ALL';
     const fEvent = pbEvSel?.value || 'ALL';
 
-    // Filtrar marcas por temporada y piscina
+       // Filtrar marcas por temporada y piscina (compatible con DD/MM/AAAA y AAAA-MM-DD)
     const filteredForPB = swimmerRecords.filter(r => {
       if (fPool !== 'ALL' && r.pool !== fPool) return false;
-      if (fSeason !== 'ALL' && r.date) {
+      if (fSeason !== 'ALL') {
+        if (!r.date) return false;
+        let isoDate = String(r.date).trim();
+        const esMatch = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (esMatch) {
+          isoDate = `${esMatch[3]}-${esMatch[2].padStart(2, '0')}-${esMatch[1].padStart(2, '0')}`;
+        }
         const [startY, endY] = fSeason.split('-').map(Number);
         const seasonStart = `${startY}-09-01`;
         const seasonEnd = `${endY}-08-31`;
-        if (r.date < seasonStart || r.date > seasonEnd) return false;
+        if (isoDate < seasonStart || isoDate > seasonEnd) return false;
       }
       return true;
     });
+
 
     const cards = Object.entries(EVENTS)
       .filter(([evKey]) => fEvent === 'ALL' || evKey === fEvent)
