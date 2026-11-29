@@ -399,8 +399,8 @@
 
   
   <div id="view-manual" class="hidden">
-    <div class="card">
-      <h3>1. Marca ➔ Puntos WAQ y Mínima</h3>
+        <div class="card">
+      <h3>1. Marca Manual ➔ Comprobar o Guardar</h3>
       <div class="row">
         <div>
           <label>Piscina</label>
@@ -411,11 +411,29 @@
           <select id="mEvent" class="event-selector"></select>
         </div>
       </div>
-      <label>Marca (formato mm:ss.cc o ss.cc)</label>
-      <input type="text" id="mTimeInput" placeholder="Ej. 2:01.45 o 58.30">
-      <button class="btn-primary" onclick="calcManual()">Comprobar Puntos y Mínima</button>
+      <div class="row">
+        <div>
+          <label>Marca (mm:ss.cc o ss.cc)</label>
+          <input type="text" id="mTimeInput" placeholder="Ej. 2:01.45 o 58.30">
+        </div>
+        <div>
+          <label>Fecha de la marca</label>
+          <input type="date" id="mDateInput">
+        </div>
+      </div>
+      <label>Parciales cada 50m (opcional, separados por comas)</label>
+      <input type="text" id="mSplitsInput" placeholder="Ej. 28.40, 30.85, 31.20, 31.00">
+      <div class="row">
+        <div>
+          <button class="btn-primary" onclick="calcManual()">Comprobar</button>
+        </div>
+        <div>
+          <button class="btn-green" style="padding:13px;font-size:0.95rem;" onclick="saveManualToHistory()">💾 Guardar Marca</button>
+        </div>
+      </div>
       <div id="manualOutput" style="margin-top:14px;"></div>
     </div>
+
 
     <div class="card">
       <h3>2. Puntos WAQ Objetivo ➔ Marca Necesaria</h3>
@@ -468,6 +486,13 @@
   <!-- HISTORIAL Y ESTADÍSTICAS -->
   <div id="view-history" class="hidden">
     <div class="card">
+            <details open style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;margin-bottom:14px;">
+        <summary style="cursor:pointer;font-weight:bold;color:#38bdf8;font-size:0.92rem;">
+          🏆 Tabla de Mejores Marcas Personales (PB)
+        </summary>
+        <div id="pbTableContainer" style="margin-top:10px;overflow-x:auto;"></div>
+      </details>
+
       <h3>Evolución y Estadísticas</h3>
       <div class="row">
         <div>
@@ -781,6 +806,9 @@ function init() {
       </label>`
     ).join('');
   }
+  const mDate = document.getElementById('mDateInput');
+if (mDate) mDate.value = new Date().toISOString().split('T')[0];
+
   renderProfileSelect();
   if (profiles.length === 0) showTab('perfil');
   else showTab('home');
@@ -1092,6 +1120,41 @@ function renderHistory() {
   const filterEv = document.getElementById('hFilterEvent').value;
   const filterPool = document.getElementById('hFilterPool').value;
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
+    const pbContainer = document.getElementById('pbTableContainer');
+  if (pbContainer) {
+    const rows = Object.entries(EVENTS).map(([evKey, evLabel]) => {
+      const r50 = swimmerRecords.filter(r => r.event === evKey && r.pool === 'p50');
+      const r25 = swimmerRecords.filter(r => r.event === evKey && r.pool === 'p25');
+      if (r50.length === 0 && r25.length === 0) return '';
+
+      const best50 = r50.length ? r50.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
+      const best25 = r25.length ? r25.reduce((a, b) => a.timeSec < b.timeSec ? a : b) : null;
+
+      return `<tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:7px 4px;font-weight:700;color:#f8fafc;">${evLabel}</td>
+        <td style="padding:7px 4px;text-align:right;font-family:monospace;">
+          ${best50 ? `<strong style="color:#34d399;">${formatTime(best50.timeSec)}</strong><br><small style="color:#38bdf8;">${best50.pts} pts</small>` : '<span style="color:#64748b;">—</span>'}
+        </td>
+        <td style="padding:7px 4px;text-align:right;font-family:monospace;">
+          ${best25 ? `<strong style="color:#34d399;">${formatTime(best25.timeSec)}</strong><br><small style="color:#38bdf8;">${best25.pts} pts</small>` : '<span style="color:#64748b;">—</span>'}
+        </td>
+      </tr>`;
+    }).join('');
+
+    pbContainer.innerHTML = rows
+      ? `<table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+          <thead>
+            <tr style="border-bottom:1px solid #334155;color:#94a3b8;text-transform:uppercase;font-size:0.72rem;">
+              <th style="text-align:left;padding:6px 4px;">Prueba</th>
+              <th style="text-align:right;padding:6px 4px;">Piscina 50m</th>
+              <th style="text-align:right;padding:6px 4px;">Piscina 25m</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`
+      : '<p style="font-size:0.82rem;color:#94a3b8;margin:4px 0;">Aún no hay marcas guardadas para este nadador.</p>';
+  }
+
   const filtered = swimmerRecords.filter(h => h.event === filterEv && h.pool === filterPool).reverse();
 
   const pbEl = document.getElementById('pbBanner');
@@ -2073,6 +2136,60 @@ function stopFullWorkout() {
   releaseScreen();
   document.getElementById('entrene-running').classList.add('hidden');
   document.getElementById('entrene-setup').classList.remove('hidden');
+}
+function saveManualToHistory() {
+  if (profiles.length === 0) return alert('Crea primero un perfil de nadador en la pestaña Perfil.');
+  const p = profiles[activeIdx];
+  const pool = document.getElementById('mPool').value;
+  const event = document.getElementById('mEvent').value;
+  const timeSec = parseTime(document.getElementById('mTimeInput').value);
+
+  if (isNaN(timeSec) || timeSec <= 0) {
+    return alert('Introduce una marca válida (ej. 2:01.45 o 58.30).');
+  }
+
+  // Convertir fecha yyyy-mm-dd a dd/mm/yyyy
+  const rawDate = document.getElementById('mDateInput').value;
+  let formattedDate = new Date().toLocaleDateString('es-ES');
+  if (rawDate && rawDate.includes('-')) {
+    const parts = rawDate.split('-');
+    formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  // Procesar parciales opcionales si el usuario los ha escrito
+  const rawSplits = document.getElementById('mSplitsInput').value.trim();
+  const parsedSplits = [];
+  if (rawSplits) {
+    const lapStrings = rawSplits.split(',').map(s => s.trim()).filter(Boolean);
+    let cum = 0;
+    lapStrings.forEach((lapStr, idx) => {
+      const lapSec = parseTime(lapStr);
+      if (!isNaN(lapSec) && lapSec > 0) {
+        cum = parseFloat((cum + lapSec).toFixed(2));
+        parsedSplits.push({
+          dist: (idx + 1) * 50,
+          lap: parseFloat(lapSec.toFixed(2)),
+          cum: cum
+        });
+      }
+    });
+  }
+
+  const pts = calcWAQ(pool, p.sex, event, timeSec);
+  historyData.unshift({
+    swimmerId: p.id,
+    name: p.name,
+    event: event,
+    pool: pool,
+    timeSec: parseFloat(timeSec.toFixed(2)),
+    pts: pts,
+    splits: parsedSplits,
+    date: formattedDate
+  });
+
+  localStorage.setItem('swimHistory', JSON.stringify(historyData));
+  calcManual();
+  alert(`✅ Marca guardada para ${p.name}: ${formatTime(timeSec)} (${pts} pts WAQ)`);
 }
 
 init();
