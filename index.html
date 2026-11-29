@@ -314,6 +314,7 @@
   <h1>🏊 SwimTrack</h1>
   <div style="display:flex;align-items:center;gap:6px;">
     <select id="activeSwimmerSelect" onchange="switchProfile()"></select>
+         <button id="headerVoiceBtn" class="header-icon-btn" onclick="toggleVoiceMode()" title="Activar / Silenciar Voz de Pista">🔇</button>
     <button id="sunToggleBtn" class="header-icon-btn" onclick="toggleSunMode()" title="Modo Sol / Noche">☀️</button>
     <button class="header-icon-btn" onclick="forceAppUpdate()" title="Actualizar app">🔄</button>
   </div>
@@ -3019,6 +3020,9 @@ function finishWorkoutSwimmer(i) {
   document.getElementById('woSubRight').textContent = `META: ${done}/${woSwimmersArr.length}`;
   renderWorkoutGrid();
 
+  // Canta el tiempo al llegar a meta
+  speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
+
   if (done === woSwimmersArr.length) {
     clearInterval(woTimer);
     const b = workoutBlocks[woBlockIdx];
@@ -3032,6 +3036,7 @@ function finishWorkoutSwimmer(i) {
       vibrate();
       playBeep(1760, 0.7);
       document.getElementById('woRunState').textContent = '✅ FIN ENTRENE';
+      speakText('¡Entrene completo finalizado! Buen trabajo.');
       alert('🎉 ¡Entrene completo finalizado!');
     }
   }
@@ -3044,20 +3049,32 @@ function runWorkoutRest(sec, type) {
   document.getElementById('woRunState').textContent = type === 'serie' ? 'DESCANSO SERIE' : 'PAUSA BLOQUE';
   document.getElementById('woSubRight').textContent = `PAUSA: ${sec}S`;
 
+  if (type === 'block') {
+    const nextB = workoutBlocks[woBlockIdx + 1];
+    if (nextB) speakText(`Pausa de ${sec} segundos. Siguiente bloque: ${nextB.series} por ${nextB.eventLabel}.`);
+  }
+
   clearInterval(woTimer);
   woTimer = setInterval(() => {
     const rem = Math.max(0, sec - (performance.now() - woStart) / 1000);
     document.getElementById('woChronoTime').textContent = formatTime(rem);
     const c = Math.ceil(rem);
-    if (c <= 3 && c > 0 && c !== woLastBeep) { woLastBeep = c; vibrate(60); playBeep(950, 0.15); }
+    if (c <= 3 && c > 0 && c !== woLastBeep) {
+      woLastBeep = c;
+      vibrate(60);
+      playBeep(950, 0.15);
+      speakText(`${c}`);
+    }
     if (rem <= 0) {
       clearInterval(woTimer);
       if (type === 'serie') woSerieIdx++;
       else { woBlockIdx++; woSerieIdx = 1; }
+      speakText('¡Ya!');
       runWorkoutStep();
     }
   }, 30);
 }
+
 
 function stopFullWorkout() {
   clearInterval(woTimer);
@@ -3477,6 +3494,11 @@ let voiceCoachEnabled = localStorage.getItem('swimtrack_voice') === '1';
 
 function updateVoiceButtonUI() {
   const btn = document.getElementById('btnVoiceToggle');
+  const hBtn = document.getElementById('headerVoiceBtn');
+  if (hBtn) {
+    hBtn.textContent = voiceCoachEnabled ? '🔊' : '🔇';
+    hBtn.style.borderColor = voiceCoachEnabled ? 'var(--green)' : 'var(--border)';
+  }
   if (!btn) return;
   if (voiceCoachEnabled) {
     btn.textContent = '🔊 ON';
@@ -3490,6 +3512,7 @@ function updateVoiceButtonUI() {
     btn.style.color = 'var(--muted)';
   }
 }
+
 window.addEventListener('DOMContentLoaded', updateVoiceButtonUI);
 
 function speakText(text) {
