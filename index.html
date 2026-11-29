@@ -595,10 +595,9 @@
       </div>
       <button class="btn-primary" onclick="addProfile()">Guardar Nadador</button>
       <div id="profilesManageList" style="margin-top:14px;border-top:1px solid #334155;padding-top:10px;"></div>
-
     </div>
 
-       <div class="card">
+    <div class="card">
       <details>
         <summary style="cursor:pointer;font-weight:600;color:var(--muted);font-size:0.85rem;">
           ⚙️ Opciones avanzadas de tablas (JSON manual)
@@ -615,18 +614,15 @@
       </details>
     </div>
 
-
+    <div class="card">
+      <h3>💾 Copia de Seguridad (Perfiles e Historial)</h3>
+      <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">Guarda un archivo con todos tus nadadores y marcas para no perderlos nunca o pasarlos a otro móvil.</p>
+      <button class="btn-primary" style="margin-top:6px;" onclick="exportBackup()">📤 Descargar Copia de Seguridad (.json)</button>
+      <label style="margin-top:12px;">Restaurar Copia de Seguridad</label>
+      <input type="file" accept=".json" onchange="importBackup(event)">
     </div>
-     <div class="card">
-   <h3>💾 Copia de Seguridad (Perfiles e Historial)</h3>
-   <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">Guarda un archivo con todos tus nadadores y marcas para no perderlos nunca o pasarlos a otro móvil.</p>
-   <button class="btn-primary" style="margin-top:6px;" onclick="exportBackup()">📤 Descargar Copia de Seguridad (.json)</button>
-   <label style="margin-top:12px;">Restaurar Copia de Seguridad</label>
-   <input type="file" accept=".json" onchange="importBackup(event)">
- </div>
 
-
-        <div class="card">
+    <div class="card">
       <details>
         <summary style="cursor:pointer;font-weight:bold;color:var(--accent);font-size:0.95rem;">
           📖 Guía de Mantenimiento Anual (WAQ y RFEN)
@@ -638,7 +634,7 @@
           • <strong>Septiembre / Octubre:</strong> Mínimas Nacionales RFEN.</p>
 
           <p style="margin:10px 0;"><strong style="color:white;">2. Actualizar Tiempos Base WAQ:</strong><br>
-          Descarga los tiempos base (en segundos) en <em>://worldaquatics.com</em>, edita <code>index.html</code> en GitHub (bloque <code>WAQ_BASE</code>) y pulsa <strong>Commit changes</strong>.</p>
+          Descarga los tiempos base (en segundos) en <em>worldaquatics.com</em>, edita <code>index.html</code> en GitHub (bloque <code>WAQ_BASE</code>) y pulsa <strong>Commit changes</strong>.</p>
 
           <p style="margin:10px 0;"><strong style="color:white;">3. Actualizar Mínimas RFEN:</strong><br>
           • <em>Solo en este móvil:</em> Súbelo arriba en «Importar JSON de Mínimas RFEN».<br>
@@ -649,9 +645,9 @@
         </div>
       </details>
     </div>
-
   </div>
 </div>
+
 
 <nav>
   <button onclick="showTab('home')" id="nav-home">🏠 Inicio</button>
