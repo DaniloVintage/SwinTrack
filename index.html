@@ -892,74 +892,95 @@
 
   <!-- PERFILES Y ACTUALIZACIÓN JSON -->
   <div id="view-perfil" class="hidden">
-    <div class="card">
-      <h3>Añadir / Editar Nadador</h3>
-      <label>Nombre y Apellidos</label>
-      <input type="text" id="profName" placeholder="Ej. Martina Gómez">
-      <div class="row">
-        <div>
-          <label>Sexo</label>
-          <select id="profSex"><option value="F">Femenino</option><option value="M">Masculino</option></select>
-        </div>
-        <div>
-          <label>Año Nacimiento</label>
-          <input type="number" id="profYear" value="2010" min="1950" max="2022">
-        </div>
-      </div>
-      <button class="btn-primary" onclick="addProfile()">Guardar Nadador</button>
-      <div id="profilesManageList" style="margin-top:14px;border-top:1px solid #334155;padding-top:10px;"></div>
+    <!-- BARRA DE 3 PESTAÑAS INTERNAS (CERO SCROLL) -->
+    <div class="sub-tabs" id="perfilSubTabs">
+      <button type="button" class="sub-tab-btn active" onclick="switchPerfilSubTab('swimmers', this)">
+        <span>🏊</span>Nadadores
+      </button>
+      <button type="button" class="sub-tab-btn" onclick="switchPerfilSubTab('backup', this)">
+        <span>💾</span>Backup
+      </button>
+      <button type="button" class="sub-tab-btn" onclick="switchPerfilSubTab('system', this)">
+        <span>⚙️</span>Tablas / Guía
+      </button>
     </div>
 
-    <div class="card">
-      <details>
-        <summary style="cursor:pointer;font-weight:600;color:var(--muted);font-size:0.85rem;">
-          ⚙️ Opciones avanzadas de tablas (JSON manual)
-        </summary>
-        <div style="margin-top:10px;">
-          <label>Importar JSON de Mínimas RFEN</label>
+    <!-- PANEL 1: GESTIÓN DE NADADORES -->
+    <div id="perfil-panel-swimmers">
+      <div class="card">
+        <h3>🏊 Añadir / Editar Nadador</h3>
+        <label>Nombre y Apellidos</label>
+        <input type="text" id="profName" placeholder="Ej. Martina Gómez">
+        <div class="row">
+          <div>
+            <label>Sexo</label>
+            <select id="profSex">
+              <option value="F">Femenino</option>
+              <option value="M">Masculino</option>
+            </select>
+          </div>
+          <div>
+            <label>Año Nacimiento</label>
+            <input type="number" id="profYear" value="2010" min="1950" max="2022">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addProfile()">➕ Guardar Nadador</button>
+        <div id="profilesManageList" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;"></div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: COPIA DE SEGURIDAD -->
+    <div id="perfil-panel-backup" class="hidden">
+      <div class="card">
+        <h3>💾 Copia de Seguridad</h3>
+        <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Guarda un archivo con todos tus nadadores y marcas para no perderlos nunca o pasarlos a otro móvil.</p>
+        <button class="btn-primary" style="margin-top:8px;" onclick="exportBackup()">📤 Descargar Copia (.json)</button>
+
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
+          <label style="margin-top:0;">📥 Restaurar Copia de Seguridad</label>
+          <input type="file" accept=".json" onchange="importBackup(event)">
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: TABLAS JSON Y GUÍA ANUAL -->
+    <div id="perfil-panel-system" class="hidden">
+      <details class="modern-acc" open>
+        <summary>⚙️ Opciones avanzadas de tablas (JSON)</summary>
+        <div class="acc-body">
+          <label style="margin-top:0;">Importar JSON de Mínimas RFEN</label>
           <input type="file" accept=".json" onchange="importJSON(event, 'rfen')">
           <label>Importar JSON de Tiempos Base WAQ</label>
           <input type="file" accept=".json" onchange="importJSON(event, 'waq')">
-          <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;color:#38bdf8;" onclick="localStorage.removeItem('customRfen');localStorage.removeItem('customWaq');alert('✅ Tablas oficiales de GitHub restauradas');location.reload();">
-            ♻️ Usar tablas oficiales integradas
+          <button class="btn-outline" style="margin-top:14px;color:var(--accent);border-color:var(--accent);" onclick="localStorage.removeItem('customRfen');localStorage.removeItem('customWaq');alert('✅ Tablas oficiales de GitHub restauradas');location.reload();">
+            ♻️ Restaurar tablas oficiales integradas
           </button>
         </div>
       </details>
-    </div>
 
-    <div class="card">
-      <h3>💾 Copia de Seguridad (Perfiles e Historial)</h3>
-      <p style="font-size:0.82rem;color:#cbd5e1;margin-top:0;">Guarda un archivo con todos tus nadadores y marcas para no perderlos nunca o pasarlos a otro móvil.</p>
-      <button class="btn-primary" style="margin-top:6px;" onclick="exportBackup()">📤 Descargar Copia de Seguridad (.json)</button>
-      <label style="margin-top:12px;">Restaurar Copia de Seguridad</label>
-      <input type="file" accept=".json" onchange="importBackup(event)">
-    </div>
-
-    <div class="card">
-      <details>
-        <summary style="cursor:pointer;font-weight:bold;color:var(--accent);font-size:0.95rem;">
-          📖 Guía de Mantenimiento Anual (WAQ y RFEN)
-        </summary>
-        <div style="margin-top:12px;font-size:0.82rem;color:#cbd5e1;line-height:1.5;">
-          <p style="margin:6px 0;"><strong style="color:white;">1. Calendario de actualización:</strong><br>
+      <details class="modern-acc">
+        <summary>📖 Guía de Mantenimiento Anual (WAQ y RFEN)</summary>
+        <div class="acc-body" style="font-size:0.84rem;color:var(--muted);line-height:1.55;">
+          <p style="margin:0 0 10px;"><strong style="color:var(--text);">1. Calendario de actualización:</strong><br>
           • <strong>1 de enero:</strong> Tiempos base WAQ piscina 50m (<code>p50</code>).<br>
           • <strong>1 de septiembre:</strong> Tiempos base WAQ piscina 25m (<code>p25</code>).<br>
           • <strong>Septiembre / Octubre:</strong> Mínimas Nacionales RFEN.</p>
 
-          <p style="margin:10px 0;"><strong style="color:white;">2. Actualizar Tiempos Base WAQ:</strong><br>
+          <p style="margin:10px 0;"><strong style="color:var(--text);">2. Actualizar Tiempos Base WAQ:</strong><br>
           Descarga los tiempos base (en segundos) en <em>worldaquatics.com</em>, edita <code>index.html</code> en GitHub (bloque <code>WAQ_BASE</code>) y pulsa <strong>Commit changes</strong>.</p>
 
-          <p style="margin:10px 0;"><strong style="color:white;">3. Actualizar Mínimas RFEN:</strong><br>
+          <p style="margin:10px 0;"><strong style="color:var(--text);">3. Actualizar Mínimas RFEN:</strong><br>
           • <em>Solo en este móvil:</em> Súbelo arriba en «Importar JSON de Mínimas RFEN».<br>
           • <em>Para todos los usuarios:</em> Edita el bloque <code>DEFAULT_RFEN_DATA</code> en <code>index.html</code> de GitHub (tiempos en segundos) y pulsa <strong>Commit changes</strong>.</p>
 
-          <p style="margin:10px 0 0;"><strong style="color:white;">4. Aplicar cambios en el móvil:</strong><br>
+          <p style="margin:10px 0 0;"><strong style="color:var(--text);">4. Aplicar cambios en el móvil:</strong><br>
           Espera 1 minuto tras guardar en GitHub, abre la app y pulsa el botón <strong>🔄</strong> de arriba a la derecha.</p>
         </div>
       </details>
     </div>
   </div>
 </div>
+
 
 
 <nav>
@@ -2792,6 +2813,14 @@ function switchManualSubTab(panel, btn) {
     if (el) el.classList.toggle('hidden', id !== panel);
   });
   document.querySelectorAll('#manualSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+function switchPerfilSubTab(panel, btn) {
+  ['swimmers', 'backup', 'system'].forEach(id => {
+    const el = document.getElementById('perfil-panel-' + id);
+    if (el) el.classList.toggle('hidden', id !== panel);
+  });
+  document.querySelectorAll('#perfilSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
 }
 
