@@ -3529,23 +3529,26 @@ let lastSpeechTime = 0;
 
 function speakText(text, interrupt = false) {
   if (!voiceCoachEnabled || !('speechSynthesis' in window)) return;
-  try {
-    const now = Date.now();
-    window.speechSynthesis.resume();
-    if (interrupt || (now - lastSpeechTime > 1800)) {
-      window.speechSynthesis.cancel();
-    }
-    lastSpeechTime = now;
+  setTimeout(() => {
+    try {
+      const now = Date.now();
+      window.speechSynthesis.resume();
+      if (interrupt || (now - lastSpeechTime > 1600)) {
+        window.speechSynthesis.cancel();
+      }
+      lastSpeechTime = now;
 
-    const utter = new SpeechSynthesisUtterance(text);
-    if (!cachedEsVoice) loadSpanishVoice();
-    if (cachedEsVoice) utter.voice = cachedEsVoice;
-    utter.lang = 'es-ES';
-    utter.volume = 1.0;
-    utter.rate = 1.15;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {}
+      const utter = new SpeechSynthesisUtterance(text);
+      if (!cachedEsVoice) loadSpanishVoice();
+      if (cachedEsVoice) utter.voice = cachedEsVoice;
+      utter.lang = 'es-ES';
+      utter.volume = 1.0;
+      utter.rate = 1.15;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }, 180);
 }
+
 
 
 function toggleVoiceMode() {
