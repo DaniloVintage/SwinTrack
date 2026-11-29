@@ -3525,32 +3525,27 @@ function updateVoiceButtonUI() {
 
 window.addEventListener('DOMContentLoaded', updateVoiceButtonUI);
 
-let lastSpeechTime = 0;
+window.lastSpeechTime = window.lastSpeechTime || 0;
 
 function speakText(text, interrupt = false) {
   if (!voiceCoachEnabled || !('speechSynthesis' in window)) return;
-  setTimeout(() => {
-    try {
-      const now = Date.now();
-      window.speechSynthesis.resume();
-      if (interrupt || (now - lastSpeechTime > 1600)) {
-        window.speechSynthesis.cancel();
-      }
-      lastSpeechTime = now;
+  try {
+    const now = Date.now();
+    window.speechSynthesis.resume();
+    if (interrupt || (now - window.lastSpeechTime > 1600)) {
+      window.speechSynthesis.cancel();
+    }
+    window.lastSpeechTime = now;
 
-      const utter = new SpeechSynthesisUtterance(text);
-      if (!cachedEsVoice) loadSpanishVoice();
-      if (cachedEsVoice) utter.voice = cachedEsVoice;
-      utter.lang = 'es-ES';
-      utter.volume = 1.0;
-      utter.rate = 1.15;
-      window.speechSynthesis.speak(utter);
-    } catch (e) {}
-  }, 180);
+    const utter = new SpeechSynthesisUtterance(text);
+    if (!cachedEsVoice) loadSpanishVoice();
+    if (cachedEsVoice) utter.voice = cachedEsVoice;
+    utter.lang = 'es-ES';
+    utter.volume = 1.0;
+    utter.rate = 1.15;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
 }
-
-
-
 function toggleVoiceMode() {
   voiceCoachEnabled = !voiceCoachEnabled;
   localStorage.setItem('swimtrack_voice', voiceCoachEnabled ? '1' : '0');
