@@ -884,6 +884,11 @@
         <!-- PANEL 1: MEJORES MARCAS PERSONALES (PB) CON FILTROS Y DESPLEGABLES -->
     <div id="stats-panel-pb">
       <div class="card">
+               <details class="modern-acc" id="radarMinimasAcc" style="margin-bottom:12px;">
+        <summary>🎯 Radar Caza-Mínimas RFEN (Top Oportunidades)</summary>
+        <div class="acc-body" id="radarMinimasContainer" style="padding-top:8px;"></div>
+      </details>
+
         <h3>🏆 Mejores Marcas Personales (PB)</h3>
         <div class="row">
           <div>
@@ -1836,6 +1841,7 @@ function renderHistory() {
   const filterEv = document.getElementById('hFilterEvent').value;
   const filterPool = document.getElementById('hFilterPool').value;
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
+  renderMinimasRadar();
 
     // 1. MEJORES MARCAS PERSONALES (PB) CON FILTROS Y ACORDEONES DESPLEGABLES
   const pbContainer = document.getElementById('pbTableContainer');
@@ -3313,6 +3319,120 @@ async function lockPortraitOrientation() {
 }
 window.addEventListener('load', lockPortraitOrientation);
 document.addEventListener('touchstart', lockPortraitOrientation, { once: true });
+function renderMinimasRadar() {
+  const container = document.getElementById('radarMinimasContainer');
+  if (!container || profiles.length === 0) return;
+
+  const p = profiles[activeIdx];
+  const y = parseInt(p.year);
+  const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
+
+  if (swimmerRecords.length === 0) {
+    container.innerHTML = '<p style="font-size:0.82rem;color:var(--muted);margin:4px 0;">Guarda alguna marca primero para analizar tus opciones de mínima RFEN.</p>';
+    return;
+  }
+
+  // Obtener mejor marca personal histórica en cada prueba y piscina
+  const bestByEventPool = {};
+  swimmerRecords.forEach(r => {
+    const key = `${r.pool}_${r.event}`;
+    if (!bestByEventPool[key] || r.timeSec < bestByEventPool[key].timeSec) {
+      bestByEventPool[key] = r;
+    }
+  });
+
+  const achieved = [];
+  const nearMisses = [];
+
+  Object.values(bestByEventPool).forEach(rec => {
+    const evLabel = EVENTS[rec.event] || rec.event;
+    const poolLabel = rec.pool === 'p50' ? '50m' : '25m';
+
+    (RFEN_DATA.campeonatos || []).forEach(c => {
+      if (c.piscina !== rec.pool) return;
+      const sexTable = c.minimas?.[p.sex];
+      if (!sexTable) return;
+
+      const checks = [];
+      if (sexTable[p.year]?.[rec.event]) checks.push({ label: c.nombre, min: sexTable[p.year][rec.event] });
+      if (y >= 2007 && y <= 2013 && sexTable["SUB20"]?.[rec.event]) checks.push({ label: `${c.nombre} (Sub20)`, min: sexTable["SUB20"][rec.event] });
+      if (sexTable["ABSOLUTO"]?.[rec.event]) checks.push({ label: `${c.nombre} (Open)`, min: sexTable["ABSOLUTO"][rec.event] });
+
+      checks.forEach(item => {
+        const diffSec = rec.timeSec - item.min;
+        const pctDiff = (diffSec / item.min) * 100;
+
+        if (diffSec <= 0) {
+          achieved.push({
+            evLabel,
+            poolLabel,
+            champ: item.label,
+            time: rec.timeSec,
+            min: item.min,
+            margin: Math.abs(diffSec)
+          });
+        } else {
+          nearMisses.push({
+            evLabel,
+            poolLabel,
+            champ: item.label,
+            time: rec.timeSec,
+            min: item.min,
+            diffSec,
+            pctDiff
+          });
+        }
+      });
+    });
+  });
+
+  // Ordenar las más cercanas por porcentaje de distancia al corte
+  nearMisses.sort((a, b) => a.pctDiff - b.pctDiff);
+  const top3 = nearMisses.slice(0, 3);
+
+  let html = '';
+
+  if (achieved.length > 0) {
+    html += `<div style="margin-bottom:12px;">
+      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--green);margin-bottom:6px;">✅ Mínimas Conseguidas (${achieved.length})</div>
+      ${achieved.map(a => `
+        <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:0.82rem;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;color:var(--text);">
+            <span>🟢 ${a.evLabel} (${a.poolLabel})</span>
+            <span style="color:var(--green);font-family:'JetBrains Mono',monospace;">${formatTime(a.time)}</span>
+          </div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">
+            ${a.champ} · Corte: ${formatTime(a.min)} (<strong>-${a.margin.toFixed(2)}s</strong> de margen)
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+  }
+
+  if (top3.length > 0) {
+    const medals = ['🥇', '🥈', '🥉'];
+    html += `<div>
+      <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:6px;">🎯 Top 3 Pruebas Más Cerca de Mínima</div>
+      ${top3.map((m, i) => `
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:6px;font-size:0.82rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="color:var(--text);">${medals[i]} ${m.evLabel} (${m.poolLabel})</strong>
+            <span style="background:rgba(14,165,233,0.15);color:var(--accent);padding:2px 7px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:0.78rem;">
+              a +${m.diffSec.toFixed(2)}s
+            </span>
+          </div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:3px;">
+            ${m.champ} · Tu PB: <strong style="color:var(--text);">${formatTime(m.time)}</strong> / Mín: ${formatTime(m.min)} (${m.pctDiff.toFixed(1)}%)
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
+  } else if (achieved.length === 0) {
+    html = '<p style="font-size:0.82rem;color:var(--muted);margin:4px 0;">No hay mínimas RFEN aplicables a las pruebas guardadas de este nadador.</p>';
+  }
+
+  container.innerHTML = html;
+}
 
    
 </script>
