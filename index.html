@@ -398,7 +398,7 @@
   <div id="view-entrene" class="hidden">
     <div id="entrene-setup">
       <!-- DESPLEGABLE 1: CONSTRUCTOR DE BLOQUES -->
-      <details class="modern-acc">
+      <details class="modern-acc" id="woBuilderAcc">
         <summary>🛠️ Constructor de Bloques (Añadir series)</summary>
         <div class="acc-body">
           <div class="row">
@@ -467,11 +467,12 @@
             <option value="120">2 minutos</option>
           </select>
           <button class="btn-outline" style="border-color:#a855f7;color:#a855f7;margin-top:14px;" onclick="addWorkoutBlock()">➕ Añadir Bloque al Entrene</button>
+       <button class="btn-primary" style="margin-top:10px;" onclick="finishWorkoutBuilder()">✅ Concluir Entrene y Plegar</button>
         </div>
       </details>
 
       <!-- DESPLEGABLE 2: BIBLIOTECA DE ENTRENES GUARDADOS -->
-      <details class="modern-acc">
+      <details class="modern-acc" id="woSavedAcc">
         <summary>📚 Bloques / Entrenes Guardados</summary>
         <div class="acc-body">
           <label style="margin-top:0;">Guardar sesión actual</label>
@@ -2899,6 +2900,12 @@ function switchPerfilSubTab(panel, btn) {
   });
   document.querySelectorAll('#perfilSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+}
+function finishWorkoutBuilder() {
+  const builderAcc = document.getElementById('woBuilderAcc');
+  if (builderAcc) builderAcc.removeAttribute('open');
+  const setupPanel = document.getElementById('entrene-setup');
+  if (setupPanel) setupPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 
