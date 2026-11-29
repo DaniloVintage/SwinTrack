@@ -839,17 +839,17 @@
         <canvas id="chartCanvas" width="440" height="180"></canvas>
       </div>
 
-           <details class="modern-acc" id="historyAccordion" ontoggle="if(this.open) renderGroupedHistory()">
+                <details class="modern-acc" id="historyAccordion">
         <summary>📋 Historial de Marcas (Toca para desplegar)</summary>
         <div class="acc-body" style="padding-top:10px;">
           <div class="seg-group" style="margin-bottom:12px;">
-            <button type="button" class="seg-btn active" id="histModeEvent" onclick="setHistoryGroupMode('event', this)">🏊 Por Prueba</button>
-            <button type="button" class="seg-btn" id="histModeDate" onclick="setHistoryGroupMode('date', this)">📅 Por Fecha</button>
+            <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('event', this)">🏊 Por Prueba</button>
+            <button type="button" class="seg-btn" onclick="setHistoryGroupMode('date', this)">📅 Por Fecha</button>
           </div>
-          <div id="groupedHistoryContainer"></div>
-          <div id="historyList" class="hidden"></div>
+          <div id="historyList"></div>
         </div>
       </details>
+
 
     </div>
 
@@ -1502,8 +1502,11 @@ function setHistoryGroupMode(mode, btn) {
   historyGroupMode = mode;
   document.querySelectorAll('#historyAccordion .seg-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+  const listEl = document.getElementById('historyList');
+  if (listEl) listEl.classList.remove('hidden');
   renderHistory();
 }
+
 
 function renderHistory() {
   if (profiles.length === 0) return;
