@@ -396,99 +396,122 @@
 
   <!-- ENTRENE ENTERO POR BLOQUES -->
   <div id="view-entrene" class="hidden">
-    <div class="card" id="entrene-setup">
-      <h3>🏋️ Constructor de Entrene por Bloques</h3>
-      <div class="row">
-        <div>
-          <label>Piscina</label>
-          <select id="woPool">
-            <option value="p25">25 metros</option>
-            <option value="p50">50 metros</option>
-          </select>
-        </div>
-        <div>
-          <label>Prueba / Estilo</label>
-          <select id="woEvent" class="event-selector"></select>
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label>Nº Series</label>
-          <input type="number" id="woSeries" value="4" min="1" max="50">
-        </div>
-        <div>
-          <label>Nadadores / calle</label>
-          <select id="woSwimmers">
-            <option value="1" selected>1 nadador</option>
-            <option value="2">2 nadadores</option>
-            <option value="3">3 nadadores</option>
-            <option value="4">4 nadadores</option>
-            <option value="5">5 nadadores</option>
-            <option value="6">6 nadadores</option>
-            <option value="7">7 nadadores</option>
-            <option value="8">8 nadadores</option>
-            <option value="9">9 nadadores</option>
-            <option value="10">10 nadadores</option>
-            <option value="11">11 nadadores</option>
-            <option value="12">12 nadadores</option>
-          </select>
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label>Salida cada</label>
-          <select id="woInterval">
-            <option value="0" selected>Todos a la vez (0s)</option>
-            <option value="5">Cada 5 seg</option>
-            <option value="10">Cada 10 seg</option>
-          </select>
-        </div>
-        <div>
-          <label>Descanso Series</label>
-          <select id="woRestSeries">
-            <option value="10">10 seg</option>
-            <option value="15">15 seg</option>
-            <option value="20" selected>20 seg</option>
-            <option value="30">30 seg</option>
-            <option value="45">45 seg</option>
-            <option value="60">1 min</option>
-          </select>
-        </div>
-      </div>
-      <label>Pausa al terminar este bloque (antes del siguiente)</label>
-      <select id="woRestBlock">
-        <option value="0">Sin pausa extra (0s)</option>
-        <option value="30">30 segundos</option>
-        <option value="60" selected>1 minuto</option>
-        <option value="90">1 min 30s</option>
-        <option value="120">2 minutos</option>
-      </select>
-      <button class="btn-outline" style="border-color:#a855f7;color:#d8b4fe;" onclick="addWorkoutBlock()">+ Añadir Bloque al Entrene</button>
-      <div id="woBlocksList" style="margin-top:12px;"></div>
-            <div style="background:#0f172a;padding:12px;border-radius:10px;border:1px solid #334155;margin-top:12px;">
-        <div style="font-size:0.82rem;font-weight:bold;color:#38bdf8;margin-bottom:6px;">📚 Biblioteca de Entrenes Guardados</div>
-        <div class="row">
-          <div>
-            <input type="text" id="woSaveName" placeholder="Nombre (ej. Lunes Fondo)">
+    <div id="entrene-setup">
+      <!-- DESPLEGABLE 1: CONSTRUCTOR DE BLOQUES -->
+      <details class="modern-acc">
+        <summary>🛠️ Constructor de Bloques (Añadir series)</summary>
+        <div class="acc-body">
+          <div class="row">
+            <div>
+              <label style="margin-top:0;">Piscina</label>
+              <select id="woPool">
+                <option value="p25">25 metros</option>
+                <option value="p50">50 metros</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Prueba / Estilo</label>
+              <select id="woEvent" class="event-selector"></select>
+            </div>
           </div>
-          <div style="flex:0.65;">
-            <button class="btn-primary" style="margin:0;padding:11px;font-size:0.85rem;" onclick="saveWorkoutTemplate()">💾 Guardar</button>
+          <div class="row">
+            <div>
+              <label>Nº Series</label>
+              <input type="number" id="woSeries" value="4" min="1" max="50">
+            </div>
+            <div>
+              <label>Nadadores / calle</label>
+              <select id="woSwimmers">
+                <option value="1" selected>1 nadador</option>
+                <option value="2">2 nadadores</option>
+                <option value="3">3 nadadores</option>
+                <option value="4">4 nadadores</option>
+                <option value="5">5 nadadores</option>
+                <option value="6">6 nadadores</option>
+                <option value="7">7 nadadores</option>
+                <option value="8">8 nadadores</option>
+                <option value="9">9 nadadores</option>
+                <option value="10">10 nadadores</option>
+                <option value="11">11 nadadores</option>
+                <option value="12">12 nadadores</option>
+              </select>
+            </div>
           </div>
+          <div class="row">
+            <div>
+              <label>Salida cada</label>
+              <select id="woInterval">
+                <option value="0" selected>Todos a la vez (0s)</option>
+                <option value="5">Cada 5 seg</option>
+                <option value="10">Cada 10 seg</option>
+              </select>
+            </div>
+            <div>
+              <label>Descanso Series</label>
+              <select id="woRestSeries">
+                <option value="10">10 seg</option>
+                <option value="15">15 seg</option>
+                <option value="20" selected>20 seg</option>
+                <option value="30">30 seg</option>
+                <option value="45">45 seg</option>
+                <option value="60">1 min</option>
+              </select>
+            </div>
+          </div>
+          <label>Pausa al terminar este bloque (antes del siguiente)</label>
+          <select id="woRestBlock">
+            <option value="0">Sin pausa extra (0s)</option>
+            <option value="30">30 segundos</option>
+            <option value="60" selected>1 minuto</option>
+            <option value="90">1 min 30s</option>
+            <option value="120">2 minutos</option>
+          </select>
+          <button class="btn-outline" style="border-color:#a855f7;color:#a855f7;margin-top:14px;" onclick="addWorkoutBlock()">➕ Añadir Bloque al Entrene</button>
         </div>
-        <div class="row" style="margin-top:8px;">
-          <div>
-            <select id="woSavedSelect"></select>
-          </div>
-          <div style="flex:0.75;display:flex;gap:6px;">
-            <button class="btn-outline" style="margin:0;padding:10px;font-size:0.82rem;border-color:#10b981;color:#34d399;" onclick="loadWorkoutTemplate()">📂 Cargar</button>
-            <button class="btn-outline" style="margin:0;padding:10px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="deleteWorkoutTemplate()">🗑️</button>
-          </div>
-        </div>
-      </div>
+      </details>
 
-      <button class="btn-green" onclick="startFullWorkout()">▶ INICIAR ENTRENE COMPLETO</button>
+      <!-- DESPLEGABLE 2: BIBLIOTECA DE ENTRENES GUARDADOS -->
+      <details class="modern-acc">
+        <summary>📚 Bloques / Entrenes Guardados</summary>
+        <div class="acc-body">
+          <label style="margin-top:0;">Guardar sesión actual</label>
+          <div class="row">
+            <div>
+              <input type="text" id="woSaveName" placeholder="Nombre (ej. Lunes Fondo)">
+            </div>
+            <div style="flex:0.65;">
+              <button class="btn-primary" style="margin:0;padding:12px;font-size:0.85rem;" onclick="saveWorkoutTemplate()">💾 Guardar</button>
+            </div>
+          </div>
+
+          <label>Cargar o borrar sesión guardada</label>
+          <div class="row">
+            <div>
+              <select id="woSavedSelect"></select>
+            </div>
+            <div style="flex:0.75;display:flex;gap:6px;">
+              <button class="btn-outline" style="margin:0;padding:11px;font-size:0.82rem;border-color:var(--green);color:var(--green);" onclick="loadWorkoutTemplate()">📂 Cargar</button>
+              <button class="btn-outline" style="margin:0;padding:11px;font-size:0.82rem;border-color:var(--red);color:var(--red);" onclick="deleteWorkoutTemplate()">🗑️</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- PANEL PRINCIPAL DE SALIDA (SIEMPRE VISIBLE SIN SCROLL) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0;">🏋️ Sesión Preparada</h3>
+          <span style="font-size:0.72rem;font-weight:700;color:#a855f7;background:rgba(168,85,247,0.14);padding:4px 10px;border-radius:99px;">POR BLOQUES</span>
+        </div>
+        <div id="woBlocksList" style="margin-bottom:14px;"></div>
+        <button class="btn-start-pro" onclick="startFullWorkout()">
+          ▶ INICIAR ENTRENE COMPLETO
+          <span>Arranca el cronómetro del primer bloque</span>
+        </button>
+      </div>
     </div>
 
+    <!-- CRONÓMETRO EN MARCHA -->
     <div class="lcd-bezel hidden" id="entrene-running">
       <div class="lcd-screen">
         <div class="lcd-top-bar">
@@ -505,11 +528,10 @@
         </div>
       </div>
       <div id="woGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;"></div>
-      <button class="btn-outline" style="margin-top:12px;padding:10px;font-size:0.85rem;border-color:#ef4444;color:#fca5a5;" onclick="stopFullWorkout()">⏹ Detener Entrene</button>
+      <button class="btn-red" style="margin-top:14px;" onclick="stopFullWorkout()">⏹ Detener Entrene</button>
     </div>
   </div>
 
-  
   <!-- CRONÓMETRO EN CASCADA (HASTA 12 NADADORES) -->
   <div id="view-cascada" class="hidden">
         <div class="card" id="cascada-setup">
