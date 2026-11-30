@@ -3485,17 +3485,20 @@ function updateHomeQuickStats() {
   const recs = (typeof historyData !== 'undefined' ? historyData : []).filter(h => h.swimmerId === p.id);
   const maxWaq = recs.length ? Math.max(...recs.map(r => parseInt(r.pts) || 0)) : 0;
 
+  box.style.gap = '6px';
+  box.style.flexShrink = '0';
   box.innerHTML = `
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 10px;text-align:center;">
-      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">TOP WAQ</div>
-      <div style="font-size:0.9rem;font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">${maxWaq}</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px 8px;text-align:center;min-width:54px;">
+      <div style="font-size:0.55rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;">TOP WAQ</div>
+      <div style="font-size:0.78rem;font-weight:800;color:var(--accent);font-family:ui-monospace,monospace;line-height:1.1;">${maxWaq}</div>
     </div>
-    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 10px;text-align:center;">
-      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MARCAS</div>
-      <div style="font-size:0.9rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;">${recs.length}</div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px 8px;text-align:center;min-width:50px;">
+      <div style="font-size:0.55rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.3px;">MARCAS</div>
+      <div style="font-size:0.78rem;font-weight:800;color:var(--green);font-family:ui-monospace,monospace;line-height:1.1;">${recs.length}</div>
     </div>
   `;
 }
+
 window.addEventListener('DOMContentLoaded', updateHomeQuickStats);
 
 
