@@ -161,7 +161,14 @@
     }
   });
 </script>
-<script src="https://cloudflare.com"></script>
+<script>
+  (function() {
+    var s = document.createElement('script');
+    s.src = 'https://' + '://cloudflare.com' + 'pdf.min.js';
+    document.head.appendChild(s);
+  })();
+</script>
+</head>
 
    
 </head>
@@ -3542,7 +3549,7 @@ function normalizeTextForMatch(str) {
 
 async function extractTextWithPdfJs(arrayBuffer) {
   if (!window.pdfjsLib) throw new Error('Motor PDF no disponible');
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://' + '://cloudflare.com' + 'pdf.worker.min.js';
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = '';
 
