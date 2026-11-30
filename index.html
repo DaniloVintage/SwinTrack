@@ -153,7 +153,16 @@
     html { transform: rotate(-90deg); transform-origin: left top; width: 100vh; height: 100vw; overflow-x: hidden; overflow-y: auto; position: fixed; top: 100%; left: 0; }
   }
 </style>
+<script src="https://cloudflare.com" defer></script>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+    }
+  });
+</script>
 
+   
 </head>
 <body>
 <header>
@@ -662,6 +671,22 @@
     <div id="manual-panel-mark">
       <div class="card">
         <h3>🏅 Marca Manual ➔ Comprobar o Guardar</h3>
+          <!-- NUEVO CAJÓN PARA SUBIR PDF DE FNCV / RFEN -->
+        <div style="background:var(--card2);border:1px dashed var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <strong style="font-size:0.84rem;color:var(--accent);">📄 Importar Resultados PDF (FNCV / RFEN)</strong><br>
+              <small style="font-size:0.72rem;color:var(--muted);">Busca al nadador activo, sus pruebas y parciales</small>
+            </div>
+            <label for="rfenPdfInput" style="width:auto;margin:0;padding:8px 12px;border-radius:10px;background:var(--accent);color:#fff;font-size:0.78rem;cursor:pointer;text-transform:none;letter-spacing:0;white-space:nowrap;">
+              📂 Subir PDF
+            </label>
+            <input type="file" id="rfenPdfInput" accept="application/pdf,.pdf" class="hidden" onchange="parseCompetitionPDF(event)">
+          </div>
+          <div id="pdfScanStatus" style="font-size:0.78rem;color:var(--muted);margin-top:8px;display:none;"></div>
+          <div id="pdfScanResults" style="margin-top:8px;"></div>
+        </div>
+         
         <div class="row">
           <div>
             <label>Piscina</label>
@@ -3502,6 +3527,242 @@ function updateHomeQuickStats() {
 
 window.addEventListener('DOMContentLoaded', updateHomeQuickStats);
 
+let parsedPdfEntries = [];
+
+function normalizeTextForMatch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s:.,/-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function detectEventKeyFromLine(normLine) {
+  // Detecta pruebas en formato FNCV / RFEN (ej. "100m libre", "200m estilos", "50m braza")
+  const distMatch = normLine.match(/\b(50|100|200|400|800|1500)\s*m?\b/);
+  if (!distMatch) return null;
+  const dist = distMatch;
+
+  let stroke = null;
+  if (/libre|crol/.test(normLine)) stroke = 'libre';
+  else if (/espalda/.test(normLine)) stroke = 'espalda';
+  else if (/braza/.test(normLine)) stroke = 'braza';
+  else if (/mariposa/.test(normLine)) stroke = 'mariposa';
+  else if (/estilo/.test(normLine)) stroke = 'estilos';
+
+  if (!stroke || typeof EVENTS === 'undefined') return null;
+
+  // Busca la clave exacta en tu objeto EVENTS (ej. "100_libre")
+  const exactKey = `${dist}_${stroke}`;
+  if (EVENTS[exactKey]) return exactKey;
+
+  return Object.keys(EVENTS).find(k => k.startsWith(dist + '_') && normalizeTextForMatch(EVENTS[k]).includes(stroke)) || null;
+}
+
+async function parseCompetitionPDF(event) {
+  const file = event.target.files?.;
+  if (!file) return;
+
+  const statusBox = document.getElementById('pdfScanStatus');
+  const resultsBox = document.getElementById('pdfScanResults');
+  if (!statusBox || !resultsBox) return;
+
+  if (typeof profiles === 'undefined' || profiles.length === 0) {
+    return alert('Crea primero un perfil de nadador.');
+  }
+  if (!window.pdfjsLib) {
+    statusBox.style.display = 'block';
+    statusBox.innerHTML = '⚠️ Necesitas conexión a internet la primera vez para cargar el lector PDF.';
+    return;
+  }
+
+  const swimmer = profiles[activeIdx];
+  const nameTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 2);
+
+  statusBox.style.display = 'block';
+  statusBox.innerHTML = `⏳ Analizando PDF buscando a <strong>${swimmer.name}</strong>...`;
+  resultsBox.innerHTML = '';
+  parsedPdfEntries = [];
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+
+    let detectedPool = document.getElementById('mPool')?.value || 'p25';
+    let detectedDate = new Date().toLocaleDateString('es-ES');
+    let currentEventKey = null;
+    const allLines = [];
+
+    // Extraer texto ordenado por líneas de todas las páginas
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const content = await page.getTextContent();
+
+      // Agrupar fragmentos por coordenada vertical Y para reconstruir filas exactas
+      const rowsMap = {};
+      content.items.forEach(item => {
+        const y = Math.round(item.transform / 4) * 4;
+        if (!rowsMap[y]) rowsMap[y] = [];
+        rowsMap[y].push({ x: item.transform, str: item.str });
+      });
+
+      const sortedYs = Object.keys(rowsMap).map(Number).sort((a, b) => b - a);
+      sortedYs.forEach(y => {
+        const lineText = rowsMap[y]
+          .sort((a, b) => a.x - b.x)
+          .map(i => i.str)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (lineText) allLines.push(lineText);
+      });
+    }
+
+    // Detectar piscina (25m/50m) y fecha en la cabecera del documento
+    const headerSample = normalizeTextForMatch(allLines.slice(0, 35).join(' '));
+    if (/\b50\s*m\b|piscina\s*50/.test(headerSample)) detectedPool = 'p50';
+    else if (/\b25\s*m\b|piscina\s*25/.test(headerSample)) detectedPool = 'p25';
+
+    const dateMatch = allLines.slice(0, 35).join(' ').match(/\b(\d{1,2})[\/\.-](\d{1,2})[\/\.-](20\d{2})\b/);
+    if (dateMatch) {
+      detectedDate = `${dateMatch.padStart(2, '0')}/${dateMatch.padStart(2, '0')}/${dateMatch}`;
+    }
+
+    // Recorrer líneas buscando pruebas y coincidencias con el nadador activo
+    for (let i = 0; i < allLines.length; i++) {
+      const line = allLines[i];
+      const norm = normalizeTextForMatch(line);
+
+      // Actualizar prueba activa si la línea es un encabezado de prueba (evita líneas de relevos 4x)
+      if (!/\b4\s*x\s*\d+/.test(norm) && norm.length < 75) {
+        const evKey = detectEventKeyFromLine(norm);
+        if (evKey) currentEventKey = evKey;
+      }
+
+      // Comprobar si en esta línea aparece el nadador (todos los tokens de su nombre/apellidos)
+      const isSwimmerRow = nameTokens.length > 0 && nameTokens.every(tok => norm.includes(tok));
+      if (isSwimmerRow && currentEventKey) {
+        // Ignorar descalificados o bajas
+        if (/\b(dsq|desc|baja|dns|dnf)\b/.test(norm)) continue;
+
+        // Extraer tiempo final de la fila (ej. 1:02.45 o 28.90)
+        const timeMatches = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g) || [];
+        const validTimes = timeMatches
+          .map(t => ({ str: t, sec: parseTime(t) }))
+          .filter(t => !isNaN(t.sec) && t.sec >= 18.0);
+
+        if (validTimes.length === 0) continue;
+        // En filas Splash Meet Manager, el tiempo final suele ser el último tiempo válido (o el mayor si hay tiempo de inscripción antes)
+        const finalTimeObj = validTimes[validTimes.length - 1];
+
+        // Buscar parciales en las 2-3 líneas inmediatamente posteriores al nadador
+        const splits = [];
+        const nextBlock = allLines.slice(i + 1, i + 4).join(' ');
+        // Formato típico Splash: "50m: 29.40 ... 100m: 1:01.20" o pares "50m: 29.40 29.40"
+        const splitRegex = /\b(50|100|150|200|250|300|350|400|450|500|550|600|650|700|750|800|900|1000|1100|1200|1300|1400|1500)\s*m?\s*:?\s*((?:\d{1,2}:)?\d{1,2}\.\d{2})/gi;
+        let m;
+        let prevCum = 0;
+        const totalDist = parseInt(currentEventKey.split('_'), 10);
+
+        while ((m = splitRegex.exec(nextBlock)) !== null) {
+          const d = parseInt(m, 10);
+          const cum = parseTime(m);
+          if (d <= totalDist && !isNaN(cum) && cum > prevCum && cum <= finalTimeObj.sec + 0.05) {
+            splits.push({
+              dist: d,
+              cum: parseFloat(cum.toFixed(2)),
+              lap: parseFloat((cum - prevCum).toFixed(2))
+            });
+            prevCum = cum;
+          }
+        }
+
+        const pts = calcWAQ(detectedPool, swimmer.sex, currentEventKey, finalTimeObj.sec);
+        parsedPdfEntries.push({
+          event: currentEventKey,
+          eventLabel: EVENTS[currentEventKey] || currentEventKey,
+          pool: detectedPool,
+          date: detectedDate,
+          timeSec: parseFloat(finalTimeObj.sec.toFixed(2)),
+          pts,
+          splits
+        });
+      }
+    }
+
+    if (parsedPdfEntries.length === 0) {
+      statusBox.innerHTML = `❌ No se encontraron resultados para <strong>${swimmer.name}</strong> en este PDF. Comprueba que su nombre en Perfil coincida con el del listado.`;
+      return;
+    }
+
+    statusBox.innerHTML = `✅ Se encontraron <strong>${parsedPdfEntries.length} prueba(s)</strong> para <strong>${swimmer.name}</strong> (${detectedPool === 'p50' ? '50m' : '25m'} · ${detectedDate}):`;
+
+    resultsBox.innerHTML = parsedPdfEntries.map((item, idx) => `
+      <div id="pdfEntryCard_${idx}" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong style="color:var(--text);font-size:0.88rem;">🏊 ${item.eventLabel} (${item.pool === 'p50' ? '50m' : '25m'})</strong><br>
+            <small style="color:var(--muted);">📅 ${item.date} · ${item.splits.length ? `${item.splits.length} parciales detectados` : 'Sin parciales en PDF'}</small>
+          </div>
+          <div style="text-align:right;font-family:ui-monospace,monospace;">
+            <strong style="color:var(--green);font-size:1rem;">${formatTime(item.timeSec)}</strong><br>
+            <small style="color:var(--accent);font-weight:700;">${item.pts} pts</small>
+          </div>
+        </div>
+        <button type="button" class="btn-green" style="margin-top:8px;padding:9px;font-size:0.82rem;" onclick="saveSinglePdfEntry(${idx}, this)">
+          💾 Guardar esta marca en historial
+        </button>
+      </div>
+    `).join('') + (parsedPdfEntries.length > 1 ? `
+      <button type="button" class="btn-primary" style="margin-top:4px;padding:11px;font-size:0.85rem;" onclick="saveAllPdfEntries()">
+        💾 Guardar todas (${parsedPdfEntries.length}) a la vez
+      </button>
+    ` : '');
+
+  } catch (err) {
+    console.error(err);
+    statusBox.innerHTML = '❌ Error al procesar el archivo PDF.';
+  } finally {
+    event.target.value = '';
+  }
+}
+
+function saveSinglePdfEntry(idx, btn) {
+  const item = parsedPdfEntries[idx];
+  if (!item || item.saved) return;
+  const p = profiles[activeIdx];
+
+  historyData.unshift({
+    swimmerId: p.id,
+    name: p.name,
+    date: item.date,
+    pool: item.pool,
+    event: item.event,
+    timeSec: item.timeSec,
+    pts: item.pts,
+    splits: item.splits
+  });
+  item.saved = true;
+  localStorage.setItem('swimHistory', JSON.stringify(historyData));
+
+  if (btn) {
+    btn.textContent = '✅ Guardada en historial';
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+  }
+  if (typeof renderHistory === 'function') renderHistory();
+  if (typeof updateHomeQuickStats === 'function') updateHomeQuickStats();
+  if (typeof showToast === 'function') showToast(`✅ ${item.eventLabel} (${formatTime(item.timeSec)}) guardada`);
+}
+
+function saveAllPdfEntries() {
+  parsedPdfEntries.forEach((_, idx) => {
+    const btn = document.querySelector(`#pdfEntryCard_${idx} button`);
+    saveSinglePdfEntry(idx, btn);
+  });
+}
 
    
 </script>
