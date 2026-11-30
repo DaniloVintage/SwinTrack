@@ -1934,29 +1934,58 @@ function renderHistory() {
         const sameEventRecords = swimmerRecords.filter(r => r.event === h.event && r.pool === h.pool);
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
+         
+        let splitsHtml = '';
+        if (h.splits && h.splits.length > 0) {
+          const paceLaps = h.splits.length >= 3 ? h.splits.slice(1).map(s => s.lap) : h.splits.map(s => s.lap);
+          const minLap = Math.min(...paceLaps);
+          const maxLap = Math.max(...paceLaps);
+          const spread = maxLap - minLap;
 
-        const splitsHtml = (h.splits && h.splits.length > 0)
-          ? `<div id="hist-splits-${uid}" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
-              ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
-              ${h.splits.map(s => {
-                let diffBadge = '';
-                if (!isPB && bestRecord?.splits) {
-                  const pbSplit = bestRecord.splits.find(ps => ps.dist === s.dist);
-                  if (pbSplit) {
-                    const diff = s.lap - pbSplit.lap;
-                    const sign = diff > 0 ? '+' : '';
-                    const color = diff <= 0 ? 'var(--green)' : 'var(--red)';
-                    diffBadge = `<span style="color:${color};font-weight:700;margin-left:4px;">(${sign}${diff.toFixed(2)}s)</span>`;
-                  }
+          let regLabel = '✅ Ritmo muy constante';
+          let regColor = 'var(--green)';
+          if (spread > 1.8) { regLabel = '🚨 Mucha caída de ritmo'; regColor = 'var(--red)'; }
+          else if (spread > 0.8) { regLabel = '⚠️ Ligera fatiga en largos'; regColor = '#fbbf24'; }
+
+          splitsHtml = `<div id="hist-splits-${uid}" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
+            ${h.splits.length >= 2 ? `
+              <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:6px 9px;border-radius:8px;margin-bottom:7px;font-size:0.74rem;">
+                <span style="color:${regColor};font-weight:800;">${regLabel}</span>
+                <span style="color:var(--muted);font-family:ui-monospace,monospace;">Var: <strong>${spread.toFixed(2)}s</strong></span>
+              </div>
+            ` : ''}
+            ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
+            ${h.splits.map((s, sIdx) => {
+              let diffBadge = '';
+              if (!isPB && bestRecord?.splits) {
+                const pbSplit = bestRecord.splits.find(ps => ps.dist === s.dist);
+                if (pbSplit) {
+                  const diff = s.lap - pbSplit.lap;
+                  const sign = diff > 0 ? '+' : '';
+                  const color = diff <= 0 ? 'var(--green)' : 'var(--red)';
+                  diffBadge = `<span style="color:${color};font-weight:700;margin-left:4px;">(${sign}${diff.toFixed(2)}s)</span>`;
                 }
-                return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
-                  <span style="color:var(--accent);font-weight:700;">${s.dist}m</span>
-                  <span>Parcial: <strong>${formatTime(s.lap)}</strong>${diffBadge}</span>
-                  <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
-                </div>`;
-              }).join('')}
-            </div>`
-          : '';
+              }
+
+              let heatDot = '🟡';
+              let lapColor = 'var(--text)';
+              if (h.splits.length >= 2 && !(h.splits.length >= 3 && sIdx === 0)) {
+                if (Math.abs(s.lap - minLap) < 0.01) { heatDot = '🟢'; lapColor = 'var(--green)'; }
+                else if (Math.abs(s.lap - maxLap) < 0.01) { heatDot = '🔴'; lapColor = 'var(--red)'; }
+              } else if (h.splits.length >= 3 && sIdx === 0) {
+                heatDot = '🚀';
+              }
+
+              return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
+                <span style="color:var(--accent);font-weight:700;">${heatDot} ${s.dist}m</span>
+                <span>Parcial: <strong style="color:${lapColor};">${formatTime(s.lap)}</strong>${diffBadge}</span>
+                <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
+              </div>`;
+            }).join('')}
+          </div>`;
+        }
+
+
 
         const primaryInfo = historyGroupMode === 'date'
           ? `${eventLabel} (${poolLabel})`
