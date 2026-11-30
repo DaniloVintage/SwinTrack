@@ -170,14 +170,15 @@
 <div class="container">
     <!-- INICIO (REDISEÑO SEPARADO: COMPETICIÓN VS ENTRENAMIENTOS) -->
   <div id="view-home" class="hidden">
-    <!-- CABECERA DE BIENVENIDA Y TELEMETRÍA RÁPIDA -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:0 2px;">
-      <div>
-        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--accent);">PANEL DE CONTROL</div>
-        <p id="homeWelcome" style="color:var(--text);font-size:1.05rem;font-weight:800;margin:2px 0 0;"></p>
+        <!-- CABECERA DE BIENVENIDA Y TELEMETRÍA RÁPIDA -->
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding:0 2px;">
+      <div style="min-width:0;flex:1;">
+        <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent);">PANEL DE CONTROL</div>
+        <p id="homeWelcome" style="color:var(--text);font-size:0.84rem;font-weight:700;margin:2px 0 0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></p>
       </div>
-      <div id="homeQuickStats" style="display:flex;gap:8px;"></div>
+      <div id="homeQuickStats" style="display:flex;gap:6px;flex-shrink:0;"></div>
     </div>
+
 
     <!-- BLOQUE 1: COMPETICIÓN Y CONTROL DE MARCAS -->
     <div class="card" style="padding:16px;margin-bottom:14px;">
