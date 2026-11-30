@@ -3548,9 +3548,33 @@ function normalizeTextForMatch(str) {
 }
 
 async function extractTextWithPdfJs(arrayBuffer) {
-  if (!window.pdfjsLib) throw new Error('Motor PDF no disponible');
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://' + '://cloudflare.com' + 'pdf.worker.min.js';
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  if (!window.pdfjsLib) {
+    const cdnBases = [
+      'https://' + '://unpkg.com',
+      'https://' + 'cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'
+    ];
+    let loaded = false;
+    for (const base of cdnBases) {
+      loaded = await new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = base + 'pdf.min.js';
+        s.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+            resolve(true);
+          } else resolve(false);
+        };
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+      if (loaded) break;
+    }
+    if (!loaded || !window.pdfjsLib) {
+      throw new Error('No se pudo cargar el lector PDF. Comprueba tu conexión a internet.');
+    }
+  }
+
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = '';
 
   for (let p = 1; p <= pdf.numPages; p++) {
@@ -3569,6 +3593,7 @@ async function extractTextWithPdfJs(arrayBuffer) {
   }
   return fullText;
 }
+
 
 
 function detectEventKeyFromLine(normLine) {
