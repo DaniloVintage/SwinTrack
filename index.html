@@ -3559,24 +3559,48 @@ function detectEventKeyFromLine(normLine) {
   return Object.keys(EVENTS).find(k => k.startsWith(dist + '_') && normalizeTextForMatch(EVENTS[k]).includes(stroke)) || null;
 }
 
-function ensurePdfJsLoaded() {
-  if (window.pdfjsLib) return Promise.resolve(true);
-  const urls = [
-    'https://jsdelivr.net',
-    'https://cloudflare.com'
-  ];
-  return new Promise((resolve) => {
-    let idx = 0;
-    const tryNext = () => {
-      if (idx >= urls.length) return resolve(false);
-      const s = document.createElement('script');
-      s.src = urls[idx++];
-      s.onload = () => resolve(Boolean(window.pdfjsLib));
-      s.onerror = tryNext;
-      document.head.appendChild(s);
-    };
-    tryNext();
-  });
+
+
+async function extractTextFromPdfNative(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const decoder = new TextDecoder('latin1');
+  const raw = decoder.decode(bytes);
+  let fullText = '';
+
+  // Extraer flujos comprimidos (FlateDecode) habituales en PDFs de FNCV / RFEN
+  const streamRegex = /stream[\r\n]+([\s\S]*?)[\r\n]+endstream/g;
+  let match;
+  while ((match = streamRegex.exec(raw)) !== null) {
+    const streamStr = match;
+    const streamBytes = new Uint8Array(streamStr.length);
+    for (let i = 0; i < streamStr.length; i++) streamBytes[i] = streamStr.charCodeAt(i);
+
+    let decodedChunk = '';
+    try {
+      if (typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate');
+        const writer = ds.writable.getWriter();
+        writer.write(streamBytes);
+        writer.close();
+        const outBuf = await new Response(ds.readable).arrayBuffer();
+        decodedChunk = new TextDecoder('latin1').decode(outBuf);
+      } else {
+        decodedChunk = streamStr;
+      }
+    } catch (e) {
+      decodedChunk = streamStr;
+    }
+
+    // Extraer texto entre paréntesis (...) Tj / TJ del PDF
+    const textMatches = decodedChunk.match(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g) || [];
+    if (textMatches.length > 0) {
+      const line = textMatches
+        .map(t => t.slice(1, -1).replace(/\\([()\\])/g, '$1'))
+        .join(' ');
+      fullText += line + '\n';
+    }
+  }
+  return fullText;
 }
 
 async function parseCompetitionPDF(event) {
@@ -3595,15 +3619,99 @@ async function parseCompetitionPDF(event) {
   const nameTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 2);
 
   statusBox.style.display = 'block';
-  statusBox.innerHTML = `⏳ Cargando motor PDF y buscando a <strong>${swimmer.name}</strong>...`;
+  statusBox.innerHTML = `⏳ Analizando PDF buscando a <strong>${swimmer.name}</strong>...`;
   resultsBox.innerHTML = '';
   parsedPdfEntries = [];
 
-  const loaded = await ensurePdfJsLoaded();
-  if (!loaded || !window.pdfjsLib) {
-    statusBox.innerHTML = '⚠️ No se pudo descargar el lector PDF. Revisa tu conexión o abre la app desde Chrome.';
-    return;
-  }
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const extractedText = await extractTextFromPdfNative(arrayBuffer);
+
+    if (!extractedText || extractedText.trim().length < 20) {
+      statusBox.innerHTML = '⚠️ Este PDF parece ser una imagen escaneada sin texto seleccionable.';
+      return;
+    }
+
+    let detectedPool = document.getElementById('mPool')?.value || 'p25';
+    let detectedDate = new Date().toLocaleDateString('es-ES');
+    let currentEventKey = null;
+
+    // Dividir el texto extraído en bloques/líneas manejables
+    const rawLines = extractedText.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const headerSample = normalizeTextForMatch(rawLines.slice(0, 15).join(' '));
+    if (/\b50\s*m\b|piscina\s*50/.test(headerSample)) detectedPool = 'p50';
+    else if (/\b25\s*m\b|piscina\s*25/.test(headerSample)) detectedPool = 'p25';
+
+    const dateMatch = rawLines.slice(0, 15).join(' ').match(/\b(\d{1,2})[\/\.-](\d{1,2})[\/\.-](20\d{2})\b/);
+    if (dateMatch) {
+      detectedDate = `${dateMatch.padStart(2, '0')}/${dateMatch.padStart(2, '0')}/${dateMatch}`;
+    }
+
+    // Trocear por posibles pruebas dentro del flujo continuo del PDF
+    const chunks = extractedText.split(/(?=\b(?:50|100|200|400|800|1500)\s*m?\s+(?:Libre|Espalda|Braza|Mariposa|Estilos))/i);
+
+    for (const chunk of chunks) {
+      const normChunk = normalizeTextForMatch(chunk);
+      const firstLineNorm = normChunk.slice(0, 70);
+      if (!/\b4\s*x\s*\d+/.test(firstLineNorm)) {
+        const evKey = detectEventKeyFromLine(firstLineNorm);
+        if (evKey) currentEventKey = evKey;
+      }
+
+      if (!currentEventKey) continue;
+
+      // Buscar dónde aparece el nadador dentro de esta prueba
+      const swimmerPos = nameTokens.every(tok => normChunk.includes(tok));
+      if (!swimmerPos) continue;
+
+      // Extraer ventana de texto alrededor del nombre del nadador (unos 320 caracteres tras su nombre)
+      const firstTokIdx = normChunk.indexOf(nameTokens);
+      const swimmerWindow = chunk.slice(Math.max(0, firstTokIdx - 20), firstTokIdx + 340);
+      const normWindow = normalizeTextForMatch(swimmerWindow);
+
+      if (/\b(dsq|desc|baja|dns|dnf)\b/.test(normWindow)) continue;
+
+      const timeMatches = swimmerWindow.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g) || [];
+      const validTimes = timeMatches
+        .map(t => ({ str: t, sec: parseTime(t) }))
+        .filter(t => !isNaN(t.sec) && t.sec >= 18.0);
+
+      if (validTimes.length === 0) continue;
+      // En PDFs Splash Meet Manager el tiempo final de la prueba suele aparecer antes de los parciales o como tiempo principal
+      const totalDist = parseInt(currentEventKey.split('_'), 10);
+      const finalTimeObj = validTimes.find(t => t.sec >= (totalDist / 50) * 20) || validTimes;
+
+      // Buscar parciales en esa misma ventana
+      const splits = [];
+      const splitRegex = /\b(50|100|150|200|250|300|350|400|450|500|550|600|650|700|750|800|900|1000|1100|1200|1300|1400|1500)\s*m?\s*:?\s*((?:\d{1,2}:)?\d{1,2}\.\d{2})/gi;
+      let m;
+      let prevCum = 0;
+
+      while ((m = splitRegex.exec(swimmerWindow)) !== null) {
+        const d = parseInt(m, 10);
+        const cum = parseTime(m);
+        if (d <= totalDist && !isNaN(cum) && cum > prevCum && cum <= finalTimeObj.sec + 0.05) {
+          splits.push({
+            dist: d,
+            cum: parseFloat(cum.toFixed(2)),
+            lap: parseFloat((cum - prevCum).toFixed(2))
+          });
+          prevCum = cum;
+        }
+      }
+
+      const pts = calcWAQ(detectedPool, swimmer.sex, currentEventKey, finalTimeObj.sec);
+      parsedPdfEntries.push({
+        event: currentEventKey,
+        eventLabel: EVENTS[currentEventKey] || currentEventKey,
+        pool: detectedPool,
+        date: detectedDate,
+        timeSec: parseFloat(finalTimeObj.sec.toFixed(2)),
+        pts,
+        splits
+      });
+    }
+
 
   try {
     const arrayBuffer = await file.arrayBuffer();
