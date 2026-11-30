@@ -255,23 +255,7 @@
   .acc-body {
     padding: 16px 18px;
   }
-  /* AVISO DE BLOQUEO EN VERTICAL PARA MÓVILES */
  
-  @media screen and (orientation: landscape) and (max-height: 520px) {
-    #portraitLockOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-    }
-  }
    /* CUADRÍCULA DE 3 COLUMNAS PARA CASCADA Y BLOQUES (HASTA 12 NADADORES EN PANTALLA) */
   #casGrid, #woGrid {
     display: grid !important;
@@ -294,6 +278,20 @@
     white-space: nowrap !important;
     box-sizing: border-box !important;
   }
+  /* CONTRA-ROTACIÓN AUTOMÁTICA: MANTIENE LA APP CLAVADA EN VERTICAL AL GIRAR EL MÓVIL */
+  @media screen and (orientation: landscape) and (max-height: 520px) {
+    html {
+      transform: rotate(-90deg);
+      transform-origin: left top;
+      width: 100vh;
+      height: 100vw;
+      overflow-x: hidden;
+      overflow-y: auto;
+      position: fixed;
+      top: 100%;
+      left: 0;
+    }
+  }
 
   
 </style>
@@ -302,14 +300,6 @@
 
 </head>
 <body>
-<div id="portraitLockOverlay">
-  <div style="font-size:3rem;margin-bottom:12px;">📱🔄</div>
-  <h3 style="margin:0 0 8px;font-size:1.15rem;">Usa SwimTrack en vertical</h3>
-  <p style="margin:0;color:var(--muted);font-size:0.9rem;max-width:280px;">
-    Gira el teléfono a posición vertical para mantener visibles los botones y parciales del cronómetro.
-  </p>
-</div>
-
 <header>
   <h1>🏊 SwimTrack</h1>
   <div style="display:flex;align-items:center;gap:6px;">
