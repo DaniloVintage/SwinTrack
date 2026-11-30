@@ -161,6 +161,7 @@
     }
   });
 </script>
+<script src="https://cloudflare.com"></script>
 
    
 </head>
@@ -3539,44 +3540,29 @@ function normalizeTextForMatch(str) {
     .trim();
 }
 
-async function extractTextFromPdfNative(arrayBuffer) {
-  const bytes = new Uint8Array(arrayBuffer);
-  const raw = new TextDecoder('latin1').decode(bytes);
+async function extractTextWithPdfJs(arrayBuffer) {
+  if (!window.pdfjsLib) throw new Error('Motor PDF no disponible');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = '';
 
-  const streamRegex = /stream[\r\n]+([\s\S]*?)[\r\n]+endstream/g;
-  let match;
-  while ((match = streamRegex.exec(raw)) !== null) {
-    const streamStr = match.at(1) || '';
-    const streamBytes = new Uint8Array(streamStr.length);
-    for (let i = 0; i < streamStr.length; i++) streamBytes[i] = streamStr.charCodeAt(i);
-
-    let decodedChunk = '';
-    try {
-      if (typeof DecompressionStream !== 'undefined') {
-        const ds = new DecompressionStream('deflate');
-        const writer = ds.writable.getWriter();
-        writer.write(streamBytes);
-        writer.close();
-        const outBuf = await new Response(ds.readable).arrayBuffer();
-        decodedChunk = new TextDecoder('latin1').decode(outBuf);
-      } else {
-        decodedChunk = streamStr;
-      }
-    } catch (e) {
-      decodedChunk = streamStr;
-    }
-
-    const textMatches = decodedChunk.match(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g) || [];
-    if (textMatches.length > 0) {
-      const line = textMatches
-        .map(t => t.slice(1, -1).replace(/\\([()\\])/g, '$1'))
-        .join(' ');
-      fullText += line + '\n';
-    }
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const rows = {};
+    content.items.forEach(item => {
+      const y = Math.round((item.transform.at(5) || 0) / 3) * 3;
+      if (!rows[y]) rows[y] = [];
+      rows[y].push({ x: item.transform.at(4) || 0, str: item.str });
+    });
+    Object.keys(rows).map(Number).sort((a, b) => b - a).forEach(y => {
+      const line = rows[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+      if (line) fullText += line + '\n';
+    });
   }
   return fullText;
 }
+
 
 function detectEventKeyFromLine(normLine) {
   const distMatch = normLine.match(/\b(50|100|200|400|800|1500|2000|3000|5000)\s*m?\b/);
@@ -3625,14 +3611,9 @@ async function parseCompetitionPDF(event) {
 
   try {
     const arrayBuffer = await file.arrayBuffer();
-    const extractedText = await extractTextFromPdfNative(arrayBuffer);
+        const extractedText = await extractTextWithPdfJs(arrayBuffer);
 
-    if (!extractedText || extractedText.trim().length < 20) {
-      statusBox.innerHTML = '⚠️ Este PDF parece ser una imagen escaneada sin texto seleccionable.';
-      return;
-    }
-
-    let detectedPool = document.getElementById('mPool')?.value || 'p25';
+      let detectedPool = document.getElementById('mPool')?.value || 'p25';
     let detectedDate = new Date().toLocaleDateString('es-ES');
     let currentEventKey = null;
 
