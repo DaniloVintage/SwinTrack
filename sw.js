@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swimtrack-v10';
+const CACHE_NAME = 'swimtrack-v11';
 const ASSETS = ['./', './index.html'];
 
 self.addEventListener('install', event => {
@@ -14,6 +14,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
     if (!event.request.url.startsWith(self.location.origin)) return;
+
   if (event.request.method !== 'GET') return;
   event.respondWith(
     fetch(event.request)
