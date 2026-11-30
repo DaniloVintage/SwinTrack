@@ -3792,6 +3792,17 @@ async function parseCompetitionPDF(event) {
   }
 }
 
+function closePdfScanPanel() {
+  const statusBox = document.getElementById('pdfScanStatus');
+  const resultsBox = document.getElementById('pdfScanResults');
+  if (statusBox) {
+    statusBox.style.display = 'none';
+    statusBox.innerHTML = '';
+  }
+  if (resultsBox) resultsBox.innerHTML = '';
+  parsedPdfEntries = [];
+}
+
 function saveSinglePdfEntry(idx, btn) {
   const item = parsedPdfEntries[idx];
   if (!item || item.saved) return;
@@ -3811,13 +3822,18 @@ function saveSinglePdfEntry(idx, btn) {
   localStorage.setItem('swimHistory', JSON.stringify(historyData));
 
   if (btn) {
-    btn.textContent = '✅ Guardada en historial';
+    btn.textContent = '✅ Guardada';
     btn.disabled = true;
     btn.style.opacity = '0.7';
   }
   if (typeof renderHistory === 'function') renderHistory();
   if (typeof updateHomeQuickStats === 'function') updateHomeQuickStats();
   if (typeof showToast === 'function') showToast(`✅ ${item.eventLabel} (${formatTime(item.timeSec)}) guardada`);
+
+  // Si ya se han guardado todas las pruebas detectadas, cierra el panel automáticamente
+  if (parsedPdfEntries.every(e => e.saved)) {
+    setTimeout(closePdfScanPanel, 450);
+  }
 }
 
 function saveAllPdfEntries() {
@@ -3825,7 +3841,9 @@ function saveAllPdfEntries() {
     const btn = document.querySelector(`#pdfEntryCard_${idx} button`);
     saveSinglePdfEntry(idx, btn);
   });
+  closePdfScanPanel();
 }
+
 
    
 </script>
