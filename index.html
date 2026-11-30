@@ -168,34 +168,80 @@
 
 <main class="main-wrap">
 <div class="container">
+    <!-- INICIO (REDISEÑO SEPARADO: COMPETICIÓN VS ENTRENAMIENTOS) -->
   <div id="view-home" class="hidden">
-    <div class="card" style="padding:18px;">
-      <h3 style="margin-bottom:4px;">Panel Principal</h3>
-      <p id="homeWelcome" style="color:var(--muted);font-size:0.86rem;margin:0;"></p>
-      <div class="bento-grid">
-        <button class="bento-card bento-hero" onclick="showTab('crono')">
-          <span class="bento-icon">⏱️</span>
-          <div><span class="bento-title">Cronómetro en Vivo</span><span class="bento-sub">Parciales, frecuencia de brazada y puntos WAQ</span></div>
+    <!-- CABECERA DE BIENVENIDA Y TELEMETRÍA RÁPIDA -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding:0 2px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--accent);">PANEL DE CONTROL</div>
+        <p id="homeWelcome" style="color:var(--text);font-size:1.05rem;font-weight:800;margin:2px 0 0;"></p>
+      </div>
+      <div id="homeQuickStats" style="display:flex;gap:8px;"></div>
+    </div>
+
+    <!-- BLOQUE 1: COMPETICIÓN Y CONTROL DE MARCAS -->
+    <div class="card" style="padding:16px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);">🏁 Competición y Marcas</span>
+        <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">WAQ & RFEN</span>
+      </div>
+
+      <button class="bento-card bento-hero" style="width:100%;margin-bottom:10px;min-height:96px;" onclick="showTab('crono')">
+        <div style="display:flex;align-items:center;gap:14px;width:100%;">
+          <span class="bento-icon" style="margin:0;width:48px;height:48px;font-size:1.65rem;flex-shrink:0;">⏱️</span>
+          <div>
+            <span class="bento-title" style="font-size:1.02rem;">Cronómetro en Vivo</span>
+            <span class="bento-sub">Parciales, Ghost Pacer, brazada y voz en pista</span>
+          </div>
+        </div>
+      </button>
+
+      <button class="bento-card bento-blue" style="width:100%;min-height:68px;padding:12px 14px;" onclick="showTab('manual')">
+        <div style="display:flex;align-items:center;gap:12px;width:100%;">
+          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;">🔢</span>
+          <div>
+            <span class="bento-title">Marca Manual & Calculadoras</span>
+            <span class="bento-sub">Comprobar mínimas, puntos WAQ y tabla de paso</span>
+          </div>
+        </div>
+      </button>
+    </div>
+
+    <!-- BLOQUE 2: ENTRENAMIENTOS EN PISCINA -->
+    <div class="card" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--green);">🏊 Entrenamientos en Pista</span>
+        <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">MULTI-NADADOR</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;">
+        <button class="bento-card bento-green" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="showTab('series')">
+          <span class="bento-icon" style="margin:0 auto 6px;">🔁</span>
+          <div>
+            <span class="bento-title" style="font-size:0.86rem;">Series</span>
+            <span class="bento-sub" style="font-size:0.68rem;">Repeticiones</span>
+          </div>
         </button>
-        <button class="bento-card bento-green" onclick="showTab('series')">
-          <span class="bento-icon">🔁</span>
-          <div><span class="bento-title">Series</span><span class="bento-sub">Repeticiones y descanso</span></div>
+
+        <button class="bento-card bento-amber" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="openCascadaSetup()">
+          <span class="bento-icon" style="margin:0 auto 6px;">🌊</span>
+          <div>
+            <span class="bento-title" style="font-size:0.86rem;">Cascada</span>
+            <span class="bento-sub" style="font-size:0.68rem;">Hasta 12 nad.</span>
+          </div>
         </button>
-        <button class="bento-card bento-amber" onclick="openCascadaSetup()">
-          <span class="bento-icon">🌊</span>
-          <div><span class="bento-title">Cascada</span><span class="bento-sub">Hasta 12 nadadores</span></div>
-        </button>
-        <button class="bento-card bento-purple" onclick="openWorkoutSetup()">
-          <span class="bento-icon">🏋️</span>
-          <div><span class="bento-title">Por Bloques</span><span class="bento-sub">Entrene completo</span></div>
-        </button>
-        <button class="bento-card bento-blue" onclick="showTab('manual')">
-          <span class="bento-icon">🔢</span>
-          <div><span class="bento-title">Marca Manual</span><span class="bento-sub">WAQ, mínimas y pace</span></div>
+
+        <button class="bento-card bento-purple" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="openWorkoutSetup()">
+          <span class="bento-icon" style="margin:0 auto 6px;">🏋️</span>
+          <div>
+            <span class="bento-title" style="font-size:0.86rem;">Bloques</span>
+            <span class="bento-sub" style="font-size:0.68rem;">Sesión entera</span>
+          </div>
         </button>
       </div>
     </div>
   </div>
+
 
 
   <!-- CRONÓMETRO -->
@@ -1213,6 +1259,7 @@ function switchProfile() {
   localStorage.setItem('activeSwimmerIdx', activeIdx);
   renderProfileSelect();
   if (!document.getElementById('view-history').classList.contains('hidden')) renderHistory();
+    if (typeof updateHomeQuickStats === 'function') updateHomeQuickStats();
 }
 
 function addProfile() {
@@ -3431,6 +3478,25 @@ function speakFinishTime(finalSec) {
   speakText(phrase);
 }
 
+function updateHomeQuickStats() {
+  const box = document.getElementById('homeQuickStats');
+  if (!box || typeof profiles === 'undefined' || profiles.length === 0) return;
+  const p = profiles[activeIdx];
+  const recs = (typeof historyData !== 'undefined' ? historyData : []).filter(h => h.swimmerId === p.id);
+  const maxWaq = recs.length ? Math.max(...recs.map(r => parseInt(r.pts) || 0)) : 0;
+
+  box.innerHTML = `
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 10px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">TOP WAQ</div>
+      <div style="font-size:0.9rem;font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">${maxWaq}</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px 10px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MARCAS</div>
+      <div style="font-size:0.9rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;">${recs.length}</div>
+    </div>
+  `;
+}
+window.addEventListener('DOMContentLoaded', updateHomeQuickStats);
 
 
    
