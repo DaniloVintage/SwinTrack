@@ -3559,8 +3559,28 @@ function detectEventKeyFromLine(normLine) {
   return Object.keys(EVENTS).find(k => k.startsWith(dist + '_') && normalizeTextForMatch(EVENTS[k]).includes(stroke)) || null;
 }
 
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) return Promise.resolve(true);
+  const urls = [
+    'https://jsdelivr.net',
+    'https://cloudflare.com'
+  ];
+  return new Promise((resolve) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= urls.length) return resolve(false);
+      const s = document.createElement('script');
+      s.src = urls[idx++];
+      s.onload = () => resolve(Boolean(window.pdfjsLib));
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+}
+
 async function parseCompetitionPDF(event) {
-  const file = event.target.files && event.target.files[0];
+  const file = event.target.files && event.target.files;
   if (!file) return;
 
   const statusBox = document.getElementById('pdfScanStatus');
@@ -3570,24 +3590,24 @@ async function parseCompetitionPDF(event) {
   if (typeof profiles === 'undefined' || profiles.length === 0) {
     return alert('Crea primero un perfil de nadador.');
   }
-  if (!window.pdfjsLib) {
-    statusBox.style.display = 'block';
-    statusBox.innerHTML = '⚠️ Necesitas conexión a internet la primera vez para cargar el lector PDF.';
-    return;
-  }
 
   const swimmer = profiles[activeIdx];
   const nameTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 2);
 
   statusBox.style.display = 'block';
-  statusBox.innerHTML = `⏳ Analizando PDF buscando a <strong>${swimmer.name}</strong>...`;
+  statusBox.innerHTML = `⏳ Cargando motor PDF y buscando a <strong>${swimmer.name}</strong>...`;
   resultsBox.innerHTML = '';
   parsedPdfEntries = [];
 
+  const loaded = await ensurePdfJsLoaded();
+  if (!loaded || !window.pdfjsLib) {
+    statusBox.innerHTML = '⚠️ No se pudo descargar el lector PDF. Revisa tu conexión o abre la app desde Chrome.';
+    return;
+  }
+
   try {
     const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
     let detectedPool = document.getElementById('mPool')?.value || 'p25';
     let detectedDate = new Date().toLocaleDateString('es-ES');
     let currentEventKey = null;
