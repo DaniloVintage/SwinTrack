@@ -3540,10 +3540,9 @@ function normalizeTextForMatch(str) {
 }
 
 function detectEventKeyFromLine(normLine) {
-  // Detecta pruebas en formato FNCV / RFEN (ej. "100m libre", "200m estilos", "50m braza")
   const distMatch = normLine.match(/\b(50|100|200|400|800|1500)\s*m?\b/);
   if (!distMatch) return null;
-  const dist = distMatch;
+  const dist = distMatch[1];
 
   let stroke = null;
   if (/libre|crol/.test(normLine)) stroke = 'libre';
@@ -3554,7 +3553,6 @@ function detectEventKeyFromLine(normLine) {
 
   if (!stroke || typeof EVENTS === 'undefined') return null;
 
-  // Busca la clave exacta en tu objeto EVENTS (ej. "100_libre")
   const exactKey = `${dist}_${stroke}`;
   if (EVENTS[exactKey]) return exactKey;
 
@@ -3562,7 +3560,7 @@ function detectEventKeyFromLine(normLine) {
 }
 
 async function parseCompetitionPDF(event) {
-  const file = event.target.files?.;
+  const file = event.target.files && event.target.files[0];
   if (!file) return;
 
   const statusBox = document.getElementById('pdfScanStatus');
@@ -3595,17 +3593,15 @@ async function parseCompetitionPDF(event) {
     let currentEventKey = null;
     const allLines = [];
 
-    // Extraer texto ordenado por líneas de todas las páginas
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       const page = await pdf.getPage(pageNum);
       const content = await page.getTextContent();
 
-      // Agrupar fragmentos por coordenada vertical Y para reconstruir filas exactas
       const rowsMap = {};
       content.items.forEach(item => {
-        const y = Math.round(item.transform / 4) * 4;
+        const y = Math.round(item.transform[5] / 4) * 4;
         if (!rowsMap[y]) rowsMap[y] = [];
-        rowsMap[y].push({ x: item.transform, str: item.str });
+        rowsMap[y].push({ x: item.transform[4], str: item.str });
       });
 
       const sortedYs = Object.keys(rowsMap).map(Number).sort((a, b) => b - a);
@@ -3620,55 +3616,46 @@ async function parseCompetitionPDF(event) {
       });
     }
 
-    // Detectar piscina (25m/50m) y fecha en la cabecera del documento
     const headerSample = normalizeTextForMatch(allLines.slice(0, 35).join(' '));
     if (/\b50\s*m\b|piscina\s*50/.test(headerSample)) detectedPool = 'p50';
     else if (/\b25\s*m\b|piscina\s*25/.test(headerSample)) detectedPool = 'p25';
 
     const dateMatch = allLines.slice(0, 35).join(' ').match(/\b(\d{1,2})[\/\.-](\d{1,2})[\/\.-](20\d{2})\b/);
     if (dateMatch) {
-      detectedDate = `${dateMatch.padStart(2, '0')}/${dateMatch.padStart(2, '0')}/${dateMatch}`;
+      detectedDate = `${dateMatch[1].padStart(2, '0')}/${dateMatch[2].padStart(2, '0')}/${dateMatch[3]}`;
     }
 
-    // Recorrer líneas buscando pruebas y coincidencias con el nadador activo
     for (let i = 0; i < allLines.length; i++) {
       const line = allLines[i];
       const norm = normalizeTextForMatch(line);
 
-      // Actualizar prueba activa si la línea es un encabezado de prueba (evita líneas de relevos 4x)
       if (!/\b4\s*x\s*\d+/.test(norm) && norm.length < 75) {
         const evKey = detectEventKeyFromLine(norm);
         if (evKey) currentEventKey = evKey;
       }
 
-      // Comprobar si en esta línea aparece el nadador (todos los tokens de su nombre/apellidos)
       const isSwimmerRow = nameTokens.length > 0 && nameTokens.every(tok => norm.includes(tok));
       if (isSwimmerRow && currentEventKey) {
-        // Ignorar descalificados o bajas
         if (/\b(dsq|desc|baja|dns|dnf)\b/.test(norm)) continue;
 
-        // Extraer tiempo final de la fila (ej. 1:02.45 o 28.90)
         const timeMatches = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g) || [];
         const validTimes = timeMatches
           .map(t => ({ str: t, sec: parseTime(t) }))
           .filter(t => !isNaN(t.sec) && t.sec >= 18.0);
 
         if (validTimes.length === 0) continue;
-        // En filas Splash Meet Manager, el tiempo final suele ser el último tiempo válido (o el mayor si hay tiempo de inscripción antes)
         const finalTimeObj = validTimes[validTimes.length - 1];
 
-        // Buscar parciales en las 2-3 líneas inmediatamente posteriores al nadador
         const splits = [];
         const nextBlock = allLines.slice(i + 1, i + 4).join(' ');
-        // Formato típico Splash: "50m: 29.40 ... 100m: 1:01.20" o pares "50m: 29.40 29.40"
         const splitRegex = /\b(50|100|150|200|250|300|350|400|450|500|550|600|650|700|750|800|900|1000|1100|1200|1300|1400|1500)\s*m?\s*:?\s*((?:\d{1,2}:)?\d{1,2}\.\d{2})/gi;
         let m;
         let prevCum = 0;
-        const totalDist = parseInt(currentEventKey.split('_'), 10);
+        const totalDist = parseInt(currentEventKey.split('_')[0], 10);
 
         while ((m = splitRegex.exec(nextBlock)) !== null) {
-          const d = parseInt(m, 10);
-          const cum = parseTime(m);
+          const d = parseInt(m[1], 10);
+          const cum = parseTime(m[2]);
           if (d <= totalDist && !isNaN(cum) && cum > prevCum && cum <= finalTimeObj.sec + 0.05) {
             splits.push({
               dist: d,
@@ -3728,6 +3715,7 @@ async function parseCompetitionPDF(event) {
     event.target.value = '';
   }
 }
+
 
 function saveSinglePdfEntry(idx, btn) {
   const item = parsedPdfEntries[idx];
