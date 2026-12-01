@@ -3886,9 +3886,9 @@ function normalizeTextForMatch(str) {
 async function extractTextWithPdfJs(arrayBuffer) {
   if (!window.pdfjsLib) {
     const cdnUrls = [
-      'https://unpkg.com',
-      'https://cloudflare.com',
-      'https://jsdelivr.net'
+      'https://' + '://cloudflare.com' + 'pdf.min.js',
+      'https://' + '://unpkg.com' + 'pdf.min.js',
+      'https://' + 'cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/' + 'pdf.min.js'
     ];
     let loaded = false;
     for (const url of cdnUrls) {
@@ -3925,6 +3925,7 @@ async function extractTextWithPdfJs(arrayBuffer) {
   }
   return fullText;
 }
+
 
 
 
