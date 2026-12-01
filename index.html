@@ -644,6 +644,27 @@
       <div id="casGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;"></div>
       <button class="btn-outline" style="margin-top:12px;padding:10px;font-size:0.85rem;border-color:#ef4444;color:#fca5a5;" onclick="stopCascada()">⏹ Finalizar Cascada</button>
     </div>
+    <!-- REPORTE FINAL DE CASCADA -->
+    <div id="cascada-report" class="hidden">
+      <div class="card" style="padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">📊 Reporte de Cascada</h3>
+          <button type="button" class="btn-outline" style="width:auto;margin:0;padding:5px 10px;font-size:0.75rem;" onclick="closeCascadaReport()">✕ Cerrar</button>
+        </div>
+        <div id="casReportSummaryGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
+        <div id="casReportBody"></div>
+        <div class="row" style="margin-top:14px;">
+          <button type="button" class="btn-green" style="margin:0;padding:12px;font-size:0.85rem;" onclick="shareCascadaReportWhatsApp()">
+            📤 WhatsApp
+          </button>
+          <button type="button" class="btn-primary" style="margin:0;padding:12px;font-size:0.85rem;" onclick="exportCascadaReportPDF()">
+            📄 Guardar PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+     
   </div>
 
   
@@ -2987,6 +3008,19 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 function startCascada() {
+     casSessionLog = {
+    startedAt: Date.now(),
+    dateStr: new Date().toLocaleDateString('es-ES'),
+    timeStr: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+    pool: document.getElementById('casPool')?.value || 'p25',
+    dist: parseInt(document.getElementById('casDist')?.value || '100', 10),
+    interval: parseInt(document.getElementById('casInterval')?.value || '5', 10),
+    plannedSeries: parseInt(document.getElementById('casTotalSeries')?.value || '1', 10),
+    rest: parseInt(document.getElementById('casRest')?.value || '20', 10),
+    seriesRecords: []
+  };
+  document.getElementById('cascada-report')?.classList.add('hidden');
+
   const intEl = document.getElementById('casInterval');
   const serEl = document.getElementById('casTotalSeries');
   const resEl = document.getElementById('casRest');
@@ -3141,8 +3175,16 @@ function finishCascadaSwimmer(i) {
     speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
   }
 
-  if (doneCount === casSwimmers.length) {
+    if (doneCount === casSwimmers.length) {
     clearInterval(casTimer);
+
+    if (typeof casSessionLog !== 'undefined' && casSessionLog) {
+      casSessionLog.seriesRecords.push({
+        serie: casCurrentSerie,
+        results: casSwimmers.map(sw => ({ name: sw.name, timeSec: sw.netTime }))
+      });
+    }
+
     if (casCurrentSerie < casTotalSeries) {
       beginCascadaRest();
     } else {
@@ -3151,18 +3193,188 @@ function finishCascadaSwimmer(i) {
       playBeep(1760, 0.6);
       document.getElementById('casStatusInfo').textContent = '✅ BLOQUE COMPLETADO';
       if (typeof speakText === 'function') speakText('Bloque completado.');
+      showCascadaReport();
     }
   }
+
 }
 
 
+
+let casSessionLog = null;
 
 function stopCascada() {
   clearInterval(casTimer);
   releaseScreen();
-  document.getElementById('cascada-running').classList.add('hidden');
-  document.getElementById('cascada-setup').classList.remove('hidden');
+  if (casSessionLog && typeof casSwimmers !== 'undefined' && casSwimmers.some(s => s.netTime !== null)) {
+    const completed = casSwimmers.filter(s => s.netTime !== null).map(s => ({ name: s.name, timeSec: s.netTime }));
+    const alreadySaved = casSessionLog.seriesRecords.some(r => r.serie === casCurrentSerie);
+    if (!alreadySaved && completed.length > 0) {
+      casSessionLog.seriesRecords.push({ serie: casCurrentSerie, results: completed });
+    }
+  }
+  showCascadaReport();
 }
+
+function closeCascadaReport() {
+  document.getElementById('cascada-report')?.classList.add('hidden');
+  document.getElementById('cascada-running')?.classList.add('hidden');
+  document.getElementById('cascada-setup')?.classList.remove('hidden');
+}
+
+function showCascadaReport() {
+  document.getElementById('cascada-running')?.classList.add('hidden');
+  document.getElementById('cascada-setup')?.classList.add('hidden');
+  const repWrap = document.getElementById('cascada-report');
+  const grid = document.getElementById('casReportSummaryGrid');
+  const body = document.getElementById('casReportBody');
+
+  if (!repWrap || !grid || !body || !casSessionLog || casSessionLog.seriesRecords.length === 0) {
+    closeCascadaReport();
+    return;
+  }
+
+  casSessionLog.endedAt = Date.now();
+  const totalSec = Math.max(1, Math.round((casSessionLog.endedAt - casSessionLog.startedAt) / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+
+  const dist = casSessionLog.dist || 100;
+  const poolTxt = casSessionLog.pool === 'p50' ? '50m' : '25m';
+  const seriesDone = casSessionLog.seriesRecords.length;
+  const totalMeters = seriesDone * dist;
+
+  let allSwimsSec = 0;
+  let allSwimsMeters = 0;
+  const bySwimmer = {};
+
+  casSessionLog.seriesRecords.forEach(sr => {
+    sr.results.forEach(res => {
+      if (!bySwimmer[res.name]) bySwimmer[res.name] = [];
+      bySwimmer[res.name].push({ serie: sr.serie, timeSec: res.timeSec });
+      allSwimsSec += res.timeSec;
+      allSwimsMeters += dist;
+    });
+  });
+
+  const globalPace100 = allSwimsMeters > 0 ? formatTime((allSwimsSec / allSwimsMeters) * 100) : '--';
+
+  grid.innerHTML = `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">VOLUMEN / NADADOR</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">${totalMeters} m</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">DURACIÓN BLOQUE</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--text);font-family:ui-monospace,monospace;">${mins}m ${String(secs).padStart(2, '0')}s</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">SERIES (${dist}M · ${poolTxt})</div>
+      <div style="font-size:1.1rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;">${seriesDone} / ${casSessionLog.plannedSeries}</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">RITMO MEDIO / 100M</div>
+      <div style="font-size:1.1rem;font-weight:900;color:#fbbf24;font-family:ui-monospace,monospace;">${globalPace100}</div>
+    </div>
+  `;
+
+  const swimmersHtml = Object.entries(bySwimmer).map(([swName, list]) => {
+    const times = list.map(x => x.timeSec);
+    const best = Math.min(...times);
+    const avg = times.reduce((a, c) => a + c, 0) / times.length;
+    const pace100 = (avg / dist) * 100;
+
+    const chips = list.map(x => {
+      const isBest = Math.abs(x.timeSec - best) < 0.01 && list.length > 1;
+      return `<span style="display:inline-block;background:${isBest ? 'rgba(0,230,118,0.18)' : 'var(--card)'};border:1px solid ${isBest ? 'var(--green)' : 'var(--border)'};color:${isBest ? 'var(--green)' : 'var(--text)'};padding:3px 7px;border-radius:7px;font-family:ui-monospace,monospace;font-size:0.74rem;font-weight:700;margin:2px 4px 2px 0;">
+        S${x.serie}: ${formatTime(x.timeSec)}${isBest ? ' 🏆' : ''}
+      </span>`;
+    }).join('');
+
+    return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;margin-bottom:5px;">
+        <strong style="color:var(--accent);">🏊 ${swName}</strong>
+        <span style="font-family:ui-monospace,monospace;font-size:0.74rem;color:var(--muted);">
+          Mejor: <strong style="color:var(--green);">${formatTime(best)}</strong> · Media: <strong style="color:var(--text);">${formatTime(avg)}</strong> (${formatTime(pace100)}/100m)
+        </span>
+      </div>
+      <div>${chips}</div>
+    </div>`;
+  }).join('');
+
+  body.innerHTML = swimmersHtml;
+  repWrap.classList.remove('hidden');
+}
+function shareCascadaReportWhatsApp() {
+  if (!casSessionLog) return;
+  const dist = casSessionLog.dist || 100;
+  const poolTxt = casSessionLog.pool === 'p50' ? '50m' : '25m';
+  const seriesDone = casSessionLog.seriesRecords.length;
+  const totalMeters = seriesDone * dist;
+
+  const lines = [
+    '🌊 *REPORTE CASCADA - SwimTrack Pro*',
+    '📅 Fecha: ' + casSessionLog.dateStr + ' (' + casSessionLog.timeStr + ')',
+    '🏊 Bloque: *' + seriesDone + '/' + casSessionLog.plannedSeries + ' x ' + dist + 'm (' + poolTxt + ')* · Cada ' + casSessionLog.interval + 's',
+    '📏 Volumen: *' + totalMeters + ' metros / nadador*',
+    ''
+  ];
+
+  const bySwimmer = {};
+  casSessionLog.seriesRecords.forEach(sr => {
+    sr.results.forEach(res => {
+      if (!bySwimmer[res.name]) bySwimmer[res.name] = [];
+      bySwimmer[res.name].push({ serie: sr.serie, timeSec: res.timeSec });
+    });
+  });
+
+  Object.entries(bySwimmer).forEach(([swName, list]) => {
+    const times = list.map(x => x.timeSec);
+    const best = Math.min(...times);
+    const avg = times.reduce((a, c) => a + c, 0) / times.length;
+    const seriesTxt = list.map(x => 'S' + x.serie + ': ' + formatTime(x.timeSec)).join(' | ');
+    lines.push('• *' + swName + '*: ' + seriesTxt);
+    lines.push('  🏆 Mejor: ' + formatTime(best) + ' · 📊 Media: ' + formatTime(avg));
+  });
+
+  const fullText = lines.join('\n');
+  if (navigator.share) {
+    navigator.share({ title: 'Reporte Cascada SwimTrack', text: fullText }).catch(() => {});
+  } else {
+    const waUrl = 'https://' + '://whatsapp.com' + encodeURIComponent(fullText);
+    window.open(waUrl, '_blank');
+  }
+}
+
+function exportCascadaReportPDF() {
+  const repBody = document.getElementById('casReportBody')?.innerHTML || '';
+  const repGrid = document.getElementById('casReportSummaryGrid')?.innerHTML || '';
+  if (!casSessionLog) return;
+
+  const printWin = window.open('', '_blank', 'width=800,height=900');
+  if (!printWin) return alert('Permite las ventanas emergentes para generar el PDF.');
+
+  printWin.document.write(`<!DOCTYPE html>
+  <html lang="es"><head><meta charset="UTF-8"><title>Reporte Cascada ${casSessionLog.dateStr}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; color: #0284c7; }
+    .sub { font-size: 13px; color: #475569; margin-bottom: 18px; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    #grid > div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+    #body > div { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 10px; page-break-inside: avoid; }
+    span { color: #0f172a !important; }
+    strong { color: #0284c7 !important; }
+  </style></head><body>
+    <h1>🌊 Reporte Oficial de Entrenamiento en Cascada · SwimTrack Pro</h1>
+    <div class="sub">Fecha: ${casSessionLog.dateStr} · Hora inicio: ${casSessionLog.timeStr} · Salida cada ${casSessionLog.interval}s</div>
+    <div id="grid">${repGrid}</div>
+    <div id="body">${repBody}</div>
+    <script>window.onload = function() { window.print(); };<\/script>
+  </body></html>`);
+  printWin.document.close();
+}
+
 function buildShareText(swimmerName, sex, year, pool, eventKey, timeSec, pts, splitsArr, dateStr) {
   const eventLabel = EVENTS[eventKey] || eventKey.replace('_', ' ');
   const y = parseInt(year);
