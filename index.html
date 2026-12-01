@@ -4032,8 +4032,7 @@ async function parseCompetitionPDF(event) {
       const maxWin = totalDist >= 1500 ? 4500 : (totalDist >= 400 ? 1400 : 650);
       const swimmerWindow = afterSwimmer.slice(0, nextSwimmerMatch !== -1 ? Math.min(nextSwimmerMatch + 40, maxWin) : maxWin);
 
-      const swimmerWindow = chunk.slice(Math.max(0, firstTokIdx - 25), firstTokIdx + windowLen);
-      const normWindow = normalizeTextForMatch(swimmerWindow);
+           const normWindow = normalizeTextForMatch(swimmerWindow);
 
       if (/\b(dsq|desc|baja|dns|dnf)\b/.test(normWindow)) continue;
 
