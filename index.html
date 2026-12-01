@@ -3969,6 +3969,7 @@ function detectEventKeyFromLine(normLine) {
 }
 
 async function parseCompetitionPDF(event) {
+   
   const fileList = event.target.files;
   const file = fileList ? fileList.item(0) : null;
   if (!file) return;
@@ -3986,7 +3987,11 @@ async function parseCompetitionPDF(event) {
   const safeTokens = rawTokens.map(t => t.includes('n') ? t.split('n').sort((a, b) => b.length - a.length).at(0) : t).filter(t => t.length >= 3);
 
   statusBox.style.display = 'block';
-  statusBox.innerHTML = `⏳ Analizando PDF buscando a <strong>${swimmer.name}</strong>...`;
+      statusBox.innerHTML = `✅ <strong>${parsedPdfEntries.length} prueba(s)</strong> · 📅 ${detectedDate} · 
+      <button type="button" onclick="togglePdfDetectedPool()" style="display:inline-flex;width:auto;margin:0;padding:3px 9px;border-radius:8px;background:var(--accent);color:#fff;font-size:0.75rem;font-weight:800;">
+        🏊 Piscina: ${detectedPool === 'p50' ? '50m' : '25m'} (cambiar)
+      </button>`;
+
   resultsBox.innerHTML = '';
   parsedPdfEntries = [];
 
@@ -3995,27 +4000,25 @@ async function parseCompetitionPDF(event) {
     const extractedText = await extractTextWithPdfJs(arrayBuffer);
 
     const cleanFull = extractedText.replace(/\s+/g, ' ');
-    let detectedPool = document.getElementById('mPool')?.value || 'p25';
-    let detectedDate = new Date().toLocaleDateString('es-ES');
-    let currentEventKey = null;
-
+       let detectedPool = document.getElementById('mPool')?.value || 'p25';
     const fullNorm = normalizeTextForMatch(cleanFull);
+    // Eliminar pruebas ("50m libre") Y parciales ("50m: 29.40" o "50m 29.40") para no confundirlos con la piscina
+    const cleanForPool = fullNorm
+      .replace(/\b50\s*m?\s*(libre|crol|espalda|braza|mariposa|estilo|estilos)\b/g, '')
+      .replace(/\b50\s*m\s*:?\s*(?:\d{1,2}:)?\d{1,2}\.\d{2}/g, '');
 
-    // Quitar nombres de pruebas de 50m ("50m libre", "50 espalda", etc.) para no confundir la distancia con la piscina
-    const without50Events = fullNorm.replace(/\b50\s*m?\s*(libre|crol|espalda|braza|mariposa|estilo|estilos)\b/g, '');
-
-    if (/\b(piscina|vaso|p\.?|long\.?|longitud)?\s*:?\s*50\s*(m|metros)?\b|\bp50\b|\b50m\b/.test(without50Events)) {
+    if (/\b(piscina|vaso|long\.?|longitud|p\.?)\s*:?\s*50\s*(m|metros)?\b|\bp50\b/.test(cleanForPool)) {
       detectedPool = 'p50';
-    } else if (/\b(piscina|vaso|p\.?|long\.?|longitud)?\s*:?\s*25\s*(m|metros)?\b|\bp25\b|\b25m\b/.test(without50Events)) {
+    } else if (/\b(piscina|vaso|long\.?|longitud|p\.?)\s*:?\s*25\s*(m|metros)?\b|\bp25\b/.test(cleanForPool)) {
       detectedPool = 'p25';
-    } else if (/\b(25|75)\s*m\s*:?\s*\d{1,2}\.\d{2}/.test(fullNorm)) {
-      // Si hay parciales cada 25m (25m o 75m), es obligatoriamente piscina de 25m
+    } else if (/\b(25|75|125|175)\s*m\s*:?\s*\d{1,2}\.\d{2}/.test(fullNorm)) {
       detectedPool = 'p25';
-    } else if (/\b(verano|open|aire libre)\b/.test(fullNorm.slice(0, 1500))) {
+    } else if (/\b(verano|open|aire libre)\b/.test(fullNorm.slice(0, 1200))) {
       detectedPool = 'p50';
-    } else if (/\binvierno\b/.test(fullNorm.slice(0, 1500))) {
+    } else if (/\binvierno\b/.test(fullNorm.slice(0, 1200))) {
       detectedPool = 'p25';
     }
+
 
 
     // Buscar fecha del campeonato en todo el texto (DD/MM/AAAA, DD-MM-AA o "15 de noviembre de 2026")
@@ -4159,6 +4162,50 @@ async function parseCompetitionPDF(event) {
     statusBox.innerHTML = `❌ Error al procesar el PDF: ${err.message || 'Formato no compatible'}`;
   } finally {
     event.target.value = '';
+  }
+}
+function togglePdfDetectedPool() {
+  if (!parsedPdfEntries || parsedPdfEntries.length === 0) return;
+  const swimmer = profiles[activeIdx];
+  const newPool = parsedPdfEntries.at(0).pool === 'p50' ? 'p25' : 'p50';
+
+  parsedPdfEntries.forEach(item => {
+    item.pool = newPool;
+    const pts = calcWAQ(newPool, swimmer.sex, item.event, item.timeSec);
+    item.pts = isNaN(pts) ? 0 : pts;
+  });
+
+  const statusBox = document.getElementById('pdfScanStatus');
+  const resultsBox = document.getElementById('pdfScanResults');
+  if (statusBox) {
+    const d = parsedPdfEntries.at(0).date;
+    statusBox.innerHTML = `✅ <strong>${parsedPdfEntries.length} prueba(s)</strong> · 📅 ${d} · 
+      <button type="button" onclick="togglePdfDetectedPool()" style="display:inline-flex;width:auto;margin:0;padding:3px 9px;border-radius:8px;background:var(--accent);color:#fff;font-size:0.75rem;font-weight:800;">
+        🏊 Piscina: ${newPool === 'p50' ? '50m' : '25m'} (cambiar)
+      </button>`;
+  }
+  if (resultsBox) {
+    resultsBox.innerHTML = parsedPdfEntries.map((item, idx) => `
+      <div id="pdfEntryCard_${idx}" style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <strong style="color:var(--text);font-size:0.88rem;">🏊 ${item.eventLabel} (${item.pool === 'p50' ? '50m' : '25m'})</strong><br>
+            <small style="color:var(--muted);">📅 ${item.date} · ${item.splits.length ? `${item.splits.length} parciales detectados` : 'Sin parciales en PDF'}</small>
+          </div>
+          <div style="text-align:right;font-family:ui-monospace,monospace;">
+            <strong style="color:var(--green);font-size:1rem;">${formatTime(item.timeSec)}</strong><br>
+            <small style="color:var(--accent);font-weight:700;">${item.pts} pts</small>
+          </div>
+        </div>
+        <button type="button" class="btn-green" style="margin-top:8px;padding:9px;font-size:0.82rem;" onclick="saveSinglePdfEntry(${idx}, this)">
+          💾 Guardar esta marca en historial
+        </button>
+      </div>
+    `).join('') + (parsedPdfEntries.length > 1 ? `
+      <button type="button" class="btn-primary" style="margin-top:4px;padding:11px;font-size:0.85rem;" onclick="saveAllPdfEntries()">
+        💾 Guardar todas (${parsedPdfEntries.length}) a la vez
+      </button>
+    ` : '');
   }
 }
 
