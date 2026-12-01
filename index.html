@@ -673,10 +673,10 @@
   <!-- MODO ENTRENAMIENTO: SERIES Y DESCANSOS -->
 
   
-  <div id="view-series" class="hidden">
+    <div id="view-series" class="hidden">
     <div class="card" id="series-setup">
       <h3>🔁 Configurar Bloque de Series</h3>
-            <label>Piscina</label>
+      <label>Piscina</label>
       <select id="sPool">
         <option value="p25">25 metros</option>
         <option value="p50">50 metros</option>
@@ -685,7 +685,24 @@
       <div class="row">
         <div>
           <label>Nº Repeticiones</label>
-          <input type="number" id="sReps" value="4" min="1" max="50">
+          <select id="sReps">
+            <option value="1">1 serie</option>
+            <option value="2">2 series</option>
+            <option value="3">3 series</option>
+            <option value="4" selected>4 series</option>
+            <option value="5">5 series</option>
+            <option value="6">6 series</option>
+            <option value="8">8 series</option>
+            <option value="10">10 series</option>
+            <option value="12">12 series</option>
+            <option value="15">15 series</option>
+            <option value="16">16 series</option>
+            <option value="20">20 series</option>
+            <option value="25">25 series</option>
+            <option value="30">30 series</option>
+            <option value="40">40 series</option>
+            <option value="50">50 series</option>
+          </select>
         </div>
         <div>
           <label>Distancia Serie</label>
@@ -731,6 +748,18 @@
       <button id="sBtnAction" class="btn-phys-stop" style="width:100%;margin-top:12px;" onclick="handleSeriesTap()">⏱️ FIN SERIE 1 (DESCANSO)</button>
       <div class="splits-list" id="seriesList" style="margin-top:12px;"></div>
       <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="finishSeriesBlock()">⏹ Terminar bloque de series</button>
+    </div>
+
+    <!-- RESUMEN FINAL EN PANTALLA (SIN WHATSAPP NI PDF) -->
+    <div id="series-report" class="hidden">
+      <div class="card" style="padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">📊 Resumen de Series</h3>
+          <button type="button" class="btn-outline" style="width:auto;margin:0;padding:5px 10px;font-size:0.75rem;" onclick="closeSeriesReport()">✕ Cerrar</button>
+        </div>
+        <div id="sReportSummaryGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
+        <div id="sReportBody"></div>
+      </div>
     </div>
   </div>
 
@@ -2796,6 +2825,13 @@ function playBeep(freq = 1500, duration = 0.5) {
   } catch (e) {}
 }
 
+document.addEventListener('pointerdown', (e) => {
+  const runBox = document.getElementById('series-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
+  if (e.target && e.target.closest('button, nav, a, input, select')) return;
+  if (typeof handleSeriesTap === 'function') handleSeriesTap();
+});
+
 function startSeries() {
   vibrate(50);
   playBeep(880, 0.1);
@@ -2804,18 +2840,20 @@ function startSeries() {
   sRestSec = parseInt(document.getElementById('sRest').value) || 20;
   sCurrentRep = 1;
   sResults = [];
+  document.getElementById('series-report')?.classList.add('hidden');
   document.getElementById('series-setup').classList.add('hidden');
   document.getElementById('series-running').classList.remove('hidden');
   document.getElementById('seriesList').innerHTML = '';
   document.getElementById('sLastRepInfo').textContent = 'ÚLT: --.--';
   document.getElementById('sAvgInfo').textContent = 'MEDIA: --.--';
+  if (typeof speakText === 'function') speakText('¡Ya!');
   beginSwimRep();
 }
 
 function beginSwimRep() {
   sMode = 'swim';
   sStart = performance.now();
-    const dist = document.getElementById('sDist').value;
+  const dist = document.getElementById('sDist').value;
   const pool = document.getElementById('sPool')?.value || 'p25';
   document.getElementById('sRunTitle').textContent = `SERIE ${sCurrentRep}/${sTotalReps} · ${dist}M (${pool.toUpperCase()})`;
   const stateEl = document.getElementById('sRunState');
@@ -2861,16 +2899,17 @@ function beginRestPeriod() {
       sLastBeepSec = secCeil;
       vibrate(60);
       playBeep(950, 0.15);
+      if (typeof speakText === 'function') speakText(`${secCeil}`);
     }
     if (remaining <= 0) {
       vibrate();
       playBeep(1760, 0.65);
+      if (typeof speakText === 'function') speakText('¡Ya!');
       sCurrentRep++;
       beginSwimRep();
     }
   }, 30);
 }
-
 function handleSeriesTap() {
   const now = Date.now();
   if (now - lastTapTime < 350) return;
@@ -2888,6 +2927,10 @@ function handleSeriesTap() {
       `<div class="split-item"><span><strong>Serie ${r.rep}</strong></span><span><strong>${formatTime(r.time)}</strong></span></div>`
     ).reverse().join('');
 
+    if (typeof speakText === 'function' && typeof formatSecForSpeech === 'function') {
+      speakText(`Serie ${sCurrentRep}: ${formatSecForSpeech(repTime)}`);
+    }
+
     if (sCurrentRep >= sTotalReps) {
       finishSeriesBlock();
     } else {
@@ -2895,6 +2938,7 @@ function handleSeriesTap() {
     }
   } else if (sMode === 'rest') {
     vibrate(50);
+    if (typeof speakText === 'function') speakText('¡Ya!');
     sCurrentRep++;
     beginSwimRep();
   }
@@ -2904,14 +2948,69 @@ function finishSeriesBlock() {
   clearInterval(sTimer);
   releaseScreen();
   vibrate();
-  if (sResults.length > 0) {
-    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
-    const best = Math.min(...sResults.map(r => r.time));
-    alert(`✅ Bloque terminado (${sResults.length} series)\n• Media: ${formatTime(avg)}\n• Mejor serie: ${formatTime(best)}`);
-  }
-  document.getElementById('series-running').classList.add('hidden');
-  document.getElementById('series-setup').classList.remove('hidden');
+  if (typeof speakText === 'function') speakText('Bloque de series finalizado.');
+  showSeriesReport();
 }
+
+function closeSeriesReport() {
+  document.getElementById('series-report')?.classList.add('hidden');
+  document.getElementById('series-running')?.classList.add('hidden');
+  document.getElementById('series-setup')?.classList.remove('hidden');
+}
+
+function showSeriesReport() {
+  document.getElementById('series-running')?.classList.add('hidden');
+  document.getElementById('series-setup')?.classList.add('hidden');
+  const repWrap = document.getElementById('series-report');
+  const grid = document.getElementById('sReportSummaryGrid');
+  const body = document.getElementById('sReportBody');
+
+  if (!repWrap || !grid || !body || !sResults || sResults.length === 0) {
+    closeSeriesReport();
+    return;
+  }
+
+  const dist = parseInt(document.getElementById('sDist')?.value || '100', 10);
+  const pool = document.getElementById('sPool')?.value === 'p50' ? '50m' : '25m';
+  const totalMeters = sResults.length * dist;
+  const times = sResults.map(r => r.time);
+  const best = Math.min(...times);
+  const avg = times.reduce((a, b) => a + b, 0) / times.length;
+  const pace100 = (avg / dist) * 100;
+
+  grid.innerHTML = `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">VOLUMEN TOTAL</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">${totalMeters} m</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">SERIES (${dist}M · ${pool})</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--text);font-family:ui-monospace,monospace;">${sResults.length} / ${sTotalReps}</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MEJOR SERIE</div>
+      <div style="font-size:1.1rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;">${formatTime(best)}</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MEDIA (${formatTime(pace100)}/100M)</div>
+      <div style="font-size:1.1rem;font-weight:900;color:#fbbf24;font-family:ui-monospace,monospace;">${formatTime(avg)}</div>
+    </div>
+  `;
+
+  body.innerHTML = sResults.map(r => {
+    const isBest = Math.abs(r.time - best) < 0.01 && sResults.length > 1;
+    const diff = r.time - avg;
+    const diffTxt = Math.abs(diff) < 0.01 ? '0.00s' : (diff > 0 ? `+${diff.toFixed(2)}s` : `${diff.toFixed(2)}s`);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
+      <strong style="color:var(--accent);font-size:0.84rem;">Serie #${r.rep} ${isBest ? '🏆' : ''}</strong>
+      <strong style="font-family:ui-monospace,monospace;font-size:0.95rem;color:${isBest ? 'var(--green)' : 'var(--text)'};">${formatTime(r.time)}</strong>
+      <span style="font-size:0.75rem;color:var(--muted);font-family:ui-monospace,monospace;">vs media: ${diffTxt}</span>
+    </div>`;
+  }).join('');
+
+  repWrap.classList.remove('hidden');
+}
+
 
 async function forceAppUpdate(btn) {
   if (btn) btn.textContent = '⏳';
