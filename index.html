@@ -579,7 +579,22 @@
       <div class="row">
         <div>
           <label>Nº Series</label>
-          <input type="number" id="casTotalSeries" value="1" min="1" max="30">
+                   <label>Nº Series</label>
+          <select id="casTotalSeries">
+            <option value="1" selected>1 serie</option>
+            <option value="2">2 series</option>
+            <option value="3">3 series</option>
+            <option value="4">4 series</option>
+            <option value="5">5 series</option>
+            <option value="6">6 series</option>
+            <option value="8">8 series</option>
+            <option value="10">10 series</option>
+            <option value="12">12 series</option>
+            <option value="15">15 series</option>
+            <option value="20">20 series</option>
+            <option value="30">30 series</option>
+          </select>
+
         </div>
         <div>
           <label>Distancia</label>
@@ -2964,6 +2979,14 @@ function renderCascadaInputs() {
   }
   container.innerHTML = html;
 }
+let casLastTapTime = 0;
+
+document.addEventListener('pointerdown', (e) => {
+  const runBox = document.getElementById('cascada-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
+  if (e.target && e.target.closest('button, nav, a, input, select')) return;
+  triggerCascadaNextSwimmerTap();
+});
 
 function startCascada() {
   const intEl = document.getElementById('casInterval');
@@ -3074,6 +3097,33 @@ function renderCascadaGrid() {
   }).join('');
 }
 
+let casLastTapTime = 0;
+
+function triggerCascadaNextSwimmerTap() {
+  const runBox = document.getElementById('cascada-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
+  if (typeof casMode !== 'undefined' && casMode !== 'swim') return;
+  if (typeof casSwimmers === 'undefined' || !Array.isArray(casSwimmers)) return;
+
+  const now = performance.now();
+  if (now - casLastTapTime < 150) return;
+  casLastTapTime = now;
+
+  const elapsed = (now - casStart) / 1000;
+  // Para al primer nadador pendiente por orden de salida que ya haya salido
+  const nextIdx = casSwimmers.findIndex(s => s.netTime === null && elapsed >= s.offset);
+  if (nextIdx !== -1) {
+    finishCascadaSwimmer(nextIdx);
+  }
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const runBox = document.getElementById('cascada-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
+  if (e.target && e.target.closest('button, nav, a, input, select')) return;
+  triggerCascadaNextSwimmerTap();
+});
+
 function finishCascadaSwimmer(i) {
   if (casMode !== 'swim') return;
   const s = casSwimmers[i];
@@ -3083,12 +3133,15 @@ function finishCascadaSwimmer(i) {
 
   vibrate(40);
   s.netTime = parseFloat((elapsed - s.offset).toFixed(2));
+
   const doneCount = casSwimmers.filter(x => x.netTime !== null).length;
   document.getElementById('casDoneInfo').textContent = `META: ${doneCount}/${casSwimmers.length}`;
   renderCascadaGrid();
 
-  // Canta el nombre del nadador y su tiempo neto
-  speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
+  // Canta una sola vez el nombre del nadador y su tiempo neto
+  if (typeof speakText === 'function' && typeof formatSecForSpeech === 'function') {
+    speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
+  }
 
   if (doneCount === casSwimmers.length) {
     clearInterval(casTimer);
@@ -3099,10 +3152,11 @@ function finishCascadaSwimmer(i) {
       vibrate();
       playBeep(1760, 0.6);
       document.getElementById('casStatusInfo').textContent = '✅ BLOQUE COMPLETADO';
-      speakText('Bloque completado.');
+      if (typeof speakText === 'function') speakText('Bloque completado.');
     }
   }
 }
+
 
 
 function stopCascada() {
