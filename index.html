@@ -3494,21 +3494,34 @@ function renderWorkoutGrid() {
 }
 let woLastTapTime = 0;
 
-function handleWorkoutScreenTap(event) {
+function triggerWorkoutNextSwimmerTap() {
+  const runBox = document.getElementById('entrene-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
   if (woMode !== 'swim') return;
-  // Si pulsó directamente un botón (como "Finalizar" o la tarjeta de un nadador concreto), no duplicar
-  if (event && event.target && event.target.closest('button')) return;
 
   const now = performance.now();
-  if (now - woLastTapTime < 120) return; // Evita doble toque accidental
+  if (now - woLastTapTime < 150) return; // Evita doble toque accidental
   woLastTapTime = now;
 
   const elapsed = (now - woStart) / 1000;
-  // Buscar el primer nadador pendiente por orden de salida que ya haya salido
   const nextIdx = woSwimmersArr.findIndex(s => s.netTime === null && elapsed >= s.offset);
   if (nextIdx !== -1) {
     finishWorkoutSwimmer(nextIdx);
   }
+}
+
+function handleWorkoutScreenTap(event) {
+  if (event && event.target && event.target.closest('button, nav, a, input, select')) return;
+  triggerWorkoutNextSwimmerTap();
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const runBox = document.getElementById('entrene-running');
+  if (!runBox || runBox.classList.contains('hidden')) return;
+  if (e.target && e.target.closest('button, nav, a, input, select')) return;
+  triggerWorkoutNextSwimmerTap();
+});
+
 }
 
 function finishWorkoutSwimmer(i) {
