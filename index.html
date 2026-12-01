@@ -857,12 +857,12 @@
       </div>
     </div>
 
-         <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
+            <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
     <div id="stats-panel-chart" class="hidden">
       <details class="modern-acc" id="evolutionChartAcc" ontoggle="if(this.open && typeof renderHistory==='function') renderHistory()">
         <summary>📈 Gráfica de Evolución y Progresión</summary>
         <div class="acc-body" style="padding-top:8px;">
-                    <div class="row">
+          <div class="row">
             <div>
               <label style="margin-top:0;">Piscina</label>
               <select id="hFilterPool" onchange="renderHistory()">
@@ -876,20 +876,24 @@
             </div>
           </div>
 
-
           <div id="pbBanner" class="badge-ok hidden" style="margin-top:10px;"></div>
           <div id="evolutionSummaryBox" style="margin-top:8px;"></div>
           <canvas id="chartCanvas"></canvas>
         </div>
       </details>
 
-
-
-      <!-- Mantiene aquí debajo tu acordeón de Historial de Marcas (#historyAccordion) sin tocar -->
-
-
-
+      <details class="modern-acc" id="historyAccordion" open>
+        <summary>📋 Historial de Marcas</summary>
+        <div class="acc-body">
+          <div class="seg-group" style="margin-bottom:12px;">
+            <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('event', this)">Por Prueba</button>
+            <button type="button" class="seg-btn" onclick="setHistoryGroupMode('date', this)">Por Fecha</button>
+          </div>
+          <div id="historyList"></div>
+        </div>
+      </details>
     </div>
+
 
     <!-- PANEL 3: GENERAR PDF Y EXPORTAR EXCEL -->
     <div id="stats-panel-export" class="hidden">
