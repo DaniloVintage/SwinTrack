@@ -5809,7 +5809,6 @@ async function computeLicenseSignature(codeBase) {
 
 async function verifyLicenseKey(fullKey) {
   const clean = String(fullKey || '').trim().toUpperCase();
-  // Formato válido: SWIM-CLIENTE-FIRMA6 (ej. SWIM-CARLOS-8F3A1C)
   const parts = clean.split('-');
   if (parts.length !== 3 || parts[0] !== 'SWIM' || parts[1].length < 2 || parts[2].length !== 6) {
     return false;
@@ -5817,6 +5816,7 @@ async function verifyLicenseKey(fullKey) {
   const expectedSig = await computeLicenseSignature(parts[0] + '-' + parts[1]);
   return parts[2] === expectedSig;
 }
+
 
 async function checkSwimTrackLicense() {
   const buyBtn = document.getElementById('licBuyLink');
