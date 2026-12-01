@@ -4026,7 +4026,12 @@ async function parseCompetitionPDF(event) {
 
       const firstTokIdx = normChunk.indexOf(safeTokens.at(0));
       const totalDist = parseInt(currentEventKey.split('_').at(0), 10);
-      const windowLen = totalDist >= 1500 ? 1800 : 480;
+            const afterSwimmer = chunk.slice(Math.max(0, firstTokIdx - 25));
+      // Cortar justo donde empieza el siguiente nadador (ej. "2. ", "3. ", "14. ") para no mezclar parciales de otro
+      const nextSwimmerMatch = afterSwimmer.slice(40).search(/\s\d{1,3}\.\s+[A-ZÁÉÍÓÚÑ]{2,}/);
+      const maxWin = totalDist >= 1500 ? 4500 : (totalDist >= 400 ? 1400 : 650);
+      const swimmerWindow = afterSwimmer.slice(0, nextSwimmerMatch !== -1 ? Math.min(nextSwimmerMatch + 40, maxWin) : maxWin);
+
       const swimmerWindow = chunk.slice(Math.max(0, firstTokIdx - 25), firstTokIdx + windowLen);
       const normWindow = normalizeTextForMatch(swimmerWindow);
 
