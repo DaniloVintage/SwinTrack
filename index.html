@@ -857,37 +857,33 @@
       </div>
     </div>
 
-    <!-- PANEL 2: EVOLUCIÓN, GRÁFICA E HISTORIAL DE LA PRUEBA -->
+        <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
     <div id="stats-panel-chart" class="hidden">
-      <div class="card">
-        <h3>📈 Evolución y Estadísticas</h3>
-        <div class="row">
-          <div>
-            <label>Prueba</label>
-            <select id="hFilterEvent" class="event-selector" onchange="renderHistory()"></select>
+      <details class="modern-acc" id="evolutionChartAcc" ontoggle="if(this.open && typeof renderHistory==='function') renderHistory()">
+        <summary>📈 Gráfica de Evolución y Progresión</summary>
+        <div class="acc-body" style="padding-top:8px;">
+          <div class="row">
+            <div>
+              <label style="margin-top:0;">Piscina</label>
+              <select id="hPool" onchange="renderHistory()">
+                <option value="p50">50 metros</option>
+                <option value="p25">25 metros</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Prueba</label>
+              <select id="hEvent" class="event-selector" onchange="renderHistory()"></select>
+            </div>
           </div>
-          <div>
-            <label>Piscina</label>
-            <select id="hFilterPool" onchange="renderHistory()">
-              <option value="p50">50m</option>
-              <option value="p25">25m</option>
-            </select>
-          </div>
-        </div>
-        <div id="pbBanner" class="badge-ok" style="margin-top:12px;"></div>
-        <canvas id="chartCanvas" width="440" height="180"></canvas>
-      </div>
 
-                <details class="modern-acc" id="historyAccordion">
-        <summary>📋 Historial de Marcas (Toca para desplegar)</summary>
-        <div class="acc-body" style="padding-top:10px;">
-          <div class="seg-group" style="margin-bottom:12px;">
-            <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('event', this)">🏊 Por Prueba</button>
-            <button type="button" class="seg-btn" onclick="setHistoryGroupMode('date', this)">📅 Por Fecha</button>
-          </div>
-          <div id="historyList"></div>
+          <div id="bestMarkBanner" style="margin-top:10px;"></div>
+          <div id="evolutionSummaryBox" style="margin-top:8px;"></div>
+          <canvas id="chartCanvas"></canvas>
         </div>
       </details>
+
+      <!-- Mantiene aquí debajo tu acordeón de Historial de Marcas (#historyAccordion) sin tocar -->
+
 
 
     </div>
@@ -2020,120 +2016,182 @@ function renderHistory() {
     }).join('');
   }
 
-  // 4. GRÁFICA CANVAS
+    // 4. GRÁFICA CANVAS CON TELEMETRÍA Y LÍNEA DE MÍNIMA RFEN
   const canvas = document.getElementById('chartCanvas');
+  const summaryBox = document.getElementById('evolutionSummaryBox');
+  if (!canvas) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const W = rect.width > 0 ? rect.width : 320;
+  const H = 205;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (filtered.length < 2) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '13px Inter, sans-serif';
-    ctx.fillText('Guarda al menos 2 marcas de esta prueba y piscina para ver la gráfica', 15, 95);
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const isSun = document.body.classList.contains('sun-mode');
+  const textColor = isSun ? '#0f172a' : '#f8fafc';
+  const mutedColor = isSun ? '#64748b' : '#94a3b8';
+  const gridColor = isSun ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.12)';
+
+  if (!filtered || filtered.length === 0) {
+    if (summaryBox) summaryBox.innerHTML = '';
+    ctx.fillStyle = mutedColor;
+    ctx.font = '600 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Sin marcas registradas en esta prueba y piscina', W / 2, H / 2);
     return;
   }
 
-  const times = filtered.map(f => f.timeSec);
-  const minT = Math.min(...times) * 0.995;
-  const maxT = Math.max(...times) * 1.005;
-  ctx.strokeStyle = '#0ea5e9';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  filtered.forEach((item, i) => {
-    const x = 30 + (i / (filtered.length - 1)) * (canvas.width - 60);
-    const y = 25 + ((item.timeSec - minT) / (maxT - minT || 1)) * (canvas.height - 50);
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  // Asegurar orden cronológico (más antigua -> más reciente)
+  const sorted = [...filtered].sort((a, b) => {
+    const toIso = (d) => {
+      const m = String(d || '').match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      return m ? `${m.at(3)}-${m.at(2).padStart(2, '0')}-${m.at(1).padStart(2, '0')}` : String(d || '');
+    };
+    return toIso(a.date).localeCompare(toIso(b.date));
   });
-  ctx.stroke();
-}
 
+  // Panel resumen de progresión arriba de la gráfica
+  if (summaryBox) {
+    const first = sorted.at(0);
+    const last = sorted.at(-1);
+    const diffTotal = last.timeSec - first.timeSec;
+    const diffPts = (parseInt(last.pts) || 0) - (parseInt(first.pts) || 0);
+    const signTime = diffTotal > 0 ? '+' : '';
+    const signPts = diffPts > 0 ? '+' : '';
+    const isImproved = diffTotal <= 0;
 
+    summaryBox.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;">
+          <div style="font-size:0.6rem;font-weight:800;color:var(--muted);text-transform:uppercase;">PROGRESIÓN</div>
+          <div style="font-size:0.85rem;font-weight:900;font-family:ui-monospace,monospace;color:${isImproved ? 'var(--green)' : 'var(--red)'};">
+            ${sorted.length > 1 ? `${signTime}${diffTotal.toFixed(2)}s` : '1ª marca'}
+          </div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;">
+          <div style="font-size:0.6rem;font-weight:800;color:var(--muted);text-transform:uppercase;">DELTA WAQ</div>
+          <div style="font-size:0.85rem;font-weight:900;font-family:ui-monospace,monospace;color:${diffPts >= 0 ? 'var(--accent)' : 'var(--red)'};">
+            ${sorted.length > 1 ? `${signPts}${diffPts} pts` : `${first.pts} pts`}
+          </div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;">
+          <div style="font-size:0.6rem;font-weight:800;color:var(--muted);text-transform:uppercase;">TOMAS</div>
+          <div style="font-size:0.85rem;font-weight:900;font-family:ui-monospace,monospace;color:var(--text);">
+            ${sorted.length}
+          </div>
+        </div>
+      </div>
+    `;
+  }
 
+  // Buscar mínima RFEN aplicable para esa prueba y piscina
+  let targetMinSec = null;
+  if (typeof profiles !== 'undefined' && profiles.length > 0 && typeof RFEN_DATA !== 'undefined') {
+    const p = profiles[activeIdx];
+    const sample = sorted.at(0);
+    const mins = [];
+    (RFEN_DATA.campeonatos || []).forEach(c => {
+      if (c.piscina !== sample.pool) return;
+      const t = c.minimas?.[p.sex]?.[p.year]?.[sample.event] || c.minimas?.[p.sex]?.["SUB20"]?.[sample.event];
+      if (t) mins.push(t);
+    });
+    if (mins.length > 0) targetMinSec = Math.max(...mins);
+  }
 
-function exportCSV() {
-  if (historyData.length === 0) return alert("No hay datos para exportar.");
-  let csv = "Fecha;Nadador;Piscina;Prueba;Tiempo_Seg;Marca;Puntos_WAQ\n";
-  historyData.forEach(h => {
-    csv += `${h.date};${h.name};${h.pool};${h.event};${h.timeSec};${formatTime(h.timeSec)};${h.pts}\n`;
+  const times = sorted.map(r => r.timeSec);
+  if (targetMinSec) times.push(targetMinSec);
+
+  const minT = Math.min(...times);
+  const maxT = Math.max(...times);
+  const padT = Math.max(0.5, (maxT - minT) * 0.22);
+  const yMin = minT - padT;
+  const yMax = maxT + padT;
+
+  const padL = 16, padR = 16, padTop = 26, padBot = 24;
+  const plotW = W - padL - padR;
+  const plotH = H - padTop - padBot;
+
+  const getY = (val) => padTop + ((val - yMin) / (yMax - yMin)) * plotH;
+  const getX = (idx) => sorted.length === 1 ? W / 2 : padL + (idx / (sorted.length - 1)) * plotW;
+
+  ctx.strokeStyle = gridColor;
+  ctx.lineWidth = 1;
+  [0.25, 0.5, 0.75].forEach(f => {
+    const gy = padTop + plotH * f;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
   });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = "historial_natacion.csv";
-  a.click();
-}
 
-async function forceAppUpdate() {
-  if ('caches' in window) {
-    const keys = await caches.keys();
-    await Promise.all(keys.map(k => caches.delete(k)));
-  }
-  
-  if ('serviceWorker' in navigator) {
-    const regs = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(regs.map(r => r.update()));
-  }
-  location.reload(true);
-}
-document.addEventListener('keydown', function(e) {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const cronoView = document.getElementById('view-crono');
-  if (cronoView.classList.contains('hidden')) return;
-
-  e.preventDefault();
-  const isSetupVisible = !document.getElementById('crono-setup').classList.contains('hidden');
-  const isRunningVisible = !document.getElementById('crono-running').classList.contains('hidden');
-
-  if (isSetupVisible) {
-    startChrono();
-  } else if (isRunningVisible) {
-    recordSplit();
-  }
-});
-document.addEventListener('pointerdown', function(e) {
-  if (e.target.closest('button, select, input, nav, header')) return;
-
-  const runningBox = document.getElementById('crono-running');
-  if (runningBox && !runningBox.classList.contains('hidden')) {
-    e.preventDefault();
-    recordSplit();
-    return;
+  if (targetMinSec) {
+    const minY = getY(targetMinSec);
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#00e676';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(padL, minY); ctx.lineTo(W - padR, minY); ctx.stroke();
+    ctx.fillStyle = '#00e676';
+    ctx.font = '700 10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Mínima RFEN: ${formatTime(targetMinSec)}`, W - padR, minY - 4);
+    ctx.restore();
   }
 
-  const seriesBox = document.getElementById('series-running');
-  if (seriesBox && !seriesBox.classList.contains('hidden')) {
-    e.preventDefault();
-    handleSeriesTap();
-    return;
+  if (sorted.length > 1) {
+    const grad = ctx.createLinearGradient(0, padTop, 0, H - padBot);
+    grad.addColorStop(0, 'rgba(0, 210, 255, 0.28)');
+    grad.addColorStop(1, 'rgba(0, 210, 255, 0.0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(getX(0), H - padBot);
+    sorted.forEach((r, i) => ctx.lineTo(getX(i), getY(r.timeSec)));
+    ctx.lineTo(getX(sorted.length - 1), H - padBot);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#00d2ff';
+    ctx.lineWidth = 2.8;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    sorted.forEach((r, i) => {
+      if (i === 0) ctx.moveTo(getX(i), getY(r.timeSec));
+      else ctx.lineTo(getX(i), getY(r.timeSec));
+    });
+    ctx.stroke();
   }
 
-    const cascadaBox = document.getElementById('cascada-running');
-  if (cascadaBox && !cascadaBox.classList.contains('hidden')) {
-    const now = Date.now();
-    if (now - lastTapTime < 350) return;
-    lastTapTime = now;
-    e.preventDefault();
+  const bestTime = Math.min(...sorted.map(r => r.timeSec));
+  sorted.forEach((r, i) => {
+    const cx = getX(i);
+    const cy = getY(r.timeSec);
+    const isRecord = Math.abs(r.timeSec - bestTime) < 0.001;
 
-    if (casMode === 'rest') {
-      casCurrentSerie++;
-      beginCascadaSerie();
-      return;
+    ctx.beginPath();
+    ctx.arc(cx, cy, isRecord ? 5.5 : 4, 0, Math.PI * 2);
+    ctx.fillStyle = isRecord ? '#00e676' : '#00d2ff';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = isSun ? '#ffffff' : '#030712';
+    ctx.stroke();
+
+    if (sorted.length <= 6 || i === 0 || i === sorted.length - 1 || isRecord) {
+      ctx.fillStyle = isRecord ? (isSun ? '#059669' : '#00e676') : textColor;
+      ctx.font = '800 10px ui-monospace, monospace';
+      ctx.textAlign = i === 0 ? 'left' : (i === sorted.length - 1 ? 'right' : 'center');
+      ctx.fillText(formatTime(r.timeSec), cx, cy - 9);
     }
 
-    const nextIdx = casSwimmers.findIndex(s => s.netTime === null && s.idx <= casStartedCount);
-    if (nextIdx !== -1) finishCascadaSwimmer(nextIdx);
-  }
-    const entreneBox = document.getElementById('entrene-running');
-  if (entreneBox && !entreneBox.classList.contains('hidden')) {
-    const now = Date.now();
-    if (now - lastTapTime < 350) return;
-    lastTapTime = now;
-    e.preventDefault();
-    if (woMode === 'rest_serie') { clearInterval(woTimer); woSerieIdx++; runWorkoutStep(); return; }
-    if (woMode === 'rest_block') { clearInterval(woTimer); woBlockIdx++; woSerieIdx = 1; runWorkoutStep(); return; }
-    const nextIdx = woSwimmersArr.findIndex(s => s.netTime === null && s.idx <= woStarted);
-    if (nextIdx !== -1) finishWorkoutSwimmer(nextIdx);
-  }
-
-});
+    if (i === 0 || i === sorted.length - 1) {
+      ctx.fillStyle = mutedColor;
+      ctx.font = '600 9px sans-serif';
+      ctx.textAlign = i === 0 ? 'left' : 'right';
+      ctx.fillText(r.date || '', cx, H - 7);
+    }
+  });
+}
 
 
 function exportBackup() {
