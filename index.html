@@ -4019,9 +4019,10 @@ async function parseCompetitionPDF(event) {
       detectedPool = 'p25';
     }
 
+ let detectedDate = new Date().toLocaleDateString('es-ES');
+    let currentEventKey = null;
 
 
-    // Buscar fecha del campeonato en todo el texto (DD/MM/AAAA, DD-MM-AA o "15 de noviembre de 2026")
     const monthsMap = {
       ene: '01', enero: '01', feb: '02', febrero: '02', mar: '03', marzo: '03',
       abr: '04', abril: '04', may: '05', mayo: '05', jun: '06', junio: '06',
