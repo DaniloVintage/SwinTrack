@@ -223,6 +223,16 @@
           </div>
         </div>
       </button>
+             <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(255,59,92,0.4);" onclick="openPhotoFinish()">
+        <div style="display:flex;align-items:center;gap:12px;width:100%;">
+          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(255,59,92,0.16);color:var(--red);">🎥</span>
+          <div>
+            <span class="bento-title">Photo-Finish & Cámara Lenta</span>
+            <span class="bento-sub">Vídeo con crono, línea láser y análisis 0.25x</span>
+          </div>
+        </div>
+      </button>
+
     </div>
 
     <!-- BLOQUE 2: ENTRENAMIENTOS EN PISCINA -->
@@ -974,7 +984,70 @@
       </div>
     </div>
   </div>
-   
+     <!-- PHOTO-FINISH Y CÁMARA LENTA -->
+  <div id="view-photofinish" class="hidden">
+    <div class="card" style="padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🎥 Photo-Finish & Cámara Lenta</h3>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 12px;font-size:0.78rem;" onclick="closePhotoFinish()">✕ Salir</button>
+      </div>
+
+      <!-- MODO CÁMARA EN VIVO -->
+      <div id="pfCameraBox">
+        <div style="position:relative;width:100%;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--border);">
+          <video id="pfLiveVideo" autoplay playsinline muted style="width:100%;height:340px;object-fit:cover;display:block;"></video>
+          <!-- LÍNEA LÁSER DE META / SALIDA -->
+          <div style="position:absolute;top:0;bottom:0;left:50%;width:2px;background:#ff3b5c;box-shadow:0 0 10px #ff3b5c;pointer-events:none;"></div>
+          <div style="position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(255,59,92,0.85);color:#fff;font-size:0.62rem;font-weight:900;padding:2px 8px;border-radius:99px;letter-spacing:0.6px;pointer-events:none;">
+            LÍNEA DE META / POYETE
+          </div>
+          <!-- CRONÓMETRO SUPERPUESTO -->
+          <div id="pfLiveTimer" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(3,7,18,0.82);border:1px solid var(--accent);color:#fff;font-family:ui-monospace,monospace;font-size:1.55rem;font-weight:900;padding:4px 16px;border-radius:12px;letter-spacing:-0.5px;">
+            00:00.00
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="btnPfStartRec" class="btn-green" style="margin:0;padding:14px;font-size:0.95rem;" onclick="startPhotoFinishRec()">
+            🔴 Grabar + Iniciar Crono
+          </button>
+          <button type="button" id="btnPfStopRec" class="btn-red hidden" style="margin:0;padding:14px;font-size:0.95rem;" onclick="stopPhotoFinishRec()">
+            ⏹ Parar y Analizar
+          </button>
+        </div>
+      </div>
+
+      <!-- MODO REVISIÓN A CÁMARA LENTA -->
+      <div id="pfReviewBox" class="hidden">
+        <div style="position:relative;width:100%;border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--accent);">
+          <video id="pfReplayVideo" playsinline controls style="width:100%;height:340px;object-fit:cover;display:block;"></video>
+          <!-- LÍNEA LÁSER SUPERPUESTA EN REPETICIÓN -->
+          <div style="position:absolute;top:0;bottom:38px;left:50%;width:2px;background:#ff3b5c;box-shadow:0 0 10px #ff3b5c;pointer-events:none;"></div>
+          <div id="pfReplayTimeBadge" style="position:absolute;top:10px;right:10px;background:rgba(3,7,18,0.85);border:1px solid var(--green);color:var(--green);font-family:ui-monospace,monospace;font-size:1.1rem;font-weight:900;padding:4px 10px;border-radius:10px;pointer-events:none;">
+            00:00.00
+          </div>
+        </div>
+
+        <label style="margin-top:10px;">Velocidad de Repetición</label>
+        <div class="seg-group" id="pfSpeedGroup">
+          <button type="button" class="seg-btn" onclick="setPfSpeed(0.1, this)">0.10x</button>
+          <button type="button" class="seg-btn active" onclick="setPfSpeed(0.25, this)">0.25x Lento</button>
+          <button type="button" class="seg-btn" onclick="setPfSpeed(0.5, this)">0.50x</button>
+          <button type="button" class="seg-btn" onclick="setPfSpeed(1.0, this)">1.0x Normal</button>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn-outline" style="margin:0;padding:11px;" onclick="stepPfFrame(-0.033)">⏪ -1 Fotograma</button>
+          <button type="button" class="btn-outline" style="margin:0;padding:11px;" onclick="stepPfFrame(0.033)">⏩ +1 Fotograma</button>
+        </div>
+
+        <button type="button" class="btn-primary" style="margin-top:10px;" onclick="resetPhotoFinishCamera()">
+          🔄 Grabar Otra Toma
+        </button>
+      </div>
+    </div>
+  </div>
+
 
 
   <!-- PERFILES Y ACTUALIZACIÓN JSON -->
@@ -4014,6 +4087,121 @@ function saveAllPdfEntries() {
     saveSinglePdfEntry(idx, btn);
   });
   closePdfScanPanel();
+}
+let pfStream = null;
+let pfRecorder = null;
+let pfChunks = [];
+let pfTimerInt = null;
+let pfStartTime = 0;
+let pfVideoUrl = null;
+
+async function openPhotoFinish() {
+  showTab('photofinish');
+  await resetPhotoFinishCamera();
+}
+
+function closePhotoFinish() {
+  clearInterval(pfTimerInt);
+  if (pfStream) {
+    pfStream.getTracks().forEach(t => t.stop());
+    pfStream = null;
+  }
+  showTab('home');
+}
+
+async function resetPhotoFinishCamera() {
+  clearInterval(pfTimerInt);
+  document.getElementById('pfReviewBox')?.classList.add('hidden');
+  document.getElementById('pfCameraBox')?.classList.remove('hidden');
+  document.getElementById('btnPfStartRec')?.classList.remove('hidden');
+  document.getElementById('btnPfStopRec')?.classList.add('hidden');
+  const timerEl = document.getElementById('pfLiveTimer');
+  if (timerEl) timerEl.textContent = '00:00.00';
+
+  if (pfVideoUrl) {
+    URL.revokeObjectURL(pfVideoUrl);
+    pfVideoUrl = null;
+  }
+
+  try {
+    if (!pfStream) {
+      pfStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, frameRate: { ideal: 60 } },
+        audio: false
+      });
+    }
+    const liveVid = document.getElementById('pfLiveVideo');
+    if (liveVid) liveVid.srcObject = pfStream;
+  } catch (err) {
+    alert('⚠️ No se pudo acceder a la cámara. Comprueba los permisos del navegador.');
+  }
+}
+
+function startPhotoFinishRec() {
+  if (!pfStream) return alert('Cámara no disponible.');
+  pfChunks = [];
+  try {
+    pfRecorder = new MediaRecorder(pfStream);
+  } catch (e) {
+    return alert('Tu navegador no soporta grabación directa de vídeo.');
+  }
+
+  pfRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) pfChunks.push(e.data);
+  };
+
+  pfRecorder.onstop = () => {
+    const blob = new Blob(pfChunks, { type: pfRecorder.mimeType || 'video/webm' });
+    pfVideoUrl = URL.createObjectURL(blob);
+
+    document.getElementById('pfCameraBox')?.classList.add('hidden');
+    document.getElementById('pfReviewBox')?.classList.remove('hidden');
+
+    const replay = document.getElementById('pfReplayVideo');
+    const badge = document.getElementById('pfReplayTimeBadge');
+    if (replay) {
+      replay.src = pfVideoUrl;
+      replay.playbackRate = 0.25;
+      replay.ontimeupdate = () => {
+        if (badge) badge.textContent = formatTime(replay.currentTime);
+      };
+      replay.play().catch(() => {});
+    }
+  };
+
+  if (typeof playBeep === 'function') playBeep(1760, 0.25);
+  pfStartTime = performance.now();
+  pfRecorder.start();
+
+  document.getElementById('btnPfStartRec')?.classList.add('hidden');
+  document.getElementById('btnPfStopRec')?.classList.remove('hidden');
+
+  pfTimerInt = setInterval(() => {
+    const elapsed = (performance.now() - pfStartTime) / 1000;
+    const timerEl = document.getElementById('pfLiveTimer');
+    if (timerEl) timerEl.textContent = formatTime(elapsed);
+  }, 25);
+}
+
+function stopPhotoFinishRec() {
+  clearInterval(pfTimerInt);
+  if (pfRecorder && pfRecorder.state !== 'inactive') {
+    pfRecorder.stop();
+  }
+}
+
+function setPfSpeed(rate, btn) {
+  const replay = document.getElementById('pfReplayVideo');
+  if (replay) replay.playbackRate = rate;
+  document.querySelectorAll('#pfSpeedGroup .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function stepPfFrame(deltaSec) {
+  const replay = document.getElementById('pfReplayVideo');
+  if (!replay) return;
+  replay.pause();
+  replay.currentTime = Math.max(0, Math.min(replay.duration || 999, replay.currentTime + deltaSec));
 }
 
 
