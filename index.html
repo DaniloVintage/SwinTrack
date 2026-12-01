@@ -160,7 +160,9 @@
 <body>
 <!-- MURO DE ACTIVACIÓN / LICENCIA PRO -->
 <div id="licenseLockOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.97);backdrop-filter:blur(10px);padding:20px;overflow-y:auto;align-items:center;justify-content:center;">
-  <div style="max-width:410px;width:100%;background:#1e293b;border:1px solid rgba(56,189,248,0.35);border-radius:20px;padding:22px 18px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.6);">
+  <div style="position:relative;max-width:410px;width:100%;background:#1e293b;border:1px solid rgba(56,189,248,0.35);border-radius:20px;padding:22px 18px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.6);">
+    <button type="button" id="licCloseBtn" onclick="closeLicenseModal()" title="Cerrar" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid #475569;background:#0f172a;color:#94a3b8;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+
     <div style="width:58px;height:58px;margin:0 auto 12px;border-radius:16px;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.4);display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🏊‍♂️</div>
     <h2 style="margin:0 0 6px;font-size:1.25rem;color:#f8fafc;">SwimTrack Pro</h2>
     <p id="licLockSubtitle" style="margin:0 0 14px;font-size:0.82rem;color:#94a3b8;line-height:1.45;">
@@ -186,6 +188,8 @@
     </a>
   </div>
 </div>
+
+
 
   
 <header>
@@ -1335,9 +1339,10 @@
         <div id="profilesManageList" style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;"></div>
       </div>
        
-      <button class="btn-green" style="margin-top:4px;padding:12px;font-size:0.86rem;" onclick="document.getElementById('licenseLockOverlay').style.display='flex'">
-        🔑 Activar / Ver Licencia PRO
-      </button>
+      <button class="btn-green" style="margin-top:4px;padding:12px;font-size:0.86rem;" onclick="openLicenseModal()">
+  🔑 Activar / Ver Licencia PRO
+</button>
+
     </div>
 
       
@@ -5804,7 +5809,7 @@ function clearReactionSession() {
 // SISTEMA DE LICENCIAS COMERCIALES (3 DÍAS PRUEBA + SHA-256)
 // =========================================================
 const LIC_SECRET_SALT = 'SWIMTRACK_PRO_VALENCIA_2026_SECRET';
-const LIC_BUY_URL = 'https://tu-tienda-o-whatsapp.com'; // <-- Sustituir en el Paso 4 por tu enlace real de pago
+const LIC_BUY_URL = 'https://tu-tienda-o-whatsapp.com';
 const LIC_TRIAL_DAYS = 3;
 
 async function computeLicenseSignature(codeBase) {
@@ -5817,13 +5822,37 @@ async function computeLicenseSignature(codeBase) {
 async function verifyLicenseKey(fullKey) {
   const clean = String(fullKey || '').trim().toUpperCase();
   const parts = clean.split('-');
-  if (parts.length !== 3 || parts[0] !== 'SWIM' || parts[1].length < 2 || parts[2].length !== 6) {
+  if (parts.length !== 3 || parts.at(0) !== 'SWIM' || parts.at(1).length < 2 || parts.at(2).length !== 6) {
     return false;
   }
-  const expectedSig = await computeLicenseSignature(parts[0] + '-' + parts[1]);
-  return parts[2] === expectedSig;
+  const expectedSig = await computeLicenseSignature(parts.at(0) + '-' + parts.at(1));
+  return parts.at(2) === expectedSig;
 }
 
+function closeLicenseModal() {
+  const overlay = document.getElementById('licenseLockOverlay');
+  if (overlay) overlay.style.display = 'none';
+}
+
+async function openLicenseModal() {
+  const overlay = document.getElementById('licenseLockOverlay');
+  const closeBtn = document.getElementById('licCloseBtn');
+  const subtitle = document.getElementById('licLockSubtitle');
+  const input = document.getElementById('licKeyInput');
+  if (!overlay) return;
+
+  const savedKey = localStorage.getItem('swimtrack_pro_license');
+  const hasPro = savedKey && await verifyLicenseKey(savedKey);
+
+  if (closeBtn) closeBtn.style.display = 'flex';
+  if (hasPro) {
+    if (subtitle) subtitle.innerHTML = '✅ <strong>Licencia PRO activa</strong> en este dispositivo.';
+    if (input) input.value = savedKey;
+  } else {
+    if (subtitle) subtitle.textContent = 'Introduce tu clave oficial para activar la versión completa sin límite de tiempo.';
+  }
+  overlay.style.display = 'flex';
+}
 
 async function checkSwimTrackLicense() {
   const buyBtn = document.getElementById('licBuyLink');
@@ -5831,10 +5860,9 @@ async function checkSwimTrackLicense() {
 
   const savedKey = localStorage.getItem('swimtrack_pro_license');
   if (savedKey && await verifyLicenseKey(savedKey)) {
-    return; // Licencia PRO verificada y activa
+    return;
   }
 
-  // Control de prueba gratuita de 3 días desde el primer uso
   let firstOpen = parseInt(localStorage.getItem('swimtrack_trial_start') || '0', 10);
   if (!firstOpen) {
     firstOpen = Date.now();
@@ -5844,6 +5872,8 @@ async function checkSwimTrackLicense() {
   const daysPassed = (Date.now() - firstOpen) / (1000 * 60 * 60 * 24);
   if (daysPassed > LIC_TRIAL_DAYS) {
     const overlay = document.getElementById('licenseLockOverlay');
+    const closeBtn = document.getElementById('licCloseBtn');
+    if (closeBtn) closeBtn.style.display = 'none';
     if (overlay) overlay.style.display = 'flex';
   }
 }
@@ -5859,13 +5889,10 @@ async function activateSwimTrackLicense() {
   }
 
   localStorage.setItem('swimtrack_pro_license', key);
-  const overlay = document.getElementById('licenseLockOverlay');
-  if (overlay) overlay.style.display = 'none';
+  closeLicenseModal();
   alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Gracias por tu compra.');
 }
 
-// Función exclusiva para ti (desde consola F12) para generar claves de clientes al instante:
-// Ejemplo en consola: await generarClaveCliente("MARIA") -> te devuelve "SWIM-MARIA-XXXXXX"
 window.generarClaveCliente = async function(nombreCliente) {
   const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
   const base = 'SWIM-' + cleanName;
@@ -5876,8 +5903,6 @@ window.generarClaveCliente = async function(nombreCliente) {
 };
 
 window.addEventListener('DOMContentLoaded', checkSwimTrackLicense);
-
-
    
 </script>
 </body>
