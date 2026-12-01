@@ -5239,7 +5239,7 @@ async function startReactionSequence() {
 
   rtHoldTimeout = setTimeout(() => {
     if (rtState !== 'whistle') return;
-    rtState = 'set';
+    rtState = 'saying_set'; // Bloquea el micro mientras el propio móvil habla
 
     if (badge) { badge.textContent = '⚠️ PREPARADOS...'; badge.style.color = '#fb923c'; }
     if (main) { main.textContent = 'QUIETO...'; main.style.fontSize = '2.1rem'; main.style.color = '#fb923c'; }
@@ -5253,21 +5253,29 @@ async function startReactionSequence() {
       window.speechSynthesis.speak(u);
     }
 
-    const randomDelayMs = 1500 + Math.floor(Math.random() * 1500);
-
+    // Dar 750ms para que el móvil termine de decir "Preparados" antes de vigilar salida nula
     rtHoldTimeout = setTimeout(() => {
-      if (rtState !== 'set') return;
-      rtState = 'go';
-      rtHornTime = performance.now();
-      playStartHorn(0.38);
+      if (rtState !== 'saying_set') return;
+      rtState = 'set';
 
-      if (card) card.style.borderColor = 'var(--green)';
-      if (badge) { badge.textContent = '🟢 ¡SALIDA!'; badge.style.color = 'var(--green)'; }
-      if (main) { main.textContent = '¡YA!'; main.style.fontSize = '2.8rem'; main.style.color = 'var(--green)'; }
-      if (sub) sub.textContent = 'Esperando tu palmada...';
-    }, randomDelayMs);
+      // Pausa aleatoria reglamentaria adicional (1.0s a 2.3s)
+      const randomDelayMs = 1000 + Math.floor(Math.random() * 1300);
+
+      rtHoldTimeout = setTimeout(() => {
+        if (rtState !== 'set') return;
+        rtState = 'go';
+        rtHornTime = performance.now();
+        playStartHorn(0.38);
+
+        if (card) card.style.borderColor = 'var(--green)';
+        if (badge) { badge.textContent = '🟢 ¡SALIDA!'; badge.style.color = 'var(--green)'; }
+        if (main) { main.textContent = '¡YA!'; main.style.fontSize = '2.8rem'; main.style.color = 'var(--green)'; }
+        if (sub) sub.textContent = 'Esperando tu palmada...';
+      }, randomDelayMs);
+    }, 750);
   }, 1150);
 }
+
 
 function cancelReactionSequence() {
   clearTimeout(rtHoldTimeout);
@@ -5298,10 +5306,11 @@ function monitorReactionMic() {
     }
 
     const meter = document.getElementById('rtMicMeter');
-    if (meter) meter.style.width = Math.min(100, Math.round(maxPeak * 140)) + '%';
+    if (meter) meter.style.width = Math.min(100, Math.round(maxPeak * 120)) + '%';
 
+    // Umbral recalibrado: ignora voz/ambiente y exige golpe seco de palmada (0.35 a 0.92)
     const sens = parseInt(document.getElementById('rtSensitivity')?.value || '65', 10);
-    const threshold = 0.85 - (sens / 100) * 0.75;
+    const threshold = 0.98 - (sens / 100) * 0.63;
 
     if (maxPeak >= threshold) {
       const now = performance.now();
@@ -5310,7 +5319,7 @@ function monitorReactionMic() {
         clearTimeout(rtHoldTimeout);
         rtState = 'idle';
         registerReactionResult(-0.15, true);
-      } else if (rtState === 'go' && (now - rtHornTime) >= 95) {
+      } else if (rtState === 'go' && (now - rtHornTime) >= 140) {
         rtState = 'idle';
         const rtSec = (now - rtHornTime) / 1000;
         registerReactionResult(rtSec, false);
@@ -5322,6 +5331,7 @@ function monitorReactionMic() {
 
   rtRafId = requestAnimationFrame(loop);
 }
+
 function registerReactionResult(rtSec, isFalseStart) {
   document.getElementById('btnRtCancel')?.classList.add('hidden');
   document.getElementById('btnRtStart')?.classList.remove('hidden');
