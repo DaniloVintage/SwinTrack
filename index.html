@@ -5818,9 +5818,6 @@ async function computeLicenseSignature(codeBase) {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 6).toUpperCase();
 }
-
-const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
-
 const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
 
 async function verifyLicenseKey(fullKey, returnReason = false) {
@@ -5838,7 +5835,7 @@ async function verifyLicenseKey(fullKey, returnReason = false) {
     return returnReason ? (ok ? 'OK' : 'Firma SWIM no coincide') : ok;
   }
 
-  // 2. Comprobar con Gumroad (primero vía Cloudflare /api/verify y si no, directo a Gumroad)
+  // 2. Comprobar con Gumroad (vía servidor Cloudflare /api/verify o directo)
   let data = null;
   try {
     const resp = await fetch('/api/verify', {
@@ -5851,7 +5848,9 @@ async function verifyLicenseKey(fullKey, returnReason = false) {
 
   if (!data) {
     try {
-      const resp2 = await fetch('https://' + '://gumroad.com', {
+      const host = 'api.' + 'gumroad.com';
+      const path = '/v2/licenses/verify';
+      const resp2 = await fetch('https://' + host + path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
@@ -5940,8 +5939,6 @@ async function checkSwimTrackLicense() {
   }
 }
 
-
-
 window.generarClaveCliente = async function(nombreCliente) {
   const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
   const base = 'SWIM-' + cleanName;
@@ -5952,7 +5949,7 @@ window.generarClaveCliente = async function(nombreCliente) {
 };
 
 window.addEventListener('DOMContentLoaded', checkSwimTrackLicense);
-   
 </script>
+
 </body>
 </html>
