@@ -4314,16 +4314,14 @@ async function runCompetitionOracle(event) {
     let currentEvKey = null;
     let currentSex = swimmer ? swimmer.sex : 'M';
 
-        for (const line of lines) {
+    for (const line of lines) {
       const norm = normalizeTextForMatch(line);
 
-      // Si es cabecera de prueba de relevos (4x50, 4x100, 4x200, relevo), desactivar prueba individual
       if (/\b4\s*x\s*\d+|\brelevo/.test(norm) && norm.length < 105) {
         currentEvKey = null;
         continue;
       }
 
-      // Detectar cabecera de prueba individual
       if (norm.length < 95) {
         const evKey = detectEventKeyFromLine(norm);
         if (evKey) {
@@ -4342,8 +4340,6 @@ async function runCompetitionOracle(event) {
       const timeStr = timeMatches.at(-1);
       const timeSec = parseTime(timeStr);
       const totalDist = parseInt(currentEvKey.split('_').at(0), 10) || 100;
-
-      // Tiempo mínimo realista (23.5s por cada 50m -> descarta relevos 4x100 en 800m)
       if (isNaN(timeSec) || timeSec < (totalDist / 50) * 23.5) continue;
 
       let birthYear = '';
@@ -4357,12 +4353,11 @@ async function runCompetitionOracle(event) {
       const beforeTime = line.slice(0, line.lastIndexOf(timeStr)).replace(/^\d+[\.\)\s]+/, '').trim();
       if (beforeTime.length < 5) continue;
 
-      // En pruebas individuales FNCV/RFEN el nadador lleva coma (APELLIDOS, Nombre); si no lleva coma y parece club, saltar
       if (!beforeTime.includes(',') && /\b(c\.?n\.?|c\.?d\.?e\.?|club|natacion|natacio|piscis)\b/i.test(beforeTime)) {
         continue;
       }
 
-            let swimmerName = beforeTime;
+      let swimmerName = beforeTime;
       let clubName = '';
 
       if (birthYear && beforeTime.includes(birthYear)) {
@@ -4370,14 +4365,12 @@ async function runCompetitionOracle(event) {
         const leftPart = parts.at(0).trim();
         const rightPart = (parts.at(1) || '').replace(/\b(25m|50m|m|f|esp|val|mad|cat|and)\b/gi, '').trim();
 
-        // En Start List (Inscritos), el Club suele estar en leftPart después de la coma del nombre (ej. "IBAÑEZ HIDALGO, Daniela C.N. Ferca")
         if (rightPart.length >= 3) {
           swimmerName = leftPart;
           clubName = rightPart;
         } else if (leftPart.includes(',')) {
           const afterComma = leftPart.split(',').slice(1).join(',').trim();
           const words = afterComma.split(/\s+/);
-          // La 1ª (o 2ª) palabra tras la coma es el nombre de pila; el resto es el Club
           if (words.length >= 2) {
             swimmerName = leftPart.split(',').at(0).trim() + ', ' + words.at(0);
             clubName = words.slice(1).join(' ').trim();
@@ -4393,7 +4386,6 @@ async function runCompetitionOracle(event) {
         }
       }
 
-      // Limpiar posibles códigos de licencia o dorsales sueltos en el nombre del club
       clubName = (clubName || '').replace(/^\d+\s+|\s+\d+$/g, '').trim();
       if (clubName.length < 3) continue;
 
@@ -4409,9 +4401,8 @@ async function runCompetitionOracle(event) {
         normClub: normalizeTextForMatch(clubName),
         timeSec
       });
+    }
 
-
-    
     if (Object.keys(eventsMap).length === 0) {
       statusEl.innerHTML = '❌ No se pudieron extraer pruebas de inscritos en este PDF.';
       return;
@@ -4426,6 +4417,7 @@ async function runCompetitionOracle(event) {
     event.target.value = '';
   }
 }
+
 function recalcOracleResults() {
   const eventsMap = window.lastOracleEventsMap;
   if (!eventsMap) return;
