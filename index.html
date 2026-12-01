@@ -4342,7 +4342,11 @@ async function runCompetitionOracle(event) {
       const totalDist = parseInt(currentEvKey.split('_').at(0), 10) || 100;
       if (isNaN(timeSec) || timeSec < (totalDist / 50) * 23.5) continue;
 
-            // Extraer año de nacimiento (4 dígitos 1995-2016 o 2 dígitos 98-16)
+                 const beforeTime = line.slice(0, line.lastIndexOf(timeStr)).replace(/^\d+[\.\)\s]+/, '').trim();
+      if (beforeTime.length < 5) continue;
+      if (!beforeTime.includes(',') && /\b(c\.?n\.?|c\.?d\.?e\.?|club|natacion|natacio|piscis)\b/i.test(beforeTime)) continue;
+
+       // Extraer año de nacimiento (4 dígitos 1995-2016 o 2 dígitos 98-16)
       let birthYear = '';
       let yearToken = '';
       const y4 = beforeTime.match(/\b(199\d|200\d|201\d)\b/);
