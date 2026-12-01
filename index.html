@@ -4411,22 +4411,7 @@ async function runCompetitionOracle(event) {
       });
 
 
-      const bucketKey = `${currentEvKey}_${currentSex}`;
-      if (!eventsMap[bucketKey]) eventsMap[bucketKey] = [];
-      
-      eventsMap[bucketKey].push({
-        eventKey: currentEvKey,
-        sex: currentSex,
-        name: swimmerName,
-        normName: normalizeTextForMatch(swimmerName),
-        year: birthYear,
-        club: clubName,
-        normClub: normalizeTextForMatch(clubName),
-        timeSec
-      });
-    }
-
-
+    
     if (Object.keys(eventsMap).length === 0) {
       statusEl.innerHTML = '❌ No se pudieron extraer pruebas de inscritos en este PDF.';
       return;
