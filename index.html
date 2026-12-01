@@ -159,6 +159,36 @@
    
 </head>
 <body>
+<!-- MURO DE ACTIVACIÓN / LICENCIA PRO -->
+<div id="licenseLockOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.97);backdrop-filter:blur(10px);padding:20px;overflow-y:auto;align-items:center;justify-content:center;">
+  <div style="max-width:410px;width:100%;background:#1e293b;border:1px solid rgba(56,189,248,0.35);border-radius:20px;padding:22px 18px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.6);">
+    <div style="width:58px;height:58px;margin:0 auto 12px;border-radius:16px;background:rgba(14,165,233,0.16);border:1px solid rgba(56,189,248,0.4);display:flex;align-items:center;justify-content:center;font-size:1.8rem;">🏊‍♂️</div>
+    <h2 style="margin:0 0 6px;font-size:1.25rem;color:#f8fafc;">SwimTrack Pro</h2>
+    <p id="licLockSubtitle" style="margin:0 0 14px;font-size:0.82rem;color:#94a3b8;line-height:1.45;">
+      Tu periodo de prueba gratuita ha finalizado. Activa tu licencia oficial para desbloquear todas las herramientas de competición y entrenamiento.
+    </p>
+
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:11px 12px;text-align:left;font-size:0.77rem;color:#cbd5e1;margin-bottom:14px;line-height:1.6;">
+      ✅ <strong>Importador PDF Oficial</strong> (RFEN y Federaciones)<br>
+      ✅ <strong>Oráculo Start List</strong> (Rivales, Final A y Clubes)<br>
+      ✅ <strong>Photo-Finish 0.25x</strong> y Cámara de Salidas<br>
+      ✅ <strong>Crono Multi-nadador</strong> con voz y reportes PDF
+    </div>
+
+    <label style="display:block;text-align:left;font-size:0.74rem;font-weight:700;color:#38bdf8;margin-bottom:5px;">🔑 Introduce tu clave de licencia:</label>
+    <input type="text" id="licKeyInput" placeholder="Ej. SWIM-2026-XXXX" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-family:ui-monospace,monospace;font-size:0.95rem;text-align:center;text-transform:uppercase;margin-bottom:10px;">
+
+    <button type="button" onclick="activateSwimTrackLicense()" style="width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:800;font-size:0.92rem;cursor:pointer;margin-bottom:10px;">
+      🔓 Activar Licencia Oficial
+    </button>
+
+    <a id="licBuyLink" href="#" target="_blank" style="display:block;width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid rgba(16,185,129,0.5);background:rgba(16,185,129,0.14);color:#34d399;font-weight:800;font-size:0.84rem;text-decoration:none;">
+      🛒 Conseguir Licencia PRO
+    </a>
+  </div>
+</div>
+
+  
 <header>
   <h1>🏊 SwimTrack</h1>
   <div style="display:flex;align-items:center;gap:6px;">
@@ -5763,6 +5793,82 @@ function clearReactionSession() {
   rtAttempts = [];
   renderReactionSession();
 }
+// =========================================================
+// SISTEMA DE LICENCIAS COMERCIALES (3 DÍAS PRUEBA + SHA-256)
+// =========================================================
+const LIC_SECRET_SALT = 'SWIMTRACK_PRO_VALENCIA_2026_SECRET';
+const LIC_BUY_URL = 'https://tu-tienda-o-whatsapp.com'; // <-- Sustituir en el Paso 4 por tu enlace real de pago
+const LIC_TRIAL_DAYS = 3;
+
+async function computeLicenseSignature(codeBase) {
+  const data = new TextEncoder().encode(codeBase + '|' + LIC_SECRET_SALT);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 6).toUpperCase();
+}
+
+async function verifyLicenseKey(fullKey) {
+  const clean = String(fullKey || '').trim().toUpperCase();
+  // Formato válido: SWIM-CLIENTE-FIRMA6 (ej. SWIM-CARLOS-8F3A1C)
+  const parts = clean.split('-');
+  if (parts.length !== 3 || parts[0] !== 'SWIM' || parts[1].length < 2 || parts[2].length !== 6) {
+    return false;
+  }
+  const expectedSig = await computeLicenseSignature(parts[0] + '-' + parts[1]);
+  return parts[2] === expectedSig;
+}
+
+async function checkSwimTrackLicense() {
+  const buyBtn = document.getElementById('licBuyLink');
+  if (buyBtn) buyBtn.href = LIC_BUY_URL;
+
+  const savedKey = localStorage.getItem('swimtrack_pro_license');
+  if (savedKey && await verifyLicenseKey(savedKey)) {
+    return; // Licencia PRO verificada y activa
+  }
+
+  // Control de prueba gratuita de 3 días desde el primer uso
+  let firstOpen = parseInt(localStorage.getItem('swimtrack_trial_start') || '0', 10);
+  if (!firstOpen) {
+    firstOpen = Date.now();
+    localStorage.setItem('swimtrack_trial_start', String(firstOpen));
+  }
+
+  const daysPassed = (Date.now() - firstOpen) / (1000 * 60 * 60 * 24);
+  if (daysPassed > LIC_TRIAL_DAYS) {
+    const overlay = document.getElementById('licenseLockOverlay');
+    if (overlay) overlay.style.display = 'flex';
+  }
+}
+
+async function activateSwimTrackLicense() {
+  const input = document.getElementById('licKeyInput');
+  const key = input ? input.value.trim().toUpperCase() : '';
+  if (!key) return alert('Introduce tu clave de licencia.');
+
+  const isValid = await verifyLicenseKey(key);
+  if (!isValid) {
+    return alert('❌ Clave de licencia no válida. Comprueba que esté escrita exactamente como la recibiste.');
+  }
+
+  localStorage.setItem('swimtrack_pro_license', key);
+  const overlay = document.getElementById('licenseLockOverlay');
+  if (overlay) overlay.style.display = 'none';
+  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Gracias por tu compra.');
+}
+
+// Función exclusiva para ti (desde consola F12) para generar claves de clientes al instante:
+// Ejemplo en consola: await generarClaveCliente("MARIA") -> te devuelve "SWIM-MARIA-XXXXXX"
+window.generarClaveCliente = async function(nombreCliente) {
+  const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
+  const base = 'SWIM-' + cleanName;
+  const sig = await computeLicenseSignature(base);
+  const full = base + '-' + sig;
+  console.log('🔑 Clave oficial generada:', full);
+  return full;
+};
+
+window.addEventListener('DOMContentLoaded', checkSwimTrackLicense);
 
 
    
