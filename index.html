@@ -709,7 +709,8 @@
             <label for="rfenPdfInput" style="width:auto;margin:0;padding:8px 12px;border-radius:10px;background:var(--accent);color:#fff;font-size:0.78rem;cursor:pointer;text-transform:none;letter-spacing:0;white-space:nowrap;">
               📂 Subir PDF
             </label>
-            <input type="file" id="rfenPdfInput" accept="application/pdf,.pdf" class="hidden" onchange="parseCompetitionPDF(event)">
+            <input type="file" id="rfenPdfInput" accept=".pdf,application/pdf" class="hidden" onchange="parseCompetitionPDF(this)">
+
           </div>
           <div id="pdfScanStatus" style="font-size:0.78rem;color:var(--muted);margin-top:8px;display:none;"></div>
           <div id="pdfScanResults" style="margin-top:8px;"></div>
@@ -1096,7 +1097,8 @@
           <label for="oraclePdfInput" class="btn-primary" style="margin:0;padding:12px 10px;font-size:0.84rem;cursor:pointer;text-transform:none;letter-spacing:0;">
             📂 Subir PDF Inscritos
           </label>
-          <input type="file" id="oraclePdfInput" accept="application/pdf,.pdf" class="hidden" onchange="runCompetitionOracle(event)">
+          <input type="file" id="oraclePdfInput" accept=".pdf,application/pdf" class="hidden" onchange="runCompetitionOracle(this)">
+
         </div>
       </div>
 
@@ -3898,32 +3900,28 @@ function normalizeTextForMatch(str) {
 
 async function extractTextWithPdfJs(arrayBuffer) {
   if (!window.pdfjsLib) {
-    const cdnBases = [
-      'https://' + '://unpkg.com',
-      'https://' + 'cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'
+    const cdnUrls = [
+      'https://jsdelivr.net',
+      'https://unpkg.com'
     ];
     let loaded = false;
-    for (const base of cdnBases) {
+    for (const url of cdnUrls) {
       loaded = await new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), 6000);
         const s = document.createElement('script');
-        s.src = base + 'pdf.min.js';
-        s.onload = () => {
-          if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
-            resolve(true);
-          } else resolve(false);
-        };
-        s.onerror = () => resolve(false);
+        s.src = url;
+        s.onload = () => { clearTimeout(timer); resolve(Boolean(window.pdfjsLib)); };
+        s.onerror = () => { clearTimeout(timer); resolve(false); };
         document.head.appendChild(s);
       });
       if (loaded) break;
     }
     if (!loaded || !window.pdfjsLib) {
-      throw new Error('No se pudo cargar el lector PDF. Comprueba tu conexión a internet.');
+      throw new Error('No se pudo descargar el motor PDF en el móvil. Revisa tu conexión.');
     }
   }
 
-  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
   let fullText = '';
 
   for (let p = 1; p <= pdf.numPages; p++) {
@@ -3942,6 +3940,7 @@ async function extractTextWithPdfJs(arrayBuffer) {
   }
   return fullText;
 }
+
 
 
 
@@ -3968,11 +3967,10 @@ function detectEventKeyFromLine(normLine) {
   return exactKey;
 }
 
-async function parseCompetitionPDF(event) {
-   
-  const fileList = event.target.files;
-  const file = fileList ? fileList.item(0) : null;
+async function parseCompetitionPDF(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files.item(0);
   if (!file) return;
+
 
   const statusBox = document.getElementById('pdfScanStatus');
   const resultsBox = document.getElementById('pdfScanResults');
@@ -4162,7 +4160,7 @@ async function parseCompetitionPDF(event) {
     console.error(err);
     statusBox.innerHTML = `❌ Error al procesar el PDF: ${err.message || 'Formato no compatible'}`;
   } finally {
-    event.target.value = '';
+    inputEl.value = '';
   }
 }
 function togglePdfDetectedPool() {
@@ -4394,8 +4392,8 @@ function switchOracleTab(panel, btn) {
 
 window.lastOracleEventsMap = null;
 
-async function runCompetitionOracle(event) {
-  const file = event.target.files && event.target.files.item(0);
+async function runCompetitionOracle(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files.item(0);
   if (!file) return;
 
   const statusEl = document.getElementById('oracleStatus');
@@ -4526,7 +4524,7 @@ async function runCompetitionOracle(event) {
     console.error(err);
     statusEl.innerHTML = `❌ Error al analizar el PDF de inscritos: ${err.message}`;
   } finally {
-    event.target.value = '';
+    inputEl.value = '';
   }
 }
 
