@@ -4342,52 +4342,57 @@ async function runCompetitionOracle(event) {
       const totalDist = parseInt(currentEvKey.split('_').at(0), 10) || 100;
       if (isNaN(timeSec) || timeSec < (totalDist / 50) * 23.5) continue;
 
+            // Extraer año de nacimiento (4 dígitos 1995-2016 o 2 dígitos 98-16)
       let birthYear = '';
-      const y4 = line.match(/\b(199\d|200\d|201\d)\b/);
-      if (y4) birthYear = y4.at(1);
-      else {
-        const y2 = line.match(/\s(0\d|1[0-6])\s/);
-        if (y2) birthYear = '20' + y2.at(1);
-      }
-
-      const beforeTime = line.slice(0, line.lastIndexOf(timeStr)).replace(/^\d+[\.\)\s]+/, '').trim();
-      if (beforeTime.length < 5) continue;
-
-      if (!beforeTime.includes(',') && /\b(c\.?n\.?|c\.?d\.?e\.?|club|natacion|natacio|piscis)\b/i.test(beforeTime)) {
-        continue;
+      let yearToken = '';
+      const y4 = beforeTime.match(/\b(199\d|200\d|201\d)\b/);
+      if (y4) {
+        birthYear = y4.at(1);
+        yearToken = birthYear;
+      } else {
+        const y2 = beforeTime.match(/\b(0\d|1[0-6])\b/);
+        if (y2) {
+          birthYear = '20' + y2.at(1);
+          yearToken = y2.at(1);
+        }
       }
 
       let swimmerName = beforeTime;
       let clubName = '';
 
-      if (birthYear && beforeTime.includes(birthYear)) {
-        const parts = beforeTime.split(birthYear);
-        const leftPart = parts.at(0).trim();
-        const rightPart = (parts.at(1) || '').replace(/\b(25m|50m|m|f|esp|val|mad|cat|and)\b/gi, '').trim();
+      if (yearToken && beforeTime.includes(yearToken)) {
+        const idxY = beforeTime.lastIndexOf(yearToken);
+        const leftPart = beforeTime.slice(0, idxY).trim();
+        const rightPart = beforeTime.slice(idxY + yearToken.length).replace(/\b(25m|50m|m|f|esp|val|mad|cat|and)\b/gi, '').trim();
 
         if (rightPart.length >= 3) {
           swimmerName = leftPart;
           clubName = rightPart;
         } else if (leftPart.includes(',')) {
-          const afterComma = leftPart.split(',').slice(1).join(',').trim();
-          const words = afterComma.split(/\s+/);
+          const surname = leftPart.split(',').at(0).trim();
+          const restAfterComma = leftPart.split(',').slice(1).join(',').trim();
+          const words = restAfterComma.split(/\s+/);
           if (words.length >= 2) {
-            swimmerName = leftPart.split(',').at(0).trim() + ', ' + words.at(0);
+            swimmerName = `${surname}, ${words.at(0)}`;
             clubName = words.slice(1).join(' ').trim();
+          } else {
+            swimmerName = leftPart;
           }
         }
       }
 
-      if (!clubName) {
-        const multiSpace = beforeTime.split(/\s{2,}/);
-        if (multiSpace.length >= 2) {
-          swimmerName = multiSpace.at(0).trim();
-          clubName = multiSpace.at(-1).trim();
+      // Si aún no se separó el club, buscar después del nombre de pila tras la coma
+      if (!clubName && beforeTime.includes(',')) {
+        const surname = beforeTime.split(',').at(0).trim();
+        const rest = beforeTime.split(',').slice(1).join(',').trim();
+        const words = rest.split(/\s+/);
+        if (words.length >= 2) {
+          swimmerName = `${surname}, ${words.at(0)}`;
+          clubName = words.slice(1).join(' ').trim();
         }
       }
 
-      clubName = (clubName || '').replace(/^\d+\s+|\s+\d+$/g, '').trim();
-      if (clubName.length < 3) continue;
+      clubName = (clubName || 'Club').replace(/^\d+\s+|\s+\d+$/g, '').trim() || 'Club';
 
       const bucketKey = `${currentEvKey}_${currentSex}`;
       if (!eventsMap[bucketKey]) eventsMap[bucketKey] = [];
@@ -4401,6 +4406,7 @@ async function runCompetitionOracle(event) {
         normClub: normalizeTextForMatch(clubName),
         timeSec
       });
+
     }
 
     if (Object.keys(eventsMap).length === 0) {
