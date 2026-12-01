@@ -509,25 +509,29 @@
    </div>
  </div>
 
- <!-- CRONÓMETRO EN MARCHA -->
- <div class="lcd-bezel hidden" id="entrene-running">
-   <div class="lcd-screen">
-     <div class="lcd-top-bar">
-       <span id="woRunTitle">BLOQUE 1/1 · SERIE 1/4</span>
-       <span id="woRunState">NADANDO</span>
-     </div>
-     <div class="lcd-digits-wrap">
-       <div class="lcd-ghost">88:88.88</div>
-       <div class="lcd-real" id="woChronoTime">00:00.00</div>
-     </div>
-     <div class="lcd-sub">
-       <span id="woSubLeft">100M LIBRE (P25)</span>
-       <span id="woSubRight">META: 0/1</span>
-     </div>
-   </div>
-   <div id="woGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;"></div>
-   <button class="btn-red" style="margin-top:14px;" onclick="stopFullWorkout()">⏹ Finalizar y Ver Reporte</button>
- </div>
+     <!-- CRONÓMETRO EN MARCHA -->
+    <div class="lcd-bezel hidden" id="entrene-running" onclick="handleWorkoutScreenTap(event)" style="cursor:pointer;user-select:none;">
+      <div class="lcd-screen">
+        <div class="lcd-top-bar">
+          <span id="woRunTitle">BLOQUE 1/1 · SERIE 1/4</span>
+          <span id="woRunState">NADANDO</span>
+        </div>
+        <div class="lcd-digits-wrap">
+          <div class="lcd-ghost">88:88.88</div>
+          <div class="lcd-real" id="woChronoTime">00:00.00</div>
+        </div>
+        <div class="lcd-sub">
+          <span id="woSubLeft">100M LIBRE (P25)</span>
+          <span id="woSubRight">META: 0/1</span>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:0.72rem;color:var(--accent);font-weight:700;margin-top:8px;">
+        👆 Toca en cualquier zona de la pantalla para parar por orden de salida
+      </div>
+      <div id="woGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"></div>
+      <button class="btn-red" style="margin-top:14px;" onclick="stopFullWorkout()">⏹ Finalizar y Ver Reporte</button>
+    </div>
+
 
  <!-- REPORTE FINAL DE ENTRENAMIENTO -->
  <div id="entrene-report" class="hidden">
@@ -3487,6 +3491,24 @@ function renderWorkoutGrid() {
       <div style="font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.name}</div>
     </button>`;
   }).join('');
+}
+let woLastTapTime = 0;
+
+function handleWorkoutScreenTap(event) {
+  if (woMode !== 'swim') return;
+  // Si pulsó directamente un botón (como "Finalizar" o la tarjeta de un nadador concreto), no duplicar
+  if (event && event.target && event.target.closest('button')) return;
+
+  const now = performance.now();
+  if (now - woLastTapTime < 120) return; // Evita doble toque accidental
+  woLastTapTime = now;
+
+  const elapsed = (now - woStart) / 1000;
+  // Buscar el primer nadador pendiente por orden de salida que ya haya salido
+  const nextIdx = woSwimmersArr.findIndex(s => s.netTime === null && elapsed >= s.offset);
+  if (nextIdx !== -1) {
+    finishWorkoutSwimmer(nextIdx);
+  }
 }
 
 function finishWorkoutSwimmer(i) {
