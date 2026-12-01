@@ -1601,12 +1601,29 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  ['home','crono','manual','history','perfil','series','cascada','entrene', 'photofinish', 'oracle', 'reaction'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById('view-'+tab)?.classList.remove('hidden');
-  document.getElementById('nav-'+tab)?.classList.add('active');
-  if (tab === 'history') renderHistory();
+  const allViews = ['home', 'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'profile', 'photofinish', 'oracle', 'reaction'];
+  allViews.forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (el) el.classList.toggle('hidden', v !== tab);
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.remove('active');
+  });
+
+  const activeNav = document.querySelector(`.nav-btn[onclick*="'${tab}'"]`);
+  if (activeNav) activeNav.classList.add('active');
+
+  if (tab === 'history' && typeof renderEvolutionChart === 'function') {
+    renderEvolutionChart();
+    if (typeof renderHistory === 'function') renderHistory();
+  }
+  if (tab === 'profile' && typeof renderProfilesList === 'function') {
+    renderProfilesList();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 
 function formatTime(sec) {
   const m = Math.floor(sec / 60);
