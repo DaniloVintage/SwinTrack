@@ -882,9 +882,29 @@
         </div>
       </details>
 
-      <details class="modern-acc" id="historyAccordion">
+           <details class="modern-acc" id="historyAccordion">
         <summary>📋 Historial de Marcas</summary>
         <div class="acc-body">
+          <div class="row" style="margin-bottom:10px;">
+            <div>
+              <label style="margin-top:0;">1. Temporada</label>
+              <select id="histFilterSeason" onchange="renderHistory()">
+                <option value="">-- Elige temporada --</option>
+                <option value="ALL">Todas (Histórico)</option>
+                <option value="2026-2027">2026-2027</option>
+                <option value="2025-2026">2025-2026</option>
+                <option value="2027-2028">2027-2028</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">2. Prueba</label>
+              <select id="histFilterEvent" onchange="renderHistory()">
+                <option value="">-- Elige prueba --</option>
+                <option value="ALL">Todas las pruebas</option>
+              </select>
+            </div>
+          </div>
+
           <div class="seg-group" style="margin-bottom:12px;">
             <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('event', this)">Por Prueba</button>
             <button type="button" class="seg-btn" onclick="setHistoryGroupMode('date', this)">Por Fecha</button>
@@ -892,6 +912,7 @@
           <div id="historyList"></div>
         </div>
       </details>
+
     </div>
 
 
@@ -1909,12 +1930,46 @@ function renderHistory() {
     pbEl.classList.add('hidden');
   }
 
-  // 3. HISTORIAL AGRUPADO (POR PRUEBA O POR FECHA) EN ACORDEONES DESPLEGABLES
+    // 3. HISTORIAL AGRUPADO (FILTRADO POR TEMPORADA Y PRUEBA BAJO DEMANDA)
   const listEl = document.getElementById('historyList');
+  const histEvSel = document.getElementById('histFilterEvent');
+  if (histEvSel && histEvSel.options.length <= 2) {
+    Object.entries(EVENTS).forEach(([k, label]) => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = label;
+      histEvSel.appendChild(opt);
+    });
+  }
+
+  const hSeason = document.getElementById('histFilterSeason')?.value || '';
+  const hEvent = histEvSel?.value || '';
+
   if (swimmerRecords.length === 0) {
     listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;">Sin registros para este nadador.</p>';
+  } else if (!hSeason || !hEvent) {
+    listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;padding:12px 6px;">👆 Elige arriba <strong>Temporada</strong> y <strong>Prueba</strong> para mostrar las marcas.</p>';
   } else {
-    const ordered = [...swimmerRecords].reverse(); // Más recientes primero
+    const filteredHist = swimmerRecords.filter(r => {
+      if (hEvent !== 'ALL' && r.event !== hEvent) return false;
+      if (hSeason !== 'ALL') {
+        if (!r.date) return false;
+        let isoDate = String(r.date).trim();
+        const esMatch = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (esMatch) {
+          isoDate = `${esMatch.at(3)}-${esMatch.at(2).padStart(2, '0')}-${esMatch.at(1).padStart(2, '0')}`;
+        }
+        const [startY, endY] = hSeason.split('-').map(Number);
+        if (isoDate < `${startY}-09-01` || isoDate > `${endY}-08-31`) return false;
+      }
+      return true;
+    });
+
+    if (filteredHist.length === 0) {
+      listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;padding:10px;">No hay marcas con esos filtros.</p>';
+    } else {
+      const ordered = [...filteredHist].reverse(); // Más recientes primero
+
     const groups = {};
 
     ordered.forEach(h => {
@@ -2022,6 +2077,7 @@ function renderHistory() {
         </div>
       </details>`;
     }).join('');
+  }
   }
 
     // 4. GRÁFICA CANVAS CON TELEMETRÍA Y LÍNEA DE MÍNIMA RFEN
