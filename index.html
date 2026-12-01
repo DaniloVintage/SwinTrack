@@ -392,7 +392,25 @@
           <div class="row">
             <div>
               <label>Nº Series</label>
-              <input type="number" id="woSeries" value="4" min="1" max="50">
+                        <select id="woSeries">
+             <option value="1"selected>1 serie</option>
+             <option value="2">2 series</option>
+             <option value="3">3 series</option>
+             <option value="4 >4 series</option>
+             <option value="5">5 series</option>
+             <option value="6">6 series</option>
+             <option value="8">8 series</option>
+             <option value="10">10 series</option>
+             <option value="12">12 series</option>
+             <option value="15">15 series</option>
+             <option value="16">16 series</option>
+             <option value="20">20 series</option>
+             <option value="24">24 series</option>
+             <option value="30">30 series</option>
+             <option value="40">40 series</option>
+             <option value="50">50 series</option>
+           </select>
+
             </div>
             <div>
               <label>Nadadores / calle</label>
@@ -474,40 +492,63 @@
         </div>
       </details>
 
-      <!-- PANEL PRINCIPAL DE SALIDA (SIEMPRE VISIBLE SIN SCROLL) -->
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <h3 style="margin:0;">🏋️ Sesión Preparada</h3>
-          <span style="font-size:0.72rem;font-weight:700;color:#a855f7;background:rgba(168,85,247,0.14);padding:4px 10px;border-radius:99px;">POR BLOQUES</span>
-        </div>
-        <div id="woBlocksList" style="margin-bottom:14px;"></div>
-        <button class="btn-start-pro" onclick="startFullWorkout()">
-          ▶ INICIAR ENTRENE COMPLETO
-          <span>Arranca el cronómetro del primer bloque</span>
-        </button>
-      </div>
-    </div>
+         <!-- PANEL PRINCIPAL DE SALIDA (SIEMPRE VISIBLE SIN SCROLL) -->
+   <div class="card">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;">
+       <h3 style="margin:0;">🏋️ Sesión Preparada</h3>
+       <div style="display:flex;align-items:center;gap:6px;">
+         <span style="font-size:0.7rem;font-weight:700;color:#a855f7;background:rgba(168,85,247,0.14);padding:4px 9px;border-radius:99px;">POR BLOQUES</span>
+         <button type="button" onclick="clearWorkoutBlocks()" title="Vaciar sesión actual" style="width:auto;margin:0;padding:4px 9px;font-size:0.72rem;font-weight:700;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);color:var(--red);border-radius:8px;">🗑️ Limpiar</button>
+       </div>
+     </div>
+     <div id="woBlocksList" style="margin-bottom:14px;"></div>
+     <button class="btn-start-pro" onclick="startFullWorkout()">
+       ▶ INICIAR ENTRENE COMPLETO
+       <span>Arranca el cronómetro del primer bloque</span>
+     </button>
+   </div>
+ </div>
 
-    <!-- CRONÓMETRO EN MARCHA -->
-    <div class="lcd-bezel hidden" id="entrene-running">
-      <div class="lcd-screen">
-        <div class="lcd-top-bar">
-          <span id="woRunTitle">BLOQUE 1/1 · SERIE 1/4</span>
-          <span id="woRunState">NADANDO</span>
-        </div>
-        <div class="lcd-digits-wrap">
-          <div class="lcd-ghost">88:88.88</div>
-          <div class="lcd-real" id="woChronoTime">00:00.00</div>
-        </div>
-        <div class="lcd-sub">
-          <span id="woSubLeft">100M LIBRE (P25)</span>
-          <span id="woSubRight">META: 0/1</span>
-        </div>
-      </div>
-      <div id="woGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;"></div>
-      <button class="btn-red" style="margin-top:14px;" onclick="stopFullWorkout()">⏹ Detener Entrene</button>
-    </div>
-  </div>
+ <!-- CRONÓMETRO EN MARCHA -->
+ <div class="lcd-bezel hidden" id="entrene-running">
+   <div class="lcd-screen">
+     <div class="lcd-top-bar">
+       <span id="woRunTitle">BLOQUE 1/1 · SERIE 1/4</span>
+       <span id="woRunState">NADANDO</span>
+     </div>
+     <div class="lcd-digits-wrap">
+       <div class="lcd-ghost">88:88.88</div>
+       <div class="lcd-real" id="woChronoTime">00:00.00</div>
+     </div>
+     <div class="lcd-sub">
+       <span id="woSubLeft">100M LIBRE (P25)</span>
+       <span id="woSubRight">META: 0/1</span>
+     </div>
+   </div>
+   <div id="woGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;"></div>
+   <button class="btn-red" style="margin-top:14px;" onclick="stopFullWorkout()">⏹ Finalizar y Ver Reporte</button>
+ </div>
+
+ <!-- REPORTE FINAL DE ENTRENAMIENTO -->
+ <div id="entrene-report" class="hidden">
+   <div class="card" style="padding:16px;">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+       <h3 style="margin:0;">📊 Reporte del Entrene</h3>
+       <button type="button" class="btn-outline" style="width:auto;margin:0;padding:5px 10px;font-size:0.75rem;" onclick="closeWorkoutReport()">✕ Cerrar</button>
+     </div>
+     <div id="woReportSummaryGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
+     <div id="woReportBody"></div>
+     <div class="row" style="margin-top:14px;">
+       <button type="button" class="btn-green" style="margin:0;padding:12px;font-size:0.85rem;" onclick="shareWorkoutReportWhatsApp()">
+         📤 WhatsApp
+       </button>
+       <button type="button" class="btn-primary" style="margin:0;padding:12px;font-size:0.85rem;" onclick="exportWorkoutReportPDF()">
+         📄 Guardar PDF
+       </button>
+     </div>
+   </div>
+ </div>
+
 
   <!-- CRONÓMETRO EN CASCADA (HASTA 12 NADADORES) -->
   <div id="view-cascada" class="hidden">
@@ -3302,7 +3343,13 @@ function loadWorkoutTemplate() {
   if (acc) acc.open = false;
   alert(`📂 Entrene "${chosen.name}" cargado y listo para iniciar.`);
 }
-
+function clearWorkoutBlocks() {
+if (!workoutBlocks || workoutBlocks.length === 0) return;
+if (!confirm('¿Vaciar todos los bloques de la sesión preparada?')) return;
+workoutBlocks = [];
+localStorage.setItem('swimWorkoutPlan', JSON.stringify(workoutBlocks));
+renderWorkoutBlocks();
+}
 
 function deleteWorkoutTemplate() {
   const sel = document.getElementById('woSavedSelect');
@@ -3358,14 +3405,34 @@ function renderWorkoutBlocks() {
   `).join('');
 }
 
+let woSessionLog = null;
+
 function startFullWorkout() {
   if (workoutBlocks.length === 0) return alert('Añade al menos un bloque antes de iniciar el entrene.');
   woBlockIdx = 0;
   woSerieIdx = 1;
+  woSessionLog = {
+    startedAt: Date.now(),
+    dateStr: new Date().toLocaleDateString('es-ES'),
+    timeStr: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+    blocks: workoutBlocks.map(b => ({
+      event: b.event,
+      eventLabel: b.eventLabel,
+      pool: b.pool,
+      plannedSeries: b.series,
+      swimmersCount: b.swimmers,
+      restSeries: b.restSeries,
+      restBlock: b.restBlock,
+      seriesRecords: []
+    }))
+  };
+
   document.getElementById('entrene-setup').classList.add('hidden');
+  document.getElementById('entrene-report')?.classList.add('hidden');
   document.getElementById('entrene-running').classList.remove('hidden');
   runWorkoutStep();
 }
+
 function runWorkoutStep() {
   const b = workoutBlocks[woBlockIdx];
   woMode = 'swim';
@@ -3435,11 +3502,18 @@ function finishWorkoutSwimmer(i) {
   document.getElementById('woSubRight').textContent = `META: ${done}/${woSwimmersArr.length}`;
   renderWorkoutGrid();
 
-  // Canta el tiempo al llegar a meta
   speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
 
   if (done === woSwimmersArr.length) {
     clearInterval(woTimer);
+
+    if (woSessionLog && woSessionLog.blocks[woBlockIdx]) {
+      woSessionLog.blocks[woBlockIdx].seriesRecords.push({
+        serie: woSerieIdx,
+        results: woSwimmersArr.map(sw => ({ name: sw.name, timeSec: sw.netTime }))
+      });
+    }
+
     const b = workoutBlocks[woBlockIdx];
     if (woSerieIdx < b.series) {
       runWorkoutRest(b.restSeries, 'serie');
@@ -3452,7 +3526,7 @@ function finishWorkoutSwimmer(i) {
       playBeep(1760, 0.7);
       document.getElementById('woRunState').textContent = '✅ FIN ENTRENE';
       speakText('¡Entrene completo finalizado! Buen trabajo.');
-      alert('🎉 ¡Entrene completo finalizado!');
+      showWorkoutReport();
     }
   }
 }
@@ -3490,13 +3564,191 @@ function runWorkoutRest(sec, type) {
   }, 30);
 }
 
-
 function stopFullWorkout() {
   clearInterval(woTimer);
   releaseScreen();
-  document.getElementById('entrene-running').classList.add('hidden');
-  document.getElementById('entrene-setup').classList.remove('hidden');
+  // Si había nadadores ya tocados en una serie a medias, guardarlos antes de mostrar reporte
+  if (woSessionLog && woSwimmersArr && woSwimmersArr.some(s => s.netTime !== null)) {
+    const completed = woSwimmersArr.filter(s => s.netTime !== null).map(s => ({ name: s.name, timeSec: s.netTime }));
+    const alreadySaved = woSessionLog.blocks[woBlockIdx]?.seriesRecords.some(r => r.serie === woSerieIdx);
+    if (!alreadySaved && completed.length > 0) {
+      woSessionLog.blocks[woBlockIdx].seriesRecords.push({ serie: woSerieIdx, results: completed });
+    }
+  }
+  showWorkoutReport();
 }
+function closeWorkoutReport() {
+  document.getElementById('entrene-report')?.classList.add('hidden');
+  document.getElementById('entrene-running')?.classList.add('hidden');
+  document.getElementById('entrene-setup')?.classList.remove('hidden');
+}
+
+function showWorkoutReport() {
+  document.getElementById('entrene-running')?.classList.add('hidden');
+  document.getElementById('entrene-setup')?.classList.add('hidden');
+  const repWrap = document.getElementById('entrene-report');
+  const grid = document.getElementById('woReportSummaryGrid');
+  const body = document.getElementById('woReportBody');
+  if (!repWrap || !grid || !body || !woSessionLog) {
+    closeWorkoutReport();
+    return;
+  }
+
+  woSessionLog.endedAt = Date.now();
+  const totalSec = Math.max(1, Math.round((woSessionLog.endedAt - woSessionLog.startedAt) / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+
+  let totalMeters = 0;
+  let totalSeriesDone = 0;
+  let allSwimsSec = 0;
+  let allSwimsMeters = 0;
+
+  const blocksHtml = woSessionLog.blocks.map((b, bIdx) => {
+    const dist = parseInt(String(b.event || '').split('_').at(0), 10) || 50;
+    const poolTxt = b.pool === 'p50' ? '50m' : '25m';
+    totalSeriesDone += b.seriesRecords.length;
+    totalMeters += b.seriesRecords.length * dist;
+
+    if (b.seriesRecords.length === 0) {
+      return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+        <strong style="font-size:0.86rem;color:var(--text);">Bloque ${bIdx + 1}: ${b.plannedSeries}x${b.eventLabel} (${poolTxt})</strong>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px;">Sin series completadas en este bloque.</div>
+      </div>`;
+    }
+
+    // Agrupar resultados por nadador dentro del bloque
+    const bySwimmer = {};
+    b.seriesRecords.forEach(sr => {
+      sr.results.forEach(res => {
+        if (!bySwimmer[res.name]) bySwimmer[res.name] = [];
+        bySwimmer[res.name].push({ serie: sr.serie, timeSec: res.timeSec });
+        allSwimsSec += res.timeSec;
+        allSwimsMeters += dist;
+      });
+    });
+
+    const swimmersHtml = Object.entries(bySwimmer).map(([swName, list]) => {
+      const times = list.map(x => x.timeSec);
+      const best = Math.min(...times);
+      const avg = times.reduce((a, c) => a + c, 0) / times.length;
+      const pace100 = (avg / dist) * 100;
+
+      const chips = list.map(x => {
+        const isBest = Math.abs(x.timeSec - best) < 0.01 && list.length > 1;
+        return `<span style="display:inline-block;background:${isBest ? 'rgba(0,230,118,0.18)' : 'var(--card)'};border:1px solid ${isBest ? 'var(--green)' : 'var(--border)'};color:${isBest ? 'var(--green)' : 'var(--text)'};padding:3px 7px;border-radius:7px;font-family:ui-monospace,monospace;font-size:0.74rem;font-weight:700;margin:2px 4px 2px 0;">
+          S${x.serie}: ${formatTime(x.timeSec)}${isBest ? ' 🏆' : ''}
+        </span>`;
+      }).join('');
+
+      return `<div style="border-top:1px solid var(--border);padding-top:7px;margin-top:7px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;margin-bottom:4px;">
+          <strong style="color:var(--accent);">🏊 ${swName}</strong>
+          <span style="font-family:ui-monospace,monospace;font-size:0.74rem;color:var(--muted);">
+            Mejor: <strong style="color:var(--green);">${formatTime(best)}</strong> · Media: <strong style="color:var(--text);">${formatTime(avg)}</strong> (${formatTime(pace100)}/100m)
+          </span>
+        </div>
+        <div>${chips}</div>
+      </div>`;
+    }).join('');
+
+    return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:11px 12px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:0.88rem;color:var(--text);">Bloque ${bIdx + 1}: ${b.seriesRecords.length}/${b.plannedSeries} x ${b.eventLabel} (${poolTxt})</strong>
+        <span style="font-size:0.72rem;color:var(--muted);">Desc: ${b.restSeries}s</span>
+      </div>
+      ${swimmersHtml}
+    </div>`;
+  }).join('');
+
+  const globalPace100 = allSwimsMeters > 0 ? formatTime((allSwimsSec / allSwimsMeters) * 100) : '--';
+
+  grid.innerHTML = `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">VOLUMEN TOTAL</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--accent);font-family:ui-monospace,monospace;">${totalMeters} m</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">DURACIÓN SESIÓN</div>
+      <div style="font-size:1.15rem;font-weight:900;color:var(--text);font-family:ui-monospace,monospace;">${mins}m ${String(secs).padStart(2, '0')}s</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">SERIES COMPLETADAS</div>
+      <div style="font-size:1.1rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;">${totalSeriesDone}</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">RITMO MEDIO / 100M</div>
+      <div style="font-size:1.1rem;font-weight:900;color:#fbbf24;font-family:ui-monospace,monospace;">${globalPace100}</div>
+    </div>
+  `;
+
+  body.innerHTML = blocksHtml;
+  repWrap.classList.remove('hidden');
+}
+
+function shareWorkoutReportWhatsApp() {
+  if (!woSessionLog) return;
+  let totalMeters = 0;
+  let lines = [`🏊‍♂️ *REPORTE DE ENTRENAMIENTO - SwimTrack Pro*`, `📅 Fecha: ${woSessionLog.dateStr} (${woSessionLog.timeStr})`, ``];
+
+  woSessionLog.blocks.forEach((b, bIdx) => {
+    const dist = parseInt(String(b.event || '').split('_').at(0), 10) || 50;
+    const poolTxt = b.pool === 'p50' ? '50m' : '25m';
+    totalMeters += b.seriesRecords.length * dist;
+    lines.push(`*Bloque ${bIdx + 1}: ${b.seriesRecords.length}/${b.plannedSeries}x${b.eventLabel} (${poolTxt})*`);
+
+    const bySwimmer = {};
+    b.seriesRecords.forEach(sr => {
+      sr.results.forEach(res => {
+        if (!bySwimmer[res.name]) bySwimmer[res.name] = [];
+        bySwimmer[res.name].push(`S${sr.serie}: ${formatTime(res.timeSec)}`);
+      });
+    });
+
+    Object.entries(bySwimmer).forEach(([swName, arr]) => {
+      const rawTimes = b.seriesRecords.flatMap(sr => sr.results.filter(r => r.name === swName).map(r => r.timeSec));
+      const best = Math.min(...rawTimes);
+      const avg = rawTimes.reduce((a, c) => a + c, 0) / rawTimes.length;
+      lines.push(`• *${swName}*: ${arr.join(' | ')}`);
+      lines.push(`  🏆 Mejor: ${formatTime(best)} · 📊 Media: ${formatTime(avg)}`);
+    });
+    lines.push(``);
+  });
+
+  lines.splice(2, 0, `📏 Volumen total: *${totalMeters} metros*`);
+  const msg = encodeURIComponent(lines.join('\n'));
+  window.open(`https://wa.me{msg}`, '_blank');
+}
+
+function exportWorkoutReportPDF() {
+  const repBody = document.getElementById('woReportBody')?.innerHTML || '';
+  const repGrid = document.getElementById('woReportSummaryGrid')?.innerHTML || '';
+  if (!woSessionLog) return;
+
+  const printWin = window.open('', '_blank', 'width=800,height=900');
+  if (!printWin) return alert('Permite las ventanas emergentes para generar el PDF.');
+
+  printWin.document.write(`<!DOCTYPE html>
+  <html lang="es"><head><meta charset="UTF-8"><title>Reporte Entrene ${woSessionLog.dateStr}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; color: #0284c7; }
+    .sub { font-size: 13px; color: #475569; margin-bottom: 18px; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    #grid > div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+    #body > div { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 12px; page-break-inside: avoid; }
+    span { color: #0f172a !important; }
+    strong { color: #0284c7 !important; }
+  </style></head><body>
+    <h1>🏊‍♂️ Reporte Oficial de Entrenamiento · SwimTrack Pro</h1>
+    <div class="sub">Fecha: ${woSessionLog.dateStr} · Hora inicio: ${woSessionLog.timeStr}</div>
+    <div id="grid">${repGrid}</div>
+    <div id="body">${repBody}</div>
+    <script>window.onload = function() { window.print(); };<\/script>
+  </body></html>`);
+  printWin.document.close();
+}
+
 function saveManualToHistory() {
   if (profiles.length === 0) return alert('Crea primero un perfil de nadador en la pestaña Perfil.');
   const p = profiles[activeIdx];
