@@ -237,41 +237,32 @@
         <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">MULTI-NADADOR</span>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;">
-        <button class="bento-card bento-green" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="showTab('series')">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('series')">
           <span class="bento-icon" style="margin:0 auto 6px;">🔁</span>
-          <div>
-            <span class="bento-title" style="font-size:0.86rem;">Series</span>
-            <span class="bento-sub" style="font-size:0.68rem;">Repeticiones</span>
-          </div>
+          <span class="bento-title">Series</span>
+          <span class="bento-sub">Repeticiones</span>
         </button>
 
-        <button class="bento-card bento-amber" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="openCascadaSetup()">
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('cascada')">
           <span class="bento-icon" style="margin:0 auto 6px;">🌊</span>
-          <div>
-            <span class="bento-title" style="font-size:0.86rem;">Cascada</span>
-            <span class="bento-sub" style="font-size:0.68rem;">Hasta 12 nad.</span>
-          </div>
+          <span class="bento-title">Cascada</span>
+          <span class="bento-sub">Hasta 12 nad.</span>
         </button>
 
-        <button class="bento-card bento-purple" style="padding:13px 10px;min-height:106px;align-items:center;text-align:center;" onclick="openWorkoutSetup()">
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('entrene')">
           <span class="bento-icon" style="margin:0 auto 6px;">🏋️</span>
-          <div>
-            <span class="bento-title" style="font-size:0.86rem;">Bloques</span>
-            <span class="bento-sub" style="font-size:0.68rem;">Sesión entera</span>
-          </div>
+          <span class="bento-title">Bloques</span>
+          <span class="bento-sub">Sesión entera</span>
         </button>
-               <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(0,230,118,0.45);" onclick="openReactionView()">
-        <div style="display:flex;align-items:center;gap:12px;width:100%;">
-          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(0,230,118,0.16);color:var(--green);">🔊</span>
-          <div>
-            <span class="bento-title">Cámara de Salidas & Reacción</span>
-            <span class="bento-sub">Silbato, pausa aleatoria, bocina y detección por palmada</span>
-          </div>
-        </div>
-      </button>
 
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(0,230,118,0.45);" onclick="openReactionView()">
+          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(0,230,118,0.16);color:var(--green);">🔊</span>
+          <span class="bento-title">Salidas</span>
+          <span class="bento-sub">Reacción palmada</span>
+        </button>
       </div>
+
     </div>
   </div>
 
