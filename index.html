@@ -4314,10 +4314,17 @@ async function runCompetitionOracle(event) {
     let currentEvKey = null;
     let currentSex = swimmer ? swimmer.sex : 'M';
 
-    for (const line of lines) {
+        for (const line of lines) {
       const norm = normalizeTextForMatch(line);
 
-      if (!/\b4\s*x\s*\d+/.test(norm) && norm.length < 95) {
+      // Si es cabecera de prueba de relevos (4x50, 4x100, 4x200, relevo), desactivar prueba individual
+      if (/\b4\s*x\s*\d+|\brelevo/.test(norm) && norm.length < 105) {
+        currentEvKey = null;
+        continue;
+      }
+
+      // Detectar cabecera de prueba individual
+      if (norm.length < 95) {
         const evKey = detectEventKeyFromLine(norm);
         if (evKey) {
           currentEvKey = evKey;
@@ -4335,7 +4342,9 @@ async function runCompetitionOracle(event) {
       const timeStr = timeMatches.at(-1);
       const timeSec = parseTime(timeStr);
       const totalDist = parseInt(currentEvKey.split('_').at(0), 10) || 100;
-      if (isNaN(timeSec) || timeSec < (totalDist / 50) * 18) continue;
+
+      // Tiempo mínimo realista (23.5s por cada 50m -> descarta relevos 4x100 en 800m)
+      if (isNaN(timeSec) || timeSec < (totalDist / 50) * 23.5) continue;
 
       let birthYear = '';
       const y4 = line.match(/\b(199\d|200\d|201\d)\b/);
@@ -4347,6 +4356,11 @@ async function runCompetitionOracle(event) {
 
       const beforeTime = line.slice(0, line.lastIndexOf(timeStr)).replace(/^\d+[\.\)\s]+/, '').trim();
       if (beforeTime.length < 5) continue;
+
+      // En pruebas individuales FNCV/RFEN el nadador lleva coma (APELLIDOS, Nombre); si no lleva coma y parece club, saltar
+      if (!beforeTime.includes(',') && /\b(c\.?n\.?|c\.?d\.?e\.?|club|natacion|natacio|piscis)\b/i.test(beforeTime)) {
+        continue;
+      }
 
       let swimmerName = beforeTime;
       let clubName = 'Sin club';
@@ -4375,6 +4389,7 @@ async function runCompetitionOracle(event) {
         timeSec
       });
     }
+
 
     if (Object.keys(eventsMap).length === 0) {
       statusEl.innerHTML = '❌ No se pudieron extraer pruebas de inscritos en este PDF.';
