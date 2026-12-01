@@ -446,8 +446,9 @@
         </div>
       </details>
 
-      <!-- DESPLEGABLE 2: BIBLIOTECA DE ENTRENES GUARDADOS -->
-      <details class="modern-acc" id="woSavedAcc">
+                  <!-- DESPLEGABLE 2: BIBLIOTECA DE ENTRENES GUARDADOS -->
+      <details class="modern-acc" id="woSavedAcc" ontoggle="if(this.open) renderSavedWorkoutsSelect()">
+
         <summary>📚 Bloques / Entrenes Guardados</summary>
         <div class="acc-body">
           <label style="margin-top:0;">Guardar sesión actual</label>
@@ -3222,22 +3223,38 @@ function openWorkoutSetup() {
  let savedWorkouts = JSON.parse(localStorage.getItem('swimSavedWorkouts')) || [];
 
 function renderSavedWorkoutsSelect() {
+  try {
+    savedWorkouts = JSON.parse(localStorage.getItem('swimSavedWorkouts')) || [];
+  } catch (e) {
+    savedWorkouts = [];
+  }
   const sel = document.getElementById('woSavedSelect');
   if (!sel) return;
+
   if (savedWorkouts.length === 0) {
-    sel.innerHTML = '<option value="">Sin entrenes guardados</option>';
+    sel.innerHTML = '<option value="">-- Sin entrenes guardados --</option>';
     return;
   }
-  sel.innerHTML = savedWorkouts.map((w, i) => `<option value="${i}">${w.name} (${w.blocks.length} blq)</option>`).join('');
+
+  sel.innerHTML = savedWorkouts.map((w, i) =>
+    `<option value="${i}">📋 ${w.name} (${w.blocks ? w.blocks.length : 0} bloques)</option>`
+  ).join('');
 }
 
 function saveWorkoutTemplate() {
-  if (workoutBlocks.length === 0) return alert('Añade primero al menos un bloque al entrene.');
+  if (!workoutBlocks || workoutBlocks.length === 0) {
+    return alert('Añade primero al menos un bloque al entrene.');
+  }
   const nameInput = document.getElementById('woSaveName');
-  const name = nameInput.value.trim();
-  if (!name) return alert('Escribe un nombre para guardar este entrene (ej. Velocidad 50m).');
+  const name = nameInput ? nameInput.value.trim() : '';
+  if (!name) return alert('Escribe un nombre para guardar este entrene (ej. Lunes Fondo).');
 
-  // Si ya existe uno con el mismo nombre, lo actualiza; si no, crea uno nuevo
+  try {
+    savedWorkouts = JSON.parse(localStorage.getItem('swimSavedWorkouts')) || [];
+  } catch (e) {
+    savedWorkouts = [];
+  }
+
   const existingIdx = savedWorkouts.findIndex(w => w.name.toLowerCase() === name.toLowerCase());
   const copyBlocks = JSON.parse(JSON.stringify(workoutBlocks));
 
@@ -3248,23 +3265,44 @@ function saveWorkoutTemplate() {
   }
 
   localStorage.setItem('swimSavedWorkouts', JSON.stringify(savedWorkouts));
-  nameInput.value = '';
+  if (nameInput) nameInput.value = '';
   renderSavedWorkoutsSelect();
+
+  const sel = document.getElementById('woSavedSelect');
+  if (sel) {
+    const newIdx = savedWorkouts.findIndex(w => w.name.toLowerCase() === name.toLowerCase());
+    if (newIdx !== -1) sel.value = String(newIdx);
+  }
   alert(`✅ Entrene "${name}" guardado en tu biblioteca.`);
 }
 
 function loadWorkoutTemplate() {
+  try {
+    savedWorkouts = JSON.parse(localStorage.getItem('swimSavedWorkouts')) || [];
+  } catch (e) {
+    savedWorkouts = [];
+  }
+
   const sel = document.getElementById('woSavedSelect');
-  if (!sel || sel.value === '') return alert('No hay ningún entrene seleccionado.');
+  if (!sel || sel.value === '' || savedWorkouts.length === 0) {
+    return alert('No hay ningún entrene seleccionado para cargar.');
+  }
+
   const idx = parseInt(sel.value, 10);
   const chosen = savedWorkouts[idx];
-  if (!chosen) return;
+  if (!chosen || !chosen.blocks) {
+    return alert('No se encontraron los bloques de esa sesión.');
+  }
 
   workoutBlocks = JSON.parse(JSON.stringify(chosen.blocks));
   localStorage.setItem('swimWorkoutPlan', JSON.stringify(workoutBlocks));
   renderWorkoutBlocks();
+
+  const acc = document.getElementById('woSavedAcc');
+  if (acc) acc.open = false;
   alert(`📂 Entrene "${chosen.name}" cargado y listo para iniciar.`);
 }
+
 
 function deleteWorkoutTemplate() {
   const sel = document.getElementById('woSavedSelect');
