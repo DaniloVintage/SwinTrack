@@ -1603,7 +1603,7 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  const allViews = ['home', 'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'profile', 'photofinish', 'oracle', 'reaction'];
+  const allViews = ['home', 'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil', 'photofinish', 'oracle', 'reaction'];
   allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
     if (el) el.classList.toggle('hidden', v !== tab);
