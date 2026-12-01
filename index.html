@@ -990,6 +990,16 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h3 style="margin:0;">🎥 Photo-Finish & Cámara Lenta</h3>
         <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 12px;font-size:0.78rem;" onclick="closePhotoFinish()">✕ Salir</button>
+            <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(168,85,247,0.45);" onclick="openOracleView()">
+        <div style="display:flex;align-items:center;gap:12px;width:100%;">
+          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(168,85,247,0.18);color:#c084fc;">🧠</span>
+          <div>
+            <span class="bento-title">Oráculo de Competición (Start List)</span>
+            <span class="bento-sub">Rivales, Final A, Podio y Clasificación por Clubes</span>
+          </div>
+        </div>
+      </button>
+
       </div>
 
       <!-- MODO CÁMARA EN VIVO -->
@@ -1045,6 +1055,63 @@
           🔄 Grabar Otra Toma
         </button>
       </div>
+    </div>
+  </div>
+  <!-- ORÁCULO DE COMPETICIÓN (ANÁLISIS START LIST FNCV / RFEN) -->
+  <div id="view-oracle" class="hidden">
+    <div class="card" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🧠 Oráculo de Competición</h3>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 12px;font-size:0.78rem;" onclick="showTab('home')">✕ Salir</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-top:0;margin-bottom:12px;">
+        Sube el <strong>PDF de Inscritos (Start List)</strong> de un Autonómico FNCV o Nacional RFEN para simular finales, rivales y trofeos por clubes.
+      </p>
+
+      <div class="row">
+        <div>
+          <label style="margin-top:0;">Tu Club (Para Clasificación)</label>
+          <input type="text" id="oracleClubInput" placeholder="Ej. Ferca, Valenciano, Delfin..." oninput="localStorage.setItem('swimOracleClub', this.value)">
+        </div>
+        <div>
+          <label style="margin-top:0;">Sistema Puntos</label>
+          <select id="oracleScoringMode">
+            <option value="rfen16">RFEN / FNCV (19-16-14... Top 16)</option>
+            <option value="top8">Final A (9-7-6-5-4-3-2-1)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:4px;">
+        <div>
+          <label>Filtro Categoría / Año</label>
+          <select id="oracleAgeFilter">
+            <option value="ALL">Clasificación General (Todos)</option>
+            <option value="YEAR">Solo su Año de Nacimiento</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <label for="oraclePdfInput" class="btn-primary" style="margin:0;padding:12px 10px;font-size:0.84rem;cursor:pointer;text-transform:none;letter-spacing:0;">
+            📂 Subir PDF Inscritos
+          </label>
+          <input type="file" id="oraclePdfInput" accept="application/pdf,.pdf" class="hidden" onchange="runCompetitionOracle(event)">
+        </div>
+      </div>
+
+      <div id="oracleStatus" style="font-size:0.8rem;color:var(--accent);margin-top:12px;display:none;"></div>
+    </div>
+
+    <!-- RESULTADOS DEL ORÁCULO -->
+    <div id="oracleResultsContainer" class="hidden">
+      <div class="sub-tabs" id="oracleSubTabs" style="top:56px;">
+        <button type="button" class="sub-tab-btn active" onclick="switchOracleTab('swimmer', this)"><span>🏊</span>Mi Nadador</button>
+        <button type="button" class="sub-tab-btn" onclick="switchOracleTab('clubs', this)"><span>🏆</span>Clubes</button>
+        <button type="button" class="sub-tab-btn" onclick="switchOracleTab('scouting', this)"><span>🔍</span>Rivales</button>
+      </div>
+
+      <div id="oracle-panel-swimmer"></div>
+      <div id="oracle-panel-clubs" class="hidden"></div>
+      <div id="oracle-panel-scouting" class="hidden"></div>
     </div>
   </div>
 
@@ -1439,7 +1506,7 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  ['home','crono','manual','history','perfil','series','cascada','entrene', 'photofinish'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
+  ['home','crono','manual','history','perfil','series','cascada','entrene', 'photofinish', 'oracle'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('view-'+tab)?.classList.remove('hidden');
   document.getElementById('nav-'+tab)?.classList.add('active');
@@ -4203,6 +4270,272 @@ function stepPfFrame(deltaSec) {
   if (!replay) return;
   replay.pause();
   replay.currentTime = Math.max(0, Math.min(replay.duration || 999, replay.currentTime + deltaSec));
+}
+function openOracleView() {
+  showTab('oracle');
+  const savedClub = localStorage.getItem('swimOracleClub');
+  const inp = document.getElementById('oracleClubInput');
+  if (inp && savedClub) inp.value = savedClub;
+}
+
+function switchOracleTab(panel, btn) {
+  ['swimmer', 'clubs', 'scouting'].forEach(id => {
+    document.getElementById('oracle-panel-' + id)?.classList.toggle('hidden', id !== panel);
+  });
+  document.querySelectorAll('#oracleSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+async function runCompetitionOracle(event) {
+  const file = event.target.files && event.target.files.item(0);
+  if (!file) return;
+
+  const statusEl = document.getElementById('oracleStatus');
+  const resWrap = document.getElementById('oracleResultsContainer');
+  if (!statusEl || !resWrap) return;
+
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = '⏳ Escaneando inscritos, tiempos, años y clubes del campeonato...';
+  resWrap.classList.add('hidden');
+
+  try {
+    const buf = await file.arrayBuffer();
+    const rawText = await extractTextWithPdfJs(buf);
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    const swimmer = (typeof profiles !== 'undefined' && profiles.length > 0) ? profiles[activeIdx] : null;
+    const myClubNorm = normalizeTextForMatch(document.getElementById('oracleClubInput')?.value || '');
+    const scoringMode = document.getElementById('oracleScoringMode')?.value || 'rfen16';
+    const ageFilter = document.getElementById('oracleAgeFilter')?.value || 'ALL';
+
+    const ptsTable = scoringMode === 'top8'
+      ? Array.of(9, 7, 6, 5, 4, 3, 2, 1)
+      : Array.of(19, 16, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1);
+
+    const eventsMap = {};
+    let currentEvKey = null;
+    let currentSex = swimmer ? swimmer.sex : 'M';
+
+    for (const line of lines) {
+      const norm = normalizeTextForMatch(line);
+
+      if (!/\b4\s*x\s*\d+/.test(norm) && norm.length < 95) {
+        const evKey = detectEventKeyFromLine(norm);
+        if (evKey) {
+          currentEvKey = evKey;
+          if (/fem|muj|dama|chica/.test(norm)) currentSex = 'F';
+          else if (/masc|hom|varon|chico/.test(norm)) currentSex = 'M';
+          continue;
+        }
+      }
+
+      if (!currentEvKey) continue;
+
+      const timeMatches = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g);
+      if (!timeMatches || timeMatches.length === 0) continue;
+
+      const timeStr = timeMatches.at(-1);
+      const timeSec = parseTime(timeStr);
+      const totalDist = parseInt(currentEvKey.split('_').at(0), 10) || 100;
+      if (isNaN(timeSec) || timeSec < (totalDist / 50) * 18) continue;
+
+      let birthYear = '';
+      const y4 = line.match(/\b(199\d|200\d|201\d)\b/);
+      if (y4) birthYear = y4.at(1);
+      else {
+        const y2 = line.match(/\s(0\d|1[0-6])\s/);
+        if (y2) birthYear = '20' + y2.at(1);
+      }
+
+      const beforeTime = line.slice(0, line.lastIndexOf(timeStr)).replace(/^\d+[\.\)\s]+/, '').trim();
+      if (beforeTime.length < 5) continue;
+
+      let swimmerName = beforeTime;
+      let clubName = 'Sin club';
+      if (birthYear && beforeTime.includes(birthYear)) {
+        const parts = beforeTime.split(birthYear);
+        swimmerName = parts.at(0).trim();
+        clubName = (parts.at(1) || '').replace(/\b(25m|50m|m|f|esp|val|mad|cat|and)\b/gi, '').trim() || 'Club';
+      } else {
+        const commaSplit = beforeTime.split(/\s{2,}/);
+        if (commaSplit.length >= 2) {
+          swimmerName = commaSplit.at(0).trim();
+          clubName = commaSplit.at(-1).trim();
+        }
+      }
+
+      const bucketKey = `${currentEvKey}_${currentSex}`;
+      if (!eventsMap[bucketKey]) eventsMap[bucketKey] = [];
+      eventsMap[bucketKey].push({
+        eventKey: currentEvKey,
+        sex: currentSex,
+        name: swimmerName,
+        normName: normalizeTextForMatch(swimmerName),
+        year: birthYear,
+        club: clubName,
+        normClub: normalizeTextForMatch(clubName),
+        timeSec
+      });
+    }
+    const bucketKeys = Object.keys(eventsMap);
+    if (bucketKeys.length === 0) {
+      statusEl.innerHTML = '❌ No se pudieron extraer pruebas de inscritos en este PDF.';
+      return;
+    }
+
+    const swimmerReports = [];
+    const safeSwimmerTokens = swimmer
+      ? normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 3).map(t => t.includes('n') ? t.split('n').sort((a, b) => b.length - a.length).at(0) : t)
+      : [];
+
+    const clubScores = {};
+
+    bucketKeys.forEach(bKey => {
+      const evKey = bKey.slice(0, -2);
+      const sex = bKey.slice(-1);
+      const stroke = evKey.split('_').at(1) || 'libre';
+      const allSorted = [...eventsMap[bKey]].sort((a, b) => a.timeSec - b.timeSec);
+
+      allSorted.forEach((entry, rankIdx) => {
+        const cKey = entry.normClub || 'otros';
+        if (cKey.length < 2) return;
+        if (!clubScores[cKey]) {
+          clubScores[cKey] = {
+            name: entry.club,
+            pts: 0,
+            gold: 0,
+            silver: 0,
+            bronze: 0,
+            finalists: 0,
+            byStroke: { libre: 0, espalda: 0, braza: 0, mariposa: 0, estilos: 0 }
+          };
+        }
+        const ptsAwarded = ptsTable.at(rankIdx) || 0;
+        if (ptsAwarded > 0) {
+          clubScores[cKey].pts += ptsAwarded;
+          clubScores[cKey].finalists += 1;
+          if (clubScores[cKey].byStroke[stroke] !== undefined) {
+            clubScores[cKey].byStroke[stroke] += ptsAwarded;
+          }
+        }
+        if (rankIdx === 0) clubScores[cKey].gold++;
+        else if (rankIdx === 1) clubScores[cKey].silver++;
+        else if (rankIdx === 2) clubScores[cKey].bronze++;
+      });
+
+      if (swimmer && safeSwimmerTokens.length > 0 && sex === swimmer.sex) {
+        const listForSwimmer = (ageFilter === 'YEAR' && swimmer.year)
+          ? allSorted.filter(e => e.year === String(swimmer.year))
+          : allSorted;
+
+        const myIdx = listForSwimmer.findIndex(e => safeSwimmerTokens.every(tok => e.normName.includes(tok)));
+        if (myIdx !== -1) {
+          const me = listForSwimmer.at(myIdx);
+          const rank = myIdx + 1;
+          const totalInEv = listForSwimmer.length;
+          const cut8 = listForSwimmer.at(7)?.timeSec || null;
+          const cut3 = listForSwimmer.at(2)?.timeSec || null;
+          const rivalsAhead = listForSwimmer.slice(Math.max(0, myIdx - 2), myIdx);
+
+          swimmerReports.push({
+            evLabel: (typeof EVENTS !== 'undefined' && EVENTS[evKey]) ? EVENTS[evKey] : evKey,
+            rank,
+            totalInEv,
+            myTime: me.timeSec,
+            diffFinalA: cut8 ? (me.timeSec - cut8) : null,
+            diffPodio: cut3 ? (me.timeSec - cut3) : null,
+            rivalsAhead
+          });
+        }
+      }
+    });
+    const swPanel = document.getElementById('oracle-panel-swimmer');
+    if (swPanel) {
+      if (!swimmer || swimmerReports.length === 0) {
+        swPanel.innerHTML = `<div class="card"><p style="font-size:0.84rem;color:var(--muted);margin:0;">No aparece <strong>${swimmer ? swimmer.name : 'el nadador'}</strong> inscrito en pruebas individuales de este PDF.</p></div>`;
+      } else {
+        swPanel.innerHTML = swimmerReports.map(r => {
+          const badgeColor = r.rank <= 3 ? 'var(--green)' : (r.rank <= 8 ? 'var(--accent)' : '#fbbf24');
+          const statusTxt = r.rank <= 3 ? '🏆 EN PUESTO DE PODIO' : (r.rank <= 8 ? '🔥 EN FINAL A (TOP 8)' : `🎯 A ${r.diffFinalA ? '+' + r.diffFinalA.toFixed(2) + 's' : '?'} de Final A`);
+          const rivalsHtml = r.rivalsAhead.length
+            ? r.rivalsAhead.map(rv => `<div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--muted);padding:3px 0;"><span>⚔️ ${rv.name} (${rv.club})</span><strong style="color:var(--text);font-family:ui-monospace,monospace;">${formatTime(rv.timeSec)} (-${(r.myTime - rv.timeSec).toFixed(2)}s)</strong></div>`).join('')
+            : '<div style="font-size:0.75rem;color:var(--green);">👑 Parte como cabeza de serie nº 1</div>';
+
+          return `<div class="card" style="padding:14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:0.95rem;color:var(--text);">🏊 ${r.evLabel}</strong>
+              <span style="background:rgba(0,210,255,0.16);color:${badgeColor};padding:3px 9px;border-radius:8px;font-weight:900;font-size:0.82rem;">#${r.rank} de ${r.totalInEv}</span>
+            </div>
+            <div style="font-size:0.78rem;font-weight:800;color:${badgeColor};margin:5px 0;">${statusTxt} · Inscripción: ${formatTime(r.myTime)}</div>
+            ${r.rank > 3 && r.diffPodio ? `<div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;">🥉 Corte Podio: necesita bajar <strong>-${r.diffPodio.toFixed(2)}s</strong></div>` : ''}
+            <div style="background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:6px;">
+              <div style="font-size:0.68rem;font-weight:800;color:var(--accent);text-transform:uppercase;margin-bottom:4px;">Rivales Directos por Delante</div>
+              ${rivalsHtml}
+            </div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    const rankedClubs = Object.entries(clubScores)
+      .map(([k, v]) => ({ key: k, ...v }))
+      .filter(c => c.pts > 0)
+      .sort((a, b) => b.pts - a.pts);
+
+    const clubsPanel = document.getElementById('oracle-panel-clubs');
+    if (clubsPanel) {
+      const top12 = rankedClubs.slice(0, 12);
+      clubsPanel.innerHTML = `<div class="card" style="padding:14px;">
+        <h3 style="margin-bottom:8px;">🏆 Predicción Clasificación por Clubes</h3>
+        <p style="font-size:0.76rem;color:var(--muted);margin-top:0;margin-bottom:10px;">Proyección basada en tiempos de inscripción (${scoringMode === 'top8' ? 'Top 8' : 'Top 16 RFEN/FNCV'}):</p>
+        ${top12.map((c, i) => {
+          const isMine = myClubNorm && c.key.includes(myClubNorm);
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:${isMine ? 'rgba(0,230,118,0.16)' : 'var(--card2)'};border:1px solid ${isMine ? 'var(--green)' : 'var(--border)'};">
+            <div style="min-width:0;padding-right:8px;">
+              <strong style="font-size:0.84rem;color:${isMine ? 'var(--green)' : 'var(--text)'};">${i + 1}º ${c.name} ${isMine ? '⭐' : ''}</strong><br>
+              <small style="font-size:0.7rem;color:var(--muted);">🥇${c.gold} 🥈${c.silver} 🥉${c.bronze} · ${c.finalists} puestos puntos</small>
+            </div>
+            <span style="font-family:ui-monospace,monospace;font-weight:900;font-size:0.92rem;color:var(--accent);">${c.pts} pts</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    const scoutPanel = document.getElementById('oracle-panel-scouting');
+    if (scoutPanel) {
+      const top5Clubs = rankedClubs.slice(0, 5);
+      const strokeLabels = { libre: 'Crol', espalda: 'Espalda', braza: 'Braza', mariposa: 'Mariposa', estilos: 'Estilos' };
+
+      scoutPanel.innerHTML = `<div class="card" style="padding:14px;">
+        <h3 style="margin-bottom:8px;">🔍 Fortalezas y Debilidades (Top 5 Clubes)</h3>
+        ${top5Clubs.map(c => {
+          const entries = Object.entries(c.byStroke).sort((a, b) => b.at(1) - a.at(1));
+          const bestStroke = entries.at(0);
+          const weakStrokes = entries.filter(e => e.at(1) === 0).map(e => strokeLabels[e.at(0)]);
+          return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;font-weight:800;font-size:0.86rem;color:var(--text);">
+              <span>🏛️ ${c.name}</span>
+              <span style="color:var(--accent);">${c.pts} pts</span>
+            </div>
+            <div style="font-size:0.76rem;color:var(--green);margin-top:4px;">
+              💪 <strong>Punto fuerte:</strong> ${strokeLabels[bestStroke.at(0)]} (${bestStroke.at(1)} pts)
+            </div>
+            <div style="font-size:0.76rem;color:var(--red);margin-top:2px;">
+              🎯 <strong>Debilidad:</strong> ${weakStrokes.length ? 'Sin puntos en ' + weakStrokes.join(', ') : `Menor aporte en ${strokeLabels[entries.at(-1).at(0)]} (${entries.at(-1).at(1)} pts)`}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    statusEl.innerHTML = `✅ Análisis completado: <strong>${bucketKeys.length} pruebas</strong> y <strong>${rankedClubs.length} clubes</strong> evaluados.`;
+    resWrap.classList.remove('hidden');
+  } catch (err) {
+    console.error(err);
+    statusEl.innerHTML = `❌ Error al analizar el PDF de inscritos: ${err.message}`;
+  } finally {
+    event.target.value = '';
+  }
 }
 
 
