@@ -5835,15 +5835,14 @@ async function verifyLicenseKey(fullKey) {
     return parts.at(2) === expectedSig;
   }
 
-  // 2. Claves vendidas automáticamente por Gumroad
+  // 2. Claves vendidas automáticamente por Gumroad (vía servidor Cloudflare)
   try {
-    const resp = await fetch('https://' + '://gumroad.com', {
+    const resp = await fetch('/api/verify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ license_key: clean })
     });
     const data = await resp.json();
-    console.log('Respuesta Gumroad:', data);
     if (data && data.success === true) {
       if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) return false;
       if (typeof data.uses === 'number' && data.uses > 4) return false;
