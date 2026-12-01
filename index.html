@@ -261,6 +261,16 @@
             <span class="bento-sub" style="font-size:0.68rem;">Sesión entera</span>
           </div>
         </button>
+               <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(0,230,118,0.45);" onclick="openReactionView()">
+        <div style="display:flex;align-items:center;gap:12px;width:100%;">
+          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(0,230,118,0.16);color:var(--green);">🔊</span>
+          <div>
+            <span class="bento-title">Cámara de Salidas & Reacción</span>
+            <span class="bento-sub">Silbato, pausa aleatoria, bocina y detección por palmada</span>
+          </div>
+        </div>
+      </button>
+
       </div>
     </div>
   </div>
@@ -1105,6 +1115,63 @@
     </div>
   </div>
 
+  <!-- SIMULADOR CÁMARA DE SALIDAS Y TIEMPO DE REACCIÓN -->
+  <div id="view-reaction" class="hidden">
+    <div class="card" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;">🔊 Cámara de Salidas</h3>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 12px;font-size:0.78rem;" onclick="closeReactionView()">✕ Salir</button>
+      </div>
+      <p style="font-size:0.8rem;color:var(--muted);margin-top:0;margin-bottom:12px;">
+        Silbato de juez ➔ <em>«Preparados»</em> ➔ Pausa aleatoria (1.5s - 3.0s) ➔ Bocina. <strong>Da una palmada al oír la bocina.</strong>
+      </p>
+
+      <!-- CONTROL DE SENSIBILIDAD DEL MICRÓFONO -->
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;margin-bottom:4px;">
+          <span style="font-weight:700;color:var(--text);">🎙️ Sensibilidad de Palmada</span>
+          <span id="rtSensLabel" style="color:var(--accent);font-weight:800;">Media (65%)</span>
+        </div>
+        <input type="range" id="rtSensitivity" min="25" max="95" value="65" style="margin:0;padding:0;height:24px;" oninput="updateRtSensLabel(this.value)">
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+          <span style="font-size:0.68rem;color:var(--muted);">Nivel ruido:</span>
+          <div style="flex:1;height:6px;background:var(--border);border-radius:99px;overflow:hidden;">
+            <div id="rtMicMeter" style="width:0%;height:100%;background:var(--green);transition:width 0.05s;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA PRINCIPAL DE ESTADO Y RESULTADO -->
+      <div id="rtStatusCard" style="background:var(--card2);border:2px solid var(--border);border-radius:18px;padding:24px 14px;text-align:center;margin-bottom:12px;transition:all 0.2s;">
+        <div id="rtStateBadge" style="font-size:0.78rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:6px;">
+          LISTO PARA SALIR
+        </div>
+        <div id="rtMainDisplay" style="font-family:ui-monospace,monospace;font-size:2.6rem;font-weight:900;color:var(--text);line-height:1.1;">
+          0.00s
+        </div>
+        <div id="rtSubDisplay" style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+          Pulsa «Preparados» y atiende al silbato
+        </div>
+      </div>
+
+      <button type="button" id="btnRtStart" class="btn-green" style="padding:16px;font-size:1.05rem;margin:0;" onclick="startReactionSequence()">
+        🎙️ PREPARADOS (INICIAR)
+      </button>
+      <button type="button" id="btnRtCancel" class="btn-red hidden" style="padding:16px;font-size:1rem;margin:0;" onclick="cancelReactionSequence()">
+        ⏹ CANCELAR SECUENCIA
+      </button>
+    </div>
+
+    <!-- RESUMEN DE LA SESIÓN DE SALIDAS -->
+    <div id="rtSessionCard" class="card hidden" style="padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:0.88rem;">⚡ Intentos de esta sesión</h3>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:4px 10px;font-size:0.72rem;" onclick="clearReactionSession()">Limpiar</button>
+      </div>
+      <div id="rtStatsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"></div>
+      <div id="rtHistoryList"></div>
+    </div>
+  </div>
 
 
   <!-- PERFILES Y ACTUALIZACIÓN JSON -->
@@ -1497,7 +1564,7 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
-  ['home','crono','manual','history','perfil','series','cascada','entrene', 'photofinish', 'oracle'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
+  ['home','crono','manual','history','perfil','series','cascada','entrene', 'photofinish', 'oracle', 'reaction'].forEach(v => document.getElementById('view-'+v)?.classList.add('hidden'));
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('view-'+tab)?.classList.remove('hidden');
   document.getElementById('nav-'+tab)?.classList.add('active');
@@ -4653,6 +4720,304 @@ function recalcOracleResults() {
   if (resWrap) resWrap.classList.remove('hidden');
 }
 
+let rtAudioCtx = null;
+let rtMicStream = null;
+let rtAnalyser = null;
+let rtRafId = null;
+let rtHoldTimeout = null;
+let rtState = 'idle';
+let rtHornTime = 0;
+let rtAttempts = [];
+
+function updateRtSensLabel(val) {
+  const lbl = document.getElementById('rtSensLabel');
+  if (!lbl) return;
+  let txt = 'Media';
+  if (val >= 80) txt = 'Alta (Muy sensible)';
+  else if (val <= 45) txt = 'Baja (Piscina ruidosa)';
+  lbl.textContent = `${txt} (${val}%)`;
+}
+
+async function openReactionView() {
+  showTab('reaction');
+  await initReactionMic();
+}
+
+function closeReactionView() {
+  cancelReactionSequence();
+  if (rtRafId) cancelAnimationFrame(rtRafId);
+  if (rtMicStream) {
+    rtMicStream.getTracks().forEach(t => t.stop());
+    rtMicStream = null;
+  }
+  document.getElementById('view-reaction')?.classList.add('hidden');
+  showTab('home');
+}
+
+async function initReactionMic() {
+  try {
+    if (!rtAudioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      rtAudioCtx = new AudioCtx();
+    }
+    if (rtAudioCtx.state === 'suspended') await rtAudioCtx.resume();
+
+    if (!rtMicStream) {
+      rtMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      const source = rtAudioCtx.createMediaStreamSource(rtMicStream);
+      rtAnalyser = rtAudioCtx.createAnalyser();
+      rtAnalyser.fftSize = 512;
+      source.connect(rtAnalyser);
+    }
+    monitorReactionMic();
+  } catch (err) {
+    alert('⚠️ Necesitas permitir el acceso al micrófono para detectar la palmada.');
+  }
+}
+
+function playRefereeWhistle(durationSec = 0.85) {
+  if (!rtAudioCtx) return;
+  const now = rtAudioCtx.currentTime;
+  const osc = rtAudioCtx.createOscillator();
+  const lfo = rtAudioCtx.createOscillator();
+  const lfoGain = rtAudioCtx.createGain();
+  const mainGain = rtAudioCtx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(2850, now);
+  osc.frequency.linearRampToValueAtTime(3050, now + 0.15);
+
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(38, now);
+  lfoGain.gain.setValueAtTime(95, now);
+
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+
+  mainGain.gain.setValueAtTime(0.001, now);
+  mainGain.gain.linearRampToValueAtTime(0.55, now + 0.05);
+  mainGain.gain.setValueAtTime(0.55, now + durationSec - 0.08);
+  mainGain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+  osc.connect(mainGain);
+  mainGain.connect(rtAudioCtx.destination);
+
+  osc.start(now);
+  lfo.start(now);
+  osc.stop(now + durationSec);
+  lfo.stop(now + durationSec);
+}
+
+function playStartHorn(durationSec = 0.38) {
+  if (!rtAudioCtx) return;
+  const now = rtAudioCtx.currentTime;
+  const osc1 = rtAudioCtx.createOscillator();
+  const osc2 = rtAudioCtx.createOscillator();
+  const gain = rtAudioCtx.createGain();
+
+  osc1.type = 'sawtooth';
+  osc2.type = 'square';
+  osc1.frequency.setValueAtTime(440, now);
+  osc2.frequency.setValueAtTime(880, now);
+
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.7, now + 0.02);
+  gain.gain.setValueAtTime(0.7, now + durationSec - 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+  osc1.connect(gain);
+  osc2.connect(gain);
+  gain.connect(rtAudioCtx.destination);
+
+  osc1.start(now);
+  osc2.start(now);
+  osc1.stop(now + durationSec);
+  osc2.stop(now + durationSec);
+}
+async function startReactionSequence() {
+  await initReactionMic();
+  if (!rtAnalyser) return;
+
+  clearTimeout(rtHoldTimeout);
+  rtState = 'whistle';
+
+  document.getElementById('btnRtStart')?.classList.add('hidden');
+  document.getElementById('btnRtCancel')?.classList.remove('hidden');
+
+  const card = document.getElementById('rtStatusCard');
+  const badge = document.getElementById('rtStateBadge');
+  const main = document.getElementById('rtMainDisplay');
+  const sub = document.getElementById('rtSubDisplay');
+
+  if (card) card.style.borderColor = '#fbbf24';
+  if (badge) { badge.textContent = '📢 SILBATO DE JUEZ'; badge.style.color = '#fbbf24'; }
+  if (main) { main.textContent = 'SUBE AL POYETE'; main.style.fontSize = '1.65rem'; main.style.color = '#fbbf24'; }
+  if (sub) sub.textContent = 'Escucha el silbato y prepárate...';
+
+  playRefereeWhistle(0.85);
+
+  rtHoldTimeout = setTimeout(() => {
+    if (rtState !== 'whistle') return;
+    rtState = 'set';
+
+    if (badge) { badge.textContent = '⚠️ PREPARADOS...'; badge.style.color = '#fb923c'; }
+    if (main) { main.textContent = 'QUIETO...'; main.style.fontSize = '2.1rem'; main.style.color = '#fb923c'; }
+    if (sub) sub.textContent = 'No te muevas hasta oír la bocina';
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('Preparados');
+      u.lang = 'es-ES';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    const randomDelayMs = 1500 + Math.floor(Math.random() * 1500);
+
+    rtHoldTimeout = setTimeout(() => {
+      if (rtState !== 'set') return;
+      rtState = 'go';
+      rtHornTime = performance.now();
+      playStartHorn(0.38);
+
+      if (card) card.style.borderColor = 'var(--green)';
+      if (badge) { badge.textContent = '🟢 ¡SALIDA!'; badge.style.color = 'var(--green)'; }
+      if (main) { main.textContent = '¡YA!'; main.style.fontSize = '2.8rem'; main.style.color = 'var(--green)'; }
+      if (sub) sub.textContent = 'Esperando tu palmada...';
+    }, randomDelayMs);
+  }, 1150);
+}
+
+function cancelReactionSequence() {
+  clearTimeout(rtHoldTimeout);
+  rtState = 'idle';
+  document.getElementById('btnRtCancel')?.classList.add('hidden');
+  document.getElementById('btnRtStart')?.classList.remove('hidden');
+
+  const card = document.getElementById('rtStatusCard');
+  const badge = document.getElementById('rtStateBadge');
+  const main = document.getElementById('rtMainDisplay');
+  const sub = document.getElementById('rtSubDisplay');
+  if (card) card.style.borderColor = 'var(--border)';
+  if (badge) { badge.textContent = 'LISTO PARA SALIR'; badge.style.color = 'var(--muted)'; }
+  if (main) { main.textContent = '0.00s'; main.style.fontSize = '2.6rem'; main.style.color = 'var(--text)'; }
+  if (sub) sub.textContent = 'Pulsa «Preparados» para repetir';
+}
+
+function monitorReactionMic() {
+  if (!rtAnalyser) return;
+  const data = new Uint8Array(rtAnalyser.fftSize);
+
+  const loop = () => {
+    rtAnalyser.getByteTimeDomainData(data);
+    let maxPeak = 0;
+    for (let i = 0; i < data.length; i++) {
+      const amp = Math.abs(data[i] - 128) / 128;
+      if (amp > maxPeak) maxPeak = amp;
+    }
+
+    const meter = document.getElementById('rtMicMeter');
+    if (meter) meter.style.width = Math.min(100, Math.round(maxPeak * 140)) + '%';
+
+    const sens = parseInt(document.getElementById('rtSensitivity')?.value || '65', 10);
+    const threshold = 0.85 - (sens / 100) * 0.75;
+
+    if (maxPeak >= threshold) {
+      const now = performance.now();
+
+      if (rtState === 'set') {
+        clearTimeout(rtHoldTimeout);
+        rtState = 'idle';
+        registerReactionResult(-0.15, true);
+      } else if (rtState === 'go' && (now - rtHornTime) >= 95) {
+        rtState = 'idle';
+        const rtSec = (now - rtHornTime) / 1000;
+        registerReactionResult(rtSec, false);
+      }
+    }
+
+    rtRafId = requestAnimationFrame(loop);
+  };
+
+  rtRafId = requestAnimationFrame(loop);
+}
+function registerReactionResult(rtSec, isFalseStart) {
+  document.getElementById('btnRtCancel')?.classList.add('hidden');
+  document.getElementById('btnRtStart')?.classList.remove('hidden');
+
+  const card = document.getElementById('rtStatusCard');
+  const badge = document.getElementById('rtStateBadge');
+  const main = document.getElementById('rtMainDisplay');
+  const sub = document.getElementById('rtSubDisplay');
+
+  if (isFalseStart) {
+    if (typeof playBeep === 'function') playBeep(220, 0.45);
+    if (card) card.style.borderColor = 'var(--red)';
+    if (badge) { badge.textContent = '🚨 DESCALIFICADO'; badge.style.color = 'var(--red)'; }
+    if (main) { main.textContent = 'SALIDA NULA'; main.style.fontSize = '2rem'; main.style.color = 'var(--red)'; }
+    if (sub) sub.textContent = 'Palmada detectada antes de sonar la bocina';
+    rtAttempts.unshift({ rt: null, falseStart: true, time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+  } else {
+    let rating = '✅ Buena reacción';
+    let color = 'var(--accent)';
+    if (rtSec <= 0.58) { rating = '⚡ ¡EXPLOSIVA! Nivel Final Nacional'; color = 'var(--green)'; }
+    else if (rtSec <= 0.68) { rating = '🔥 Muy rápida (Competitiva)'; color = 'var(--green)'; }
+    else if (rtSec > 0.80) { rating = '🐢 Lenta, intenta anticipar el foco'; color = '#fbbf24'; }
+
+    if (card) card.style.borderColor = color;
+    if (badge) { badge.textContent = '⏱️ TIEMPO DE REACCIÓN'; badge.style.color = color; }
+    if (main) { main.textContent = `${rtSec.toFixed(2)}s`; main.style.fontSize = '2.8rem'; main.style.color = color; }
+    if (sub) sub.textContent = rating;
+
+    rtAttempts.unshift({ rt: parseFloat(rtSec.toFixed(2)), falseStart: false, time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) });
+  }
+
+  renderReactionSession();
+}
+
+function renderReactionSession() {
+  const box = document.getElementById('rtSessionCard');
+  const grid = document.getElementById('rtStatsGrid');
+  const list = document.getElementById('rtHistoryList');
+  if (!box || !grid || !list) return;
+
+  if (rtAttempts.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  box.classList.remove('hidden');
+  const valid = rtAttempts.filter(a => !a.falseStart).map(a => a.rt);
+  const best = valid.length ? Math.min(...valid).toFixed(2) + 's' : '--';
+  const avg = valid.length ? (valid.reduce((s, v) => s + v, 0) / valid.length).toFixed(2) + 's' : '--';
+
+  grid.innerHTML = `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MEJOR REACCIÓN</div>
+      <div style="font-size:1.05rem;font-weight:900;font-family:ui-monospace,monospace;color:var(--green);">${best}</div>
+    </div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;">
+      <div style="font-size:0.62rem;font-weight:800;color:var(--muted);text-transform:uppercase;">MEDIA SESIÓN</div>
+      <div style="font-size:1.05rem;font-weight:900;font-family:ui-monospace,monospace;color:var(--accent);">${avg}</div>
+    </div>
+  `;
+
+  list.innerHTML = rtAttempts.slice(0, 6).map((a, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border);font-size:0.8rem;">
+      <span style="color:var(--muted);">#${rtAttempts.length - i} · ${a.time}</span>
+      <strong style="font-family:ui-monospace,monospace;color:${a.falseStart ? 'var(--red)' : 'var(--text)'};">
+        ${a.falseStart ? '🚨 SALIDA NULA' : `${a.rt.toFixed(2)}s`}
+      </strong>
+    </div>
+  `).join('');
+}
+
+function clearReactionSession() {
+  rtAttempts = [];
+  renderReactionSession();
+}
 
 
    
