@@ -5821,40 +5821,75 @@ async function computeLicenseSignature(codeBase) {
 
 const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
 
-async function verifyLicenseKey(fullKey) {
+const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
+
+async function verifyLicenseKey(fullKey, returnReason = false) {
   const clean = String(fullKey || '').trim().toUpperCase();
-  if (!clean) return false;
+  if (!clean) return returnReason ? 'Clave vacía' : false;
 
   // 1. Claves propias manuales / admin (SWIM-NOMBRE-FIRMA6)
   if (clean.startsWith('SWIM-')) {
     const parts = clean.split('-');
     if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) {
-      return false;
+      return returnReason ? 'Formato SWIM incorrecto' : false;
     }
     const expectedSig = await computeLicenseSignature(parts.at(0) + '-' + parts.at(1));
-    return parts.at(2) === expectedSig;
+    const ok = parts.at(2) === expectedSig;
+    return returnReason ? (ok ? 'OK' : 'Firma SWIM no coincide') : ok;
   }
 
-  // 2. Claves vendidas automáticamente por Gumroad (vía servidor Cloudflare)
+  // 2. Comprobar con Gumroad (primero vía Cloudflare /api/verify y si no, directo a Gumroad)
+  let data = null;
   try {
     const resp = await fetch('/api/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ license_key: clean })
     });
-    const data = await resp.json();
-    if (data && data.success === true) {
-      if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) return false;
-      if (typeof data.uses === 'number' && data.uses > 4) return false;
-      return true;
+    if (resp.ok) data = await resp.json();
+  } catch (e) {}
+
+  if (!data) {
+    try {
+      const resp2 = await fetch('https://' + '://gumroad.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
+      });
+      data = await resp2.json();
+    } catch (err) {
+      if (localStorage.getItem('swimtrack_pro_license') === clean) return returnReason ? 'OK' : true;
+      return returnReason ? 'Sin conexión con servidor Gumroad' : false;
     }
-  } catch (e) {
-    if (localStorage.getItem('swimtrack_pro_license') === clean) return true;
   }
 
-  return false;
+  if (data && data.success === true) {
+    if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) {
+      return returnReason ? 'Compra reembolsada o anulada' : false;
+    }
+    if (typeof data.uses === 'number' && data.uses > 4) {
+      return returnReason ? 'Límite de dispositivos superado' : false;
+    }
+    return returnReason ? 'OK' : true;
+  }
+
+  return returnReason ? (data && data.message ? data.message : 'Gumroad no reconoce esa clave') : false;
 }
 
+async function activateSwimTrackLicense() {
+  const input = document.getElementById('licKeyInput');
+  const key = input ? input.value.trim().toUpperCase() : '';
+  if (!key) return alert('Introduce tu clave de licencia.');
+
+  const result = await verifyLicenseKey(key, true);
+  if (result !== 'OK') {
+    return alert('❌ No se pudo activar: ' + result);
+  }
+
+  localStorage.setItem('swimtrack_pro_license', key);
+  closeLicenseModal();
+  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Gracias por tu compra.');
+}
 
 function closeLicenseModal() {
   const overlay = document.getElementById('licenseLockOverlay');
@@ -5905,20 +5940,7 @@ async function checkSwimTrackLicense() {
   }
 }
 
-async function activateSwimTrackLicense() {
-  const input = document.getElementById('licKeyInput');
-  const key = input ? input.value.trim().toUpperCase() : '';
-  if (!key) return alert('Introduce tu clave de licencia.');
 
-  const isValid = await verifyLicenseKey(key);
-  if (!isValid) {
-    return alert('❌ Clave de licencia no válida. Comprueba que esté escrita exactamente como la recibiste.');
-  }
-
-  localStorage.setItem('swimtrack_pro_license', key);
-  closeLicenseModal();
-  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Gracias por tu compra.');
-}
 
 window.generarClaveCliente = async function(nombreCliente) {
   const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
