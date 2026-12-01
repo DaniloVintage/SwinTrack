@@ -5825,7 +5825,7 @@ async function verifyLicenseKey(fullKey) {
   const clean = String(fullKey || '').trim().toUpperCase();
   if (!clean) return false;
 
-  // 1. Si es una clave manual/admin propia (formato SWIM-NOMBRE-FIRMA6)
+  // 1. Claves propias manuales / admin (SWIM-NOMBRE-FIRMA6)
   if (clean.startsWith('SWIM-')) {
     const parts = clean.split('-');
     if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) {
@@ -5835,7 +5835,7 @@ async function verifyLicenseKey(fullKey) {
     return parts.at(2) === expectedSig;
   }
 
-  // 2. Si es una clave oficial vendida por Gumroad
+  // 2. Claves vendidas automáticamente por Gumroad
   try {
     const resp = await fetch('https://' + '://gumroad.com', {
       method: 'POST',
@@ -5843,19 +5843,19 @@ async function verifyLicenseKey(fullKey) {
       body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
     });
     const data = await resp.json();
+    console.log('Respuesta Gumroad:', data);
     if (data && data.success === true) {
-      // Evita claves devueltas o compartidas en más de 3 dispositivos
       if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) return false;
       if (typeof data.uses === 'number' && data.uses > 4) return false;
       return true;
     }
   } catch (e) {
-    // Si ya estaba validada en este dispositivo, permitir uso sin internet
     if (localStorage.getItem('swimtrack_pro_license') === clean) return true;
   }
 
   return false;
 }
+
 
 function closeLicenseModal() {
   const overlay = document.getElementById('licenseLockOverlay');
