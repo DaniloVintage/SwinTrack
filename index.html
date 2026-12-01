@@ -3689,19 +3689,23 @@ function showWorkoutReport() {
 function shareWorkoutReportWhatsApp() {
   if (!woSessionLog) return;
   let totalMeters = 0;
-  let lines = [`🏊‍♂️ *REPORTE DE ENTRENAMIENTO - SwimTrack Pro*`, `📅 Fecha: ${woSessionLog.dateStr} (${woSessionLog.timeStr})`, ``];
+  let lines = [
+    '🏊‍♂️ *REPORTE DE ENTRENAMIENTO - SwimTrack Pro*',
+    '📅 Fecha: ' + woSessionLog.dateStr + ' (' + woSessionLog.timeStr + ')',
+    ''
+  ];
 
   woSessionLog.blocks.forEach((b, bIdx) => {
     const dist = parseInt(String(b.event || '').split('_').at(0), 10) || 50;
     const poolTxt = b.pool === 'p50' ? '50m' : '25m';
     totalMeters += b.seriesRecords.length * dist;
-    lines.push(`*Bloque ${bIdx + 1}: ${b.seriesRecords.length}/${b.plannedSeries}x${b.eventLabel} (${poolTxt})*`);
+    lines.push('*Bloque ' + (bIdx + 1) + ': ' + b.seriesRecords.length + '/' + b.plannedSeries + 'x' + b.eventLabel + ' (' + poolTxt + ')*');
 
     const bySwimmer = {};
     b.seriesRecords.forEach(sr => {
       sr.results.forEach(res => {
         if (!bySwimmer[res.name]) bySwimmer[res.name] = [];
-        bySwimmer[res.name].push(`S${sr.serie}: ${formatTime(res.timeSec)}`);
+        bySwimmer[res.name].push('S' + sr.serie + ': ' + formatTime(res.timeSec));
       });
     });
 
@@ -3709,16 +3713,24 @@ function shareWorkoutReportWhatsApp() {
       const rawTimes = b.seriesRecords.flatMap(sr => sr.results.filter(r => r.name === swName).map(r => r.timeSec));
       const best = Math.min(...rawTimes);
       const avg = rawTimes.reduce((a, c) => a + c, 0) / rawTimes.length;
-      lines.push(`• *${swName}*: ${arr.join(' | ')}`);
-      lines.push(`  🏆 Mejor: ${formatTime(best)} · 📊 Media: ${formatTime(avg)}`);
+      lines.push('• *' + swName + '*: ' + arr.join(' | '));
+      lines.push('  🏆 Mejor: ' + formatTime(best) + ' · 📊 Media: ' + formatTime(avg));
     });
-    lines.push(``);
+    lines.push('');
   });
 
-  lines.splice(2, 0, `📏 Volumen total: *${totalMeters} metros*`);
-  const msg = encodeURIComponent(lines.join('\n'));
-  window.open(`https://wa.me{msg}`, '_blank');
+  lines.splice(2, 0, '📏 Volumen total: *' + totalMeters + ' metros*');
+  const fullText = lines.join('\n');
+
+  // En móvil abre directamente la hoja nativa para elegir WhatsApp; en PC abre ://whatsapp.com
+  if (navigator.share) {
+    navigator.share({ title: 'Reporte Entrene SwimTrack', text: fullText }).catch(() => {});
+  } else {
+    const waUrl = 'https://' + '://whatsapp.com/send?text=' + encodeURIComponent(fullText);
+    window.open(waUrl, '_blank');
+  }
 }
+
 
 function exportWorkoutReportPDF() {
   const repBody = document.getElementById('woReportBody')?.innerHTML || '';
