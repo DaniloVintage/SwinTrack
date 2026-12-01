@@ -182,14 +182,14 @@
     </div>
 
 
-    <!-- BLOQUE 1: COMPETICIÓN Y CONTROL DE MARCAS -->
+        <!-- BLOQUE 1: COMPETICIÓN Y CONTROL DE MARCAS -->
     <div class="card" style="padding:16px;margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);">🏁 Competición y Marcas</span>
+        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);">🏁 Competición y Análisis</span>
         <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">WAQ & RFEN</span>
       </div>
 
-      <button class="bento-card bento-hero" style="width:100%;margin-bottom:10px;min-height:96px;" onclick="showTab('crono')">
+      <button class="bento-card bento-hero" style="width:100%;margin-bottom:10px;min-height:92px;" onclick="showTab('crono')">
         <div style="display:flex;align-items:center;gap:14px;width:100%;">
           <span class="bento-icon" style="margin:0;width:48px;height:48px;font-size:1.65rem;flex-shrink:0;">⏱️</span>
           <div>
@@ -199,36 +199,21 @@
         </div>
       </button>
 
-      <button class="bento-card bento-blue" style="width:100%;min-height:68px;padding:12px 14px;" onclick="showTab('manual')">
-        <div style="display:flex;align-items:center;gap:12px;width:100%;">
-          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;">🔢</span>
-          <div>
-            <span class="bento-title">Marca Manual & Calculadoras</span>
-            <span class="bento-sub">Comprobar mínimas, puntos WAQ y tabla de paso</span>
-          </div>
-        </div>
-      </button>
-             <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(255,59,92,0.4);" onclick="openPhotoFinish()">
-        <div style="display:flex;align-items:center;gap:12px;width:100%;">
-          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(255,59,92,0.16);color:var(--red);">🎥</span>
-          <div>
-            <span class="bento-title">Photo-Finish & Cámara Lenta</span>
-            <span class="bento-sub">Vídeo con crono, línea láser y análisis 0.25x</span>
-          </div>
-        </div>
-      </button>
-       
-      <button class="bento-card" style="width:100%;min-height:68px;padding:12px 14px;margin-top:10px;border-color:rgba(168,85,247,0.45);" onclick="openOracleView()">
-        <div style="display:flex;align-items:center;gap:12px;width:100%;">
-          <span class="bento-icon" style="margin:0;width:38px;height:38px;font-size:1.3rem;flex-shrink:0;background:rgba(168,85,247,0.18);color:#c084fc;">🧠</span>
-          <div>
-            <span class="bento-title">Oráculo de Competición (Start List)</span>
-            <span class="bento-sub">Rivales, Final A, Podio y Clasificación por Clubes</span>
-          </div>
-        </div>
-      </button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(255,59,92,0.4);" onclick="openPhotoFinish()">
+          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(255,59,92,0.16);color:var(--red);">🎥</span>
+          <span class="bento-title">Photo-Finish</span>
+          <span class="bento-sub">Vídeo 0.25x y láser</span>
+        </button>
 
+        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(168,85,247,0.45);" onclick="openOracleView()">
+          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(168,85,247,0.18);color:#c084fc;">🧠</span>
+          <span class="bento-title">Oráculo</span>
+          <span class="bento-sub">Start List y rivales</span>
+        </button>
+      </div>
     </div>
+
 
     <!-- BLOQUE 2: ENTRENAMIENTOS EN PISCINA -->
     <div class="card" style="padding:16px;">
