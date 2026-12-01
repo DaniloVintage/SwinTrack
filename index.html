@@ -862,7 +862,7 @@
       <details class="modern-acc" id="evolutionChartAcc" ontoggle="if(this.open && typeof renderHistory==='function') renderHistory()">
         <summary>📈 Gráfica de Evolución y Progresión</summary>
         <div class="acc-body" style="padding-top:8px;">
-          <div class="row">
+                    <div class="row">
             <div>
               <label style="margin-top:0;">Piscina</label>
               <select id="hFilterPool" onchange="renderHistory()">
@@ -875,6 +875,7 @@
               <select id="hFilterEvent" class="event-selector" onchange="renderHistory()"></select>
             </div>
           </div>
+
 
           <div id="pbBanner" class="badge-ok hidden" style="margin-top:10px;"></div>
           <div id="evolutionSummaryBox" style="margin-top:8px;"></div>
@@ -1788,10 +1789,11 @@ function setHistoryGroupMode(mode, btn) {
 function renderHistory() {
   if (profiles.length === 0) return;
   const p = profiles[activeIdx];
-  const filterEv = document.getElementById('hFilterEvent').value;
-  const filterPool = document.getElementById('hFilterPool').value;
+  const filterEv = document.getElementById('hFilterEvent')?.value || '100_libre';
+  const filterPool = document.getElementById('hFilterPool')?.value || 'p50';
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
   renderMinimasRadar();
+
 
     // 1. MEJORES MARCAS PERSONALES (PB) CON FILTROS Y ACORDEONES DESPLEGABLES
   const pbContainer = document.getElementById('pbTableContainer');
