@@ -822,40 +822,49 @@
     </div>
 
 
-        <!-- PANEL 1: MEJORES MARCAS PERSONALES (PB) CON FILTROS Y DESPLEGABLES -->
+           <!-- PANEL 1: MEJORES MARCAS PERSONALES (PB) -->
     <div id="stats-panel-pb">
-      <div class="card">
-             
-
-        <h3>🏆 Mejores Marcas Personales (PB)</h3>
-        <div class="row">
-          <div>
-            <label style="margin-top:0;">Temporada</label>
-            <select id="pbFilterSeason" onchange="renderHistory()">
-              <option value="ALL">Todas (Histórico)</option>
-              <option value="2026-2027">2026-2027</option>
-              <option value="2025-2026">2025-2026</option>
-              <option value="2027-2028">2027-2028</option>
-            </select>
-          </div>
-          <div>
-            <label style="margin-top:0;">Piscina</label>
-            <select id="pbFilterPool" onchange="renderHistory()">
-              <option value="ALL">Todas (25m y 50m)</option>
-              <option value="p50">50 metros</option>
-              <option value="p25">25 metros</option>
-            </select>
-          </div>
+      <!-- PODIO TOP 3 PUNTUACIONES WAQ (SIEMPRE VISIBLE) -->
+      <div class="card" style="padding:14px 16px;margin-bottom:12px;">
+        <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent);margin-bottom:8px;">
+          🏅 Podio Mejores Puntuaciones WAQ
         </div>
-
-        <label>Filtrar por Prueba</label>
-        <select id="pbFilterEvent" onchange="renderHistory()">
-          <option value="ALL">Todas las pruebas</option>
-        </select>
-
-        <div id="pbTableContainer" style="margin-top:14px;"></div>
+        <div id="top3WaqPodioContainer"></div>
       </div>
+
+      <!-- LISTADO COMPLETO DE MEJORES MARCAS (PLEGADO POR DEFECTO) -->
+      <details class="modern-acc" id="pbListAccordion">
+        <summary>🏆 Todas las Mejores Marcas (PB)</summary>
+        <div class="acc-body" style="padding-top:8px;">
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <label style="margin-top:0;">Temporada</label>
+              <select id="pbFilterSeason" onchange="renderHistory()">
+                <option value="ALL">Todas (Histórico)</option>
+                <option value="2026-2027">2026-2027</option>
+                <option value="2025-2026">2025-2026</option>
+                <option value="2027-2028">2027-2028</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Piscina</label>
+              <select id="pbFilterPool" onchange="renderHistory()">
+                <option value="ALL">Ambas (50m y 25m)</option>
+                <option value="p50">50 metros</option>
+                <option value="p25">25 metros</option>
+              </select>
+            </div>
+          </div>
+          <label style="margin-top:4px;">Filtrar por Prueba</label>
+          <select id="pbFilterEvent" onchange="renderHistory()" style="margin-bottom:12px;">
+            <option value="ALL">Todas las pruebas</option>
+          </select>
+
+          <div id="pbTableContainer"></div>
+        </div>
+      </details>
     </div>
+
 
             <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
     <div id="stats-panel-chart" class="hidden">
@@ -1818,6 +1827,46 @@ function renderHistory() {
   const filterPool = document.getElementById('hFilterPool')?.value || 'p50';
   const swimmerRecords = historyData.filter(h => h.swimmerId === p.id);
   renderMinimasRadar();
+     // PODIO TOP 3 MEJORES PUNTUACIONES WAQ (SIEMPRE VISIBLE EN MEJORES)
+  const podioBox = document.getElementById('top3WaqPodioContainer');
+  if (podioBox) {
+    if (swimmerRecords.length === 0) {
+      podioBox.innerHTML = '<p style="font-size:0.8rem;color:var(--muted);margin:0;">Sin marcas guardadas todavía.</p>';
+    } else {
+      // Quedarse con la mejor puntuación por combinación prueba + piscina
+      const bestMap = {};
+      swimmerRecords.forEach(r => {
+        const k = `${r.pool}_${r.event}`;
+        const pts = parseInt(r.pts) || 0;
+        if (!bestMap[k] || pts > (parseInt(bestMap[k].pts) || 0)) {
+          bestMap[k] = r;
+        }
+      });
+
+      const top3Waq = Object.values(bestMap)
+        .sort((a, b) => (parseInt(b.pts) || 0) - (parseInt(a.pts) || 0))
+        .slice(0, 3);
+
+      const medals = ['🥇', '🥈', '🥉'];
+      podioBox.innerHTML = top3Waq.map((r, i) => {
+        const evName = EVENTS[r.event] || r.event;
+        const poolTxt = r.pool === 'p50' ? '50m' : '25m';
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:8px 11px;margin-bottom:${i < top3Waq.length - 1 ? '6px' : '0'};">
+            <div style="min-width:0;padding-right:8px;">
+              <strong style="font-size:0.84rem;color:var(--text);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${medals[i]} ${evName} (${poolTxt})
+              </strong>
+              <small style="font-size:0.72rem;color:var(--muted);">⏱️ ${formatTime(r.timeSec)} · 📅 ${r.date || ''}</small>
+            </div>
+            <span style="background:rgba(0,210,255,0.16);color:var(--accent);border:1px solid rgba(0,210,255,0.3);padding:4px 9px;border-radius:8px;font-family:ui-monospace,monospace;font-weight:900;font-size:0.84rem;flex-shrink:0;">
+              ${r.pts} pts
+            </span>
+          </div>`;
+      }).join('');
+    }
+  }
+
 
 
     // 1. MEJORES MARCAS PERSONALES (PB) CON FILTROS Y ACORDEONES DESPLEGABLES
