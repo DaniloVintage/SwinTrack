@@ -2233,57 +2233,15 @@ function renderHistory() {
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
          
-                let splitsHtml = '';
-        if (h.splits && h.splits.length > 0) {
-          const totalDist = parseInt(String(h.event || '').split('_').at(0), 10) || h.splits.at(-1).dist;
-          const avgRacePace50 = (h.timeSec / totalDist) * 50;
-
-          // 1. Ordenar parciales oficiales y alinear distancia real si algún PDF desplazó etiquetas de columna
-          const rawOrdered = [...h.splits].sort((a, b) => a.dist - b.dist);
-          const officialAligned = rawOrdered.map((s, idx) => {
-            let realDist = s.dist;
-            const expectedDist = Math.round((s.cum / h.timeSec) * totalDist / 25) * 25;
-            if (expectedDist >= 50 && expectedDist <= totalDist && Math.abs(expectedDist - s.dist) >= 50) {
-              const prevD = idx === 0 ? 0 : rawOrdered[idx - 1].dist;
-              if (expectedDist > prevD) realDist = expectedDist;
-            }
-            return { officialDist: s.dist, realDist, cum: s.cum };
-          });
-
-          // 2. Calcular cada tramo oficial y extrapolar internamente los 50m faltantes (sin mostrarlos)
-          const officialSegments = [];
-          const extrapolated50s = [];
-
-          officialAligned.forEach((s, idx) => {
-            const prevCum = idx === 0 ? 0 : officialAligned[idx - 1].cum;
-            const prevRealDist = idx === 0 ? 0 : officialAligned[idx - 1].realDist;
-            const segDist = Math.max(25, s.realDist - prevRealDist);
-            const segTime = parseFloat((s.cum - prevCum).toFixed(2));
-            const pace50 = parseFloat(((segTime / segDist) * 50).toFixed(2));
-
-            officialSegments.push({
-              dist: s.officialDist,
-              realDist: s.realDist,
-              segDist,
-              cum: s.cum,
-              lap: segTime,
-              pace50
-            });
-
-            // Extrapolar internamente tramos de 50m ocultos para el cálculo exacto de regularidad
-            const steps50 = Math.max(1, Math.round(segDist / 50));
-            for (let k = 0; k < steps50; k++) {
-              extrapolated50s.push({
-                isStart: idx === 0 && k === 0,
-                pace50
-              });
-            }
-          });
-
-          // 3. Calcular regularidad usando la curva extrapolada completa (excluyendo primer 50m de salida)
-          const swim50s = extrapolated50s.length >= 3
-            ? extrapolated50s.filter(x => !x.isStart).map(x => x.pace50)
-            : extrapolated50s.map(x => x.pace50);
+                  // 3. Calcular regularidad (en >= 400m con >= 4 parciales excluye los primeros 100m de salida/lanzamiento)
+          const excludeFirst100 = totalDist >= 400 && extrapolated50s.length >= 4;
+          const swim50s = extrapolated50s
+            .filter((_, idx50) => {
+              if (excludeFirst100) return idx50 >= 2; // Excluye 50m y 100m
+              if (extrapolated50s.length >= 3) return idx50 >= 1; // Excluye 50m
+              return true;
+            })
+            .map(x => x.pace50);
 
           const minPace = Math.min(...swim50s);
           const maxPace = Math.max(...swim50s);
@@ -2291,8 +2249,8 @@ function renderHistory() {
 
           let limitOk = 0.80;
           let limitWarn = 1.60;
-          if (totalDist >= 800) { limitOk = 1.50; limitWarn = 2.80; }
-          else if (totalDist >= 400) { limitOk = 1.10; limitWarn = 2.20; }
+          if (totalDist >= 800) { limitOk = 1.40; limitWarn = 2.50; }
+          else if (totalDist >= 400) { limitOk = 1.00; limitWarn = 2.00; }
 
           let regLabel = '✅ Ritmo muy constante';
           let regColor = 'var(--green)';
@@ -2320,13 +2278,15 @@ function renderHistory() {
                 }
               }
 
+              const isLaunchPhase = (excludeFirst100 && s.realDist <= 100) || (!excludeFirst100 && officialSegments.length >= 3 && sIdx === 0);
               let heatDot = '🟡';
               let lapColor = 'var(--text)';
-              if (officialSegments.length >= 2 && !(officialSegments.length >= 3 && sIdx === 0)) {
+
+              if (isLaunchPhase) {
+                heatDot = s.realDist <= 50 ? '🚀' : '⚡';
+              } else if (officialSegments.length >= 2) {
                 if (Math.abs(s.pace50 - minPace) < 0.02) { heatDot = '🟢'; lapColor = 'var(--green)'; }
                 else if (Math.abs(s.pace50 - maxPace) < 0.02) { heatDot = '🔴'; lapColor = 'var(--red)'; }
-              } else if (officialSegments.length >= 3 && sIdx === 0) {
-                heatDot = '🚀';
               }
 
               const paceTag = s.segDist > 50 ? ` <small style="color:var(--muted);font-size:0.7rem;">(${s.pace50.toFixed(2)}s/50m)</small>` : '';
@@ -2339,6 +2299,7 @@ function renderHistory() {
             }).join('')}
           </div>`;
         }
+
 
 
 
