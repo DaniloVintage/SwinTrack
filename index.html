@@ -579,8 +579,7 @@
       <div class="row">
         <div>
           <label>Nº Series</label>
-                   <label>Nº Series</label>
-          <select id="casTotalSeries">
+                   <select id="casTotalSeries">
             <option value="1" selected>1 serie</option>
             <option value="2">2 series</option>
             <option value="3">3 series</option>
@@ -2971,7 +2970,7 @@ function renderCascadaInputs() {
   const container = document.getElementById('casNamesList');
   let html = '';
   for (let i = 0; i < count; i++) {
-    const defaultName = profiles[i] ? profiles[i].name : `Nadador ${i + 1}`;
+    const defaultName = profiles[i] ? profiles[i].name : `${i + 1} Nadador`;
     html += `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
       <span style="color:#38bdf8;font-weight:bold;width:24px;">#${i + 1}</span>
       <input type="text" id="casName_${i}" value="${defaultName}" style="padding:7px;font-size:0.88rem;">
@@ -3015,8 +3014,8 @@ function beginCascadaSerie() {
   casSwimmers = [];
   for (let i = 0; i < count; i++) {
     const nameInput = document.getElementById(`casName_${i}`);
-    const name = nameInput ? nameInput.value.trim() : `Nadador ${i + 1}`;
-    casSwimmers.push({ idx: i + 1, name: name || `Nadador ${i + 1}`, offset: i * casIntervalSec, netTime: null });
+    const name = nameInput ? nameInput.value.trim() : `${i + 1} Nadador `;
+    casSwimmers.push({ idx: i + 1, name: name || `${i + 1} Nadador `, offset: i * casIntervalSec, netTime: null });
   }
 
   casStartedCount = 1;
@@ -3505,7 +3504,7 @@ function runWorkoutStep() {
 
   woSwimmersArr = [];
   for (let i = 0; i < b.swimmers; i++) {
-    const name = profiles[i] ? profiles[i].name : `Nadador ${i + 1}`;
+    const name = profiles[i] ? profiles[i].name : `${i + 1} Nadador `;
     woSwimmersArr.push({ idx: i + 1, name: name, offset: i * b.interval, netTime: null });
   }
 
