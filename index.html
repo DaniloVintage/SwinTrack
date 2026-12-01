@@ -4293,18 +4293,6 @@ function handleSeriesTap() {
   }
 }
 
-function finishSeriesBlock() {
-  clearInterval(sTimer);
-  releaseScreen();
-  vibrate([80, 50, 80]);
-  if (sResults.length > 0) {
-    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
-    const best = Math.min(...sResults.map(r => r.time));
-    alert(`✅ Bloque terminado (${sResults.length} series)\n• Media: ${formatTime(avg)}\n• Mejor serie: ${formatTime(best)}`);
-  }
-  document.getElementById('series-running').classList.add('hidden');
-  document.getElementById('series-setup').classList.remove('hidden');
-}
 
 init();
 (function setupDynamicPWA() {
