@@ -729,7 +729,7 @@
       <button class="btn-green" onclick="startSeries()">▶ EMPEZAR SERIE 1</button>
     </div>
 
-    <div class="lcd-bezel hidden" id="series-running">
+        <div class="lcd-bezel hidden" id="series-running">
       <div class="lcd-screen" onclick="handleSeriesTap()" style="cursor:pointer;">
         <div class="lcd-top-bar">
           <span id="sRunTitle">SERIE 1 DE 4 (100M)</span>
@@ -749,8 +749,6 @@
       <div class="splits-list" id="seriesList" style="margin-top:12px;"></div>
       <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="finishSeriesBlock()">⏹ Terminar bloque de series</button>
     </div>
-      <button class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;border-color:#ef4444;color:#fca5a5;" onclick="finishSeriesBlock()">⏹ Terminar bloque de series</button>
-    </div>
 
     <!-- RESUMEN FINAL EN PANTALLA (SIN WHATSAPP NI PDF) -->
     <div id="series-report" class="hidden">
@@ -768,21 +766,6 @@
     </div>
   </div>
 
-
-
-       
-    <!-- RESUMEN FINAL EN PANTALLA (SIN WHATSAPP NI PDF) -->
-    <div id="series-report" class="hidden">
-      <div class="card" style="padding:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;">📊 Resumen de Series</h3>
-          <button type="button" class="btn-outline" style="width:auto;margin:0;padding:5px 10px;font-size:0.75rem;" onclick="closeSeriesReport()">✕ Cerrar</button>
-        </div>
-        <div id="sReportSummaryGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;"></div>
-        <div id="sReportBody"></div>
-      </div>
-    </div>
-  </div>
 
     <div id="view-manual" class="hidden">
     <!-- BARRA DE 3 PESTAÑAS INTERNAS (CERO SCROLL) -->
