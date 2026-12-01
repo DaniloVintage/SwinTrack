@@ -3994,19 +3994,24 @@ async function parseCompetitionPDF(event) {
     const arrayBuffer = await file.arrayBuffer();
     const extractedText = await extractTextWithPdfJs(arrayBuffer);
 
-    let detectedPool = document.getElementById('mPool')?.value || 'p25';
-    let detectedDate = new Date().toLocaleDateString('es-ES');
-    let currentEventKey = null;
+        let detectedPool = document.getElementById('mPool')?.value || 'p25';
+    const fullNorm = normalizeTextForMatch(cleanFull);
+    // Quitar nombres de pruebas de 50m ("50m libre", "50 espalda", etc.) para no confundir la distancia con la piscina
+    const without50Events = fullNorm.replace(/\b50\s*m?\s*(libre|crol|espalda|braza|mariposa|estilo|estilos)\b/g, '');
 
-    const cleanFull = extractedText.replace(/\s+/g, ' ');
-    const headerSample = normalizeTextForMatch(cleanFull.slice(0, 1500));
-
-    // Detecta piscina 25m (p25) o 50m (p50) en cualquier formato FNCV / RFEN
-    if (/\b(piscina|p\.?|vaso)?\s*50\s*(m|metros)?\b|\bp50\b/.test(headerSample)) {
+    if (/\b(piscina|vaso|p\.?|long\.?|longitud)?\s*:?\s*50\s*(m|metros)?\b|\bp50\b|\b50m\b/.test(without50Events)) {
       detectedPool = 'p50';
-    } else if (/\b(piscina|p\.?|vaso)?\s*25\s*(m|metros)?\b|\bp25\b/.test(headerSample)) {
+    } else if (/\b(piscina|vaso|p\.?|long\.?|longitud)?\s*:?\s*25\s*(m|metros)?\b|\bp25\b|\b25m\b/.test(without50Events)) {
+      detectedPool = 'p25';
+    } else if (/\b(25|75)\s*m\s*:?\s*\d{1,2}\.\d{2}/.test(fullNorm)) {
+      // Si hay parciales cada 25m (25m o 75m), es obligatoriamente piscina de 25m
+      detectedPool = 'p25';
+    } else if (/\b(verano|open|aire libre)\b/.test(fullNorm.slice(0, 1500))) {
+      detectedPool = 'p50';
+    } else if (/\binvierno\b/.test(fullNorm.slice(0, 1500))) {
       detectedPool = 'p25';
     }
+
 
     // Buscar fecha del campeonato en todo el texto (DD/MM/AAAA, DD-MM-AA o "15 de noviembre de 2026")
     const monthsMap = {
