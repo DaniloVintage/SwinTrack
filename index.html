@@ -2188,9 +2188,15 @@ function renderHistory() {
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
          
-        let splitsHtml = '';
+               let splitsHtml = '';
         if (h.splits && h.splits.length > 0) {
-          const paceLaps = h.splits.length >= 3 ? h.splits.slice(1).map(s => s.lap) : h.splits.map(s => s.lap);
+          const orderedSplits = [...h.splits].sort((a, b) => a.dist - b.dist);
+          const cleanSplits = orderedSplits.map((s, idx) => {
+            const prev = idx === 0 ? 0 : orderedSplits[idx - 1].cum;
+            return { dist: s.dist, cum: s.cum, lap: parseFloat((s.cum - prev).toFixed(2)) };
+          });
+
+          const paceLaps = cleanSplits.length >= 3 ? cleanSplits.slice(1).map(s => s.lap) : cleanSplits.map(s => s.lap);
           const minLap = Math.min(...paceLaps);
           const maxLap = Math.max(...paceLaps);
           const spread = maxLap - minLap;
@@ -2201,14 +2207,14 @@ function renderHistory() {
           else if (spread > 0.8) { regLabel = '⚠️ Ligera fatiga en largos'; regColor = '#fbbf24'; }
 
           splitsHtml = `<div id="hist-splits-${uid}" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
-            ${h.splits.length >= 2 ? `
+            ${cleanSplits.length >= 2 ? `
               <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:6px 9px;border-radius:8px;margin-bottom:7px;font-size:0.74rem;">
                 <span style="color:${regColor};font-weight:800;">${regLabel}</span>
                 <span style="color:var(--muted);font-family:ui-monospace,monospace;">Var: <strong>${spread.toFixed(2)}s</strong></span>
               </div>
             ` : ''}
             ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
-            ${h.splits.map((s, sIdx) => {
+            ${cleanSplits.map((s, sIdx) => {
               let diffBadge = '';
               if (!isPB && bestRecord?.splits) {
                 const pbSplit = bestRecord.splits.find(ps => ps.dist === s.dist);
@@ -2222,10 +2228,10 @@ function renderHistory() {
 
               let heatDot = '🟡';
               let lapColor = 'var(--text)';
-              if (h.splits.length >= 2 && !(h.splits.length >= 3 && sIdx === 0)) {
+              if (cleanSplits.length >= 2 && !(cleanSplits.length >= 3 && sIdx === 0)) {
                 if (Math.abs(s.lap - minLap) < 0.01) { heatDot = '🟢'; lapColor = 'var(--green)'; }
                 else if (Math.abs(s.lap - maxLap) < 0.01) { heatDot = '🔴'; lapColor = 'var(--red)'; }
-              } else if (h.splits.length >= 3 && sIdx === 0) {
+              } else if (cleanSplits.length >= 3 && sIdx === 0) {
                 heatDot = '🚀';
               }
 
@@ -2237,8 +2243,6 @@ function renderHistory() {
             }).join('')}
           </div>`;
         }
-
-
 
         const primaryInfo = historyGroupMode === 'date'
           ? `${eventLabel} (${poolLabel})`
@@ -4037,23 +4041,37 @@ async function parseCompetitionPDF(event) {
 
       const finalTimeObj = validTimes.find(t => t.sec >= (totalDist / 50) * 22) || validTimes.at(0);
 
-      const splits = [];
+           // Extraer todos los parciales y ordenarlos estrictamente por distancia (50m, 100m, 150m...)
+      const rawSplitsMap = {};
       const splitRegex = /\b(\d{2,4})\s*m\s*:?\s*((?:\d{1,2}:)?\d{1,2}\.\d{2})/gi;
       let m;
-      let prevCum = 0;
-
       while ((m = splitRegex.exec(swimmerWindow)) !== null) {
         const d = parseInt(m.at(1), 10);
         const cum = parseTime(m.at(2));
-        if (d >= 25 && d <= totalDist && d % 25 === 0 && !isNaN(cum) && cum > prevCum && cum <= finalTimeObj.sec + 0.1) {
-          splits.push({
-            dist: d,
-            cum: parseFloat(cum.toFixed(2)),
-            lap: parseFloat((cum - prevCum).toFixed(2))
-          });
-          prevCum = cum;
+        if (d >= 25 && d <= totalDist && d % 25 === 0 && !isNaN(cum) && cum > 0 && cum <= finalTimeObj.sec + 0.15) {
+          if (!rawSplitsMap[d] || cum < rawSplitsMap[d]) {
+            rawSplitsMap[d] = cum;
+          }
         }
       }
+
+      const splits = [];
+      let prevCum = 0;
+      Object.keys(rawSplitsMap)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .forEach(d => {
+          const cum = rawSplitsMap[d];
+          if (cum > prevCum) {
+            splits.push({
+              dist: d,
+              cum: parseFloat(cum.toFixed(2)),
+              lap: parseFloat((cum - prevCum).toFixed(2))
+            });
+            prevCum = cum;
+          }
+        });
+
 
       const evLabel = (typeof EVENTS !== 'undefined' && EVENTS[currentEventKey])
         ? EVENTS[currentEventKey]
