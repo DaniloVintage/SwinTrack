@@ -3990,12 +3990,17 @@ async function parseCompetitionPDF(event) {
   resultsBox.innerHTML = '';
   parsedPdfEntries = [];
 
-    try {
+     try {
     const arrayBuffer = await file.arrayBuffer();
     const extractedText = await extractTextWithPdfJs(arrayBuffer);
 
-        let detectedPool = document.getElementById('mPool')?.value || 'p25';
+    const cleanFull = extractedText.replace(/\s+/g, ' ');
+    let detectedPool = document.getElementById('mPool')?.value || 'p25';
+    let detectedDate = new Date().toLocaleDateString('es-ES');
+    let currentEventKey = null;
+
     const fullNorm = normalizeTextForMatch(cleanFull);
+
     // Quitar nombres de pruebas de 50m ("50m libre", "50 espalda", etc.) para no confundir la distancia con la piscina
     const without50Events = fullNorm.replace(/\b50\s*m?\s*(libre|crol|espalda|braza|mariposa|estilo|estilos)\b/g, '');
 
