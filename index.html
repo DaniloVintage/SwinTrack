@@ -857,7 +857,7 @@
       </div>
     </div>
 
-          <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
+         <!-- PANEL 2: GRÁFICA DE EVOLUCIÓN + HISTORIAL DE MARCAS -->
     <div id="stats-panel-chart" class="hidden">
       <details class="modern-acc" id="evolutionChartAcc" ontoggle="if(this.open && typeof renderHistory==='function') renderHistory()">
         <summary>📈 Gráfica de Evolución y Progresión</summary>
@@ -865,22 +865,23 @@
           <div class="row">
             <div>
               <label style="margin-top:0;">Piscina</label>
-              <select id="histPool" onchange="renderHistory()">
+              <select id="hFilterPool" onchange="renderHistory()">
                 <option value="p50">50 metros</option>
                 <option value="p25">25 metros</option>
               </select>
             </div>
             <div>
               <label style="margin-top:0;">Prueba</label>
-              <select id="histEvent" class="event-selector" onchange="renderHistory()"></select>
+              <select id="hFilterEvent" class="event-selector" onchange="renderHistory()"></select>
             </div>
           </div>
 
-          <div id="bestMarkBanner" style="margin-top:10px;"></div>
+          <div id="pbBanner" class="badge-ok hidden" style="margin-top:10px;"></div>
           <div id="evolutionSummaryBox" style="margin-top:8px;"></div>
           <canvas id="chartCanvas"></canvas>
         </div>
       </details>
+
 
 
       <!-- Mantiene aquí debajo tu acordeón de Historial de Marcas (#historyAccordion) sin tocar -->
