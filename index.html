@@ -5818,7 +5818,7 @@ async function computeLicenseSignature(codeBase) {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 6).toUpperCase();
 }
-const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
+  const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
 
 async function verifyLicenseKey(fullKey, returnReason = false) {
   const clean = String(fullKey || '').trim().toUpperCase();
@@ -5835,45 +5835,32 @@ async function verifyLicenseKey(fullKey, returnReason = false) {
     return returnReason ? (ok ? 'OK' : 'Firma SWIM no coincide') : ok;
   }
 
-  // 2. Comprobar con Gumroad (vía servidor Cloudflare /api/verify o directo)
-  let data = null;
+  // 2. Comprobar directamente con Gumroad
   try {
-    const resp = await fetch('/api/verify', {
+    const urlGumroad = 'https://' + '://gumroad.com';
+    const resp = await fetch(urlGumroad, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ license_key: clean })
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
     });
-    if (resp.ok) data = await resp.json();
-  } catch (e) {}
+    const data = await resp.json();
 
-  if (!data) {
-    try {
-      const host = 'api.' + 'gumroad.com';
-      const path = '/v2/licenses/verify';
-      const resp2 = await fetch('https://' + host + path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
-      });
-      data = await resp2.json();
-    } catch (err) {
-      if (localStorage.getItem('swimtrack_pro_license') === clean) return returnReason ? 'OK' : true;
-      return returnReason ? 'Sin conexión con servidor Gumroad' : false;
+    if (data && data.success === true) {
+      if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) {
+        return returnReason ? 'Compra reembolsada o anulada' : false;
+      }
+      if (typeof data.uses === 'number' && data.uses > 4) {
+        return returnReason ? 'Límite de dispositivos superado' : false;
+      }
+      return returnReason ? 'OK' : true;
     }
+    return returnReason ? (data && data.message ? data.message : 'Gumroad no reconoce esa clave') : false;
+  } catch (err) {
+    if (localStorage.getItem('swimtrack_pro_license') === clean) return returnReason ? 'OK' : true;
+    return returnReason ? 'Error de conexión con Gumroad' : false;
   }
-
-  if (data && data.success === true) {
-    if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) {
-      return returnReason ? 'Compra reembolsada o anulada' : false;
-    }
-    if (typeof data.uses === 'number' && data.uses > 4) {
-      return returnReason ? 'Límite de dispositivos superado' : false;
-    }
-    return returnReason ? 'OK' : true;
-  }
-
-  return returnReason ? (data && data.message ? data.message : 'Gumroad no reconoce esa clave') : false;
 }
+
 
 async function activateSwimTrackLicense() {
   const input = document.getElementById('licKeyInput');
