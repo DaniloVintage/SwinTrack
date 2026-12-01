@@ -2233,29 +2233,48 @@ function renderHistory() {
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
          
-               let splitsHtml = '';
+                     let splitsHtml = '';
         if (h.splits && h.splits.length > 0) {
           const orderedSplits = [...h.splits].sort((a, b) => a.dist - b.dist);
           const cleanSplits = orderedSplits.map((s, idx) => {
-            const prev = idx === 0 ? 0 : orderedSplits[idx - 1].cum;
-            return { dist: s.dist, cum: s.cum, lap: parseFloat((s.cum - prev).toFixed(2)) };
+            const prevCum = idx === 0 ? 0 : orderedSplits[idx - 1].cum;
+            const prevDist = idx === 0 ? 0 : orderedSplits[idx - 1].dist;
+            const segDist = Math.max(25, s.dist - prevDist);
+            const lapTime = parseFloat((s.cum - prevCum).toFixed(2));
+            // Ritmo normalizado a 50m para comparar con precisión aunque falte algún parcial intermedio
+            const pace50 = parseFloat(((lapTime / segDist) * 50).toFixed(2));
+            return { dist: s.dist, segDist, cum: s.cum, lap: lapTime, pace50 };
           });
 
-          const paceLaps = cleanSplits.length >= 3 ? cleanSplits.slice(1).map(s => s.lap) : cleanSplits.map(s => s.lap);
-          const minLap = Math.min(...paceLaps);
-          const maxLap = Math.max(...paceLaps);
-          const spread = maxLap - minLap;
+          // Excluir el primer tramo de salida (50m) si hay >= 3 parciales
+          const swimSegments = cleanSplits.length >= 3 ? cleanSplits.slice(1) : cleanSplits;
+          const paceList = swimSegments.map(s => s.pace50);
+          const minPace = Math.min(...paceList);
+          const maxPace = Math.max(...paceList);
+          const spread = maxPace - minPace;
+
+          // Umbrales dinámicos según la distancia total de la prueba
+          const totalDist = parseInt(String(h.event || '').split('_').at(0), 10) || cleanSplits.at(-1).dist;
+          let limitOk = 0.80;
+          let limitWarn = 1.60;
+          if (totalDist >= 800) {
+            limitOk = 1.50;
+            limitWarn = 2.80;
+          } else if (totalDist >= 400) {
+            limitOk = 1.10;
+            limitWarn = 2.20;
+          }
 
           let regLabel = '✅ Ritmo muy constante';
           let regColor = 'var(--green)';
-          if (spread > 1.8) { regLabel = '🚨 Mucha caída de ritmo'; regColor = 'var(--red)'; }
-          else if (spread > 0.8) { regLabel = '⚠️ Ligera fatiga en largos'; regColor = '#fbbf24'; }
+          if (spread > limitWarn) { regLabel = '🚨 Mucha caída de ritmo'; regColor = 'var(--red)'; }
+          else if (spread > limitOk) { regLabel = '⚠️ Ligera fatiga en largos'; regColor = '#fbbf24'; }
 
           splitsHtml = `<div id="hist-splits-${uid}" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
             ${cleanSplits.length >= 2 ? `
               <div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:6px 9px;border-radius:8px;margin-bottom:7px;font-size:0.74rem;">
                 <span style="color:${regColor};font-weight:800;">${regLabel}</span>
-                <span style="color:var(--muted);font-family:ui-monospace,monospace;">Var: <strong>${spread.toFixed(2)}s</strong></span>
+                <span style="color:var(--muted);font-family:ui-monospace,monospace;">Var/50m: <strong>${spread.toFixed(2)}s</strong></span>
               </div>
             ` : ''}
             ${!isPB && bestRecord?.splits?.length ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(bestRecord.timeSec)}):</div>` : ''}
@@ -2274,20 +2293,23 @@ function renderHistory() {
               let heatDot = '🟡';
               let lapColor = 'var(--text)';
               if (cleanSplits.length >= 2 && !(cleanSplits.length >= 3 && sIdx === 0)) {
-                if (Math.abs(s.lap - minLap) < 0.01) { heatDot = '🟢'; lapColor = 'var(--green)'; }
-                else if (Math.abs(s.lap - maxLap) < 0.01) { heatDot = '🔴'; lapColor = 'var(--red)'; }
+                if (Math.abs(s.pace50 - minPace) < 0.02) { heatDot = '🟢'; lapColor = 'var(--green)'; }
+                else if (Math.abs(s.pace50 - maxPace) < 0.02) { heatDot = '🔴'; lapColor = 'var(--red)'; }
               } else if (cleanSplits.length >= 3 && sIdx === 0) {
                 heatDot = '🚀';
               }
 
+              const paceTag = s.segDist > 50 ? ` <small style="color:var(--muted);font-size:0.7rem;">(${s.pace50.toFixed(2)}s/50m)</small>` : '';
+
               return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
                 <span style="color:var(--accent);font-weight:700;">${heatDot} ${s.dist}m</span>
-                <span>Parcial: <strong style="color:${lapColor};">${formatTime(s.lap)}</strong>${diffBadge}</span>
+                <span>Tramo: <strong style="color:${lapColor};">${formatTime(s.lap)}</strong>${paceTag}${diffBadge}</span>
                 <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
               </div>`;
             }).join('')}
           </div>`;
         }
+
 
         const primaryInfo = historyGroupMode === 'date'
           ? `${eventLabel} (${poolLabel})`
