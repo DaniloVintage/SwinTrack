@@ -2457,7 +2457,19 @@ function undoSplit() {
 }
 
 
-function stopChrono() { finishChrono((performance.now() - startTime) / 1000); }
+function stopChrono() {
+  clearInterval(timerInterval);
+  if (typeof releaseScreen === 'function') releaseScreen();
+  if (typeof vibrate === 'function') vibrate(40);
+  splits = [];
+  rawFinalSec = 0;
+  srTaps = [];
+  document.getElementById('crono-running')?.classList.add('hidden');
+  document.getElementById('crono-result')?.classList.add('hidden');
+  document.getElementById('crono-setup')?.classList.remove('hidden');
+  if (typeof showToast === 'function') showToast('⏹ Toma descartada');
+}
+
 
 function finishChrono(finalSec) {
 vibrate([60, 50, 60]);
