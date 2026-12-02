@@ -1664,6 +1664,7 @@ function switchProfile() {
 }
 
 function addProfile() {
+  if (profiles.length >= 1 && !requireProFeature('Añadir más de 1 nadador')) return;
   const name = document.getElementById('profName').value.trim();
   if (!name) return alert("Escribe un nombre.");
   const sex = document.getElementById('profSex').value;
@@ -1699,6 +1700,8 @@ function importJSON(e, type) {
 }
 
 function showTab(tab) {
+  if (tab === 'cascada' && !requireProFeature('Salidas en Cascada (Multi-nadador)')) return;
+  if (tab === 'entrene' && !requireProFeature('Entrenamiento por Bloques')) return;
   const allViews = ['home', 'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil', 'photofinish', 'oracle', 'reaction'];
   allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
@@ -5082,7 +5085,8 @@ let pfTimerInt = null;
 let pfStartTime = 0;
 let pfVideoUrl = null;
 
-async function openPhotoFinish() {
+function openPhotoFinish() {
+  if (!requireProFeature('Photo-Finish & Cámara Lenta')) return;
   showTab('photofinish');
   await resetPhotoFinishCamera();
 }
@@ -5192,6 +5196,7 @@ function stepPfFrame(deltaSec) {
   replay.currentTime = Math.max(0, Math.min(replay.duration || 999, replay.currentTime + deltaSec));
 }
 function openOracleView() {
+  if (!requireProFeature('Oráculo de Competición (Start List)')) return;
   showTab('oracle');
   const savedClub = localStorage.getItem('swimOracleClub');
   const inp = document.getElementById('oracleClubInput');
@@ -5806,11 +5811,11 @@ function clearReactionSession() {
   renderReactionSession();
 }
 // =========================================================
-// SISTEMA DE LICENCIAS COMERCIALES (3 DÍAS PRUEBA + SHA-256)
+// SISTEMA FREEMIUM Y LICENCIAS OFICIALES (SWIM-...)
 // =========================================================
 const LIC_SECRET_SALT = 'SWIMTRACK_PRO_VALENCIA_2026_SECRET';
-const LIC_BUY_URL = 'https://tu-tienda-o-whatsapp.com';
-const LIC_TRIAL_DAYS = 3;
+const LIC_BUY_URL = 'https://payhip.com'; // <-- Pon aquí tu enlace real de Payhip / tienda
+window.isSwimTrackPro = false;
 
 async function computeLicenseSignature(codeBase) {
   const data = new TextEncoder().encode(codeBase + '|' + LIC_SECRET_SALT);
@@ -5818,63 +5823,31 @@ async function computeLicenseSignature(codeBase) {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 6).toUpperCase();
 }
-  const GUMROAD_PRODUCT_ID = 'UqzkacQBPvW_bAAkbT2jSg==';
 
-async function verifyLicenseKey(fullKey, returnReason = false) {
+async function verifyLicenseKey(fullKey) {
   const clean = String(fullKey || '').trim().toUpperCase();
-  if (!clean) return returnReason ? 'Clave vacía' : false;
+  if (!clean || !clean.startsWith('SWIM-')) return false;
 
-  // 1. Claves propias manuales / admin (SWIM-NOMBRE-FIRMA6)
-  if (clean.startsWith('SWIM-')) {
-    const parts = clean.split('-');
-    if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) {
-      return returnReason ? 'Formato SWIM incorrecto' : false;
-    }
-    const expectedSig = await computeLicenseSignature(parts.at(0) + '-' + parts.at(1));
-    const ok = parts.at(2) === expectedSig;
-    return returnReason ? (ok ? 'OK' : 'Firma SWIM no coincide') : ok;
+  const parts = clean.split('-');
+  if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) {
+    return false;
   }
-
-  // 2. Comprobar directamente con Gumroad
-  try {
-    const urlGumroad = 'https://' + '://gumroad.com';
-    const resp = await fetch(urlGumroad, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'product_id=' + encodeURIComponent(GUMROAD_PRODUCT_ID) + '&license_key=' + encodeURIComponent(clean)
-    });
-    const data = await resp.json();
-
-    if (data && data.success === true) {
-      if (data.purchase && (data.purchase.refunded || data.purchase.chargebacked)) {
-        return returnReason ? 'Compra reembolsada o anulada' : false;
-      }
-      if (typeof data.uses === 'number' && data.uses > 4) {
-        return returnReason ? 'Límite de dispositivos superado' : false;
-      }
-      return returnReason ? 'OK' : true;
-    }
-    return returnReason ? (data && data.message ? data.message : 'Gumroad no reconoce esa clave') : false;
-  } catch (err) {
-    if (localStorage.getItem('swimtrack_pro_license') === clean) return returnReason ? 'OK' : true;
-    return returnReason ? 'Error de conexión con Gumroad' : false;
-  }
+  const expectedSig = await computeLicenseSignature(parts.at(0) + '-' + parts.at(1));
+  return parts.at(2) === expectedSig;
 }
 
-
-async function activateSwimTrackLicense() {
-  const input = document.getElementById('licKeyInput');
-  const key = input ? input.value.trim().toUpperCase() : '';
-  if (!key) return alert('Introduce tu clave de licencia.');
-
-  const result = await verifyLicenseKey(key, true);
-  if (result !== 'OK') {
-    return alert('❌ No se pudo activar: ' + result);
+function updateLicenseStatusUI() {
+  const profBtn = document.querySelector('button[onclick*="openLicenseModal"]');
+  if (profBtn) {
+    if (window.isSwimTrackPro) {
+      profBtn.textContent = '✅ Licencia PRO Activa (Ilimitada)';
+      profBtn.style.background = 'rgba(16,185,129,0.18)';
+      profBtn.style.color = '#34d399';
+      profBtn.style.border = '1px solid #10b981';
+    } else {
+      profBtn.textContent = '🔑 Activar Licencia PRO (Versión Gratuita: 1 nadador)';
+    }
   }
-
-  localStorage.setItem('swimtrack_pro_license', key);
-  closeLicenseModal();
-  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Gracias por tu compra.');
 }
 
 function closeLicenseModal() {
@@ -5882,49 +5855,71 @@ function closeLicenseModal() {
   if (overlay) overlay.style.display = 'none';
 }
 
-async function openLicenseModal() {
+function openLicenseModal(customReason = '') {
   const overlay = document.getElementById('licenseLockOverlay');
   const closeBtn = document.getElementById('licCloseBtn');
   const subtitle = document.getElementById('licLockSubtitle');
   const input = document.getElementById('licKeyInput');
+  const buyBtn = document.getElementById('licBuyLink');
   if (!overlay) return;
 
-  const savedKey = localStorage.getItem('swimtrack_pro_license');
-  const hasPro = savedKey && await verifyLicenseKey(savedKey);
-
+  if (buyBtn) buyBtn.href = LIC_BUY_URL;
   if (closeBtn) closeBtn.style.display = 'flex';
-  if (hasPro) {
-    if (subtitle) subtitle.innerHTML = '✅ <strong>Licencia PRO activa</strong> en este dispositivo.';
-    if (input) input.value = savedKey;
+
+  const savedKey = localStorage.getItem('swimtrack_pro_license');
+  if (window.isSwimTrackPro) {
+    if (subtitle) subtitle.innerHTML = '✅ <strong>Licencia PRO activa</strong> en este dispositivo. Todas las funciones desbloqueadas.';
+    if (input && savedKey) input.value = savedKey;
+  } else if (customReason) {
+    if (subtitle) subtitle.innerHTML = '🔒 <strong>' + customReason + '</strong> es una función exclusiva de <strong>SwimTrack Pro</strong>.<br>Introduce tu clave o consigue tu licencia oficial abajo.';
   } else {
-    if (subtitle) subtitle.textContent = 'Introduce tu clave oficial para activar la versión completa sin límite de tiempo.';
+    if (subtitle) subtitle.textContent = 'Estás usando la versión gratuita (máximo 1 nadador y funciones básicas). Activa tu licencia oficial para desbloquear todo.';
   }
   overlay.style.display = 'flex';
 }
 
-async function checkSwimTrackLicense() {
-  const buyBtn = document.getElementById('licBuyLink');
-  if (buyBtn) buyBtn.href = LIC_BUY_URL;
+function requireProFeature(featureName) {
+  if (window.isSwimTrackPro) return true;
+  openLicenseModal(featureName);
+  return false;
+}
 
+async function initSwimTrackLicense() {
   const savedKey = localStorage.getItem('swimtrack_pro_license');
   if (savedKey && await verifyLicenseKey(savedKey)) {
-    return;
+    window.isSwimTrackPro = true;
+  } else {
+    window.isSwimTrackPro = false;
   }
-
-  let firstOpen = parseInt(localStorage.getItem('swimtrack_trial_start') || '0', 10);
-  if (!firstOpen) {
-    firstOpen = Date.now();
-    localStorage.setItem('swimtrack_trial_start', String(firstOpen));
-  }
-
-  const daysPassed = (Date.now() - firstOpen) / (1000 * 60 * 60 * 24);
-  if (daysPassed > LIC_TRIAL_DAYS) {
-    const overlay = document.getElementById('licenseLockOverlay');
-    const closeBtn = document.getElementById('licCloseBtn');
-    if (closeBtn) closeBtn.style.display = 'none';
-    if (overlay) overlay.style.display = 'flex';
-  }
+  updateLicenseStatusUI();
 }
+
+async function activateSwimTrackLicense() {
+  const input = document.getElementById('licKeyInput');
+  const key = input ? input.value.trim().toUpperCase() : '';
+  if (!key) return alert('Introduce tu clave de licencia.');
+
+  const isValid = await verifyLicenseKey(key);
+  if (!isValid) {
+    return alert('❌ Clave de licencia no válida. Comprueba que esté escrita exactamente como la recibiste (ej. SWIM-PRO001-XXXXXX).');
+  }
+
+  localStorage.setItem('swimtrack_pro_license', key);
+  window.isSwimTrackPro = true;
+  updateLicenseStatusUI();
+  closeLicenseModal();
+  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Todas las funciones han sido desbloqueadas.');
+}
+
+// Bloquea la subida de PDFs oficiales si no tiene Licencia PRO
+document.addEventListener('click', (e) => {
+  if (window.isSwimTrackPro) return;
+  const fileInput = e.target.closest('input[type="file"]');
+  if (fileInput && (fileInput.accept || '').toLowerCase().includes('pdf')) {
+    e.preventDefault();
+    requireProFeature('Importar Resultados PDF (RFEN / Federaciones)');
+  }
+}, true);
 
 window.generarClaveCliente = async function(nombreCliente) {
   const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
@@ -5935,7 +5930,8 @@ window.generarClaveCliente = async function(nombreCliente) {
   return full;
 };
 
-window.addEventListener('DOMContentLoaded', checkSwimTrackLicense);
+window.addEventListener('DOMContentLoaded', initSwimTrackLicense);
+
 </script>
 
 </body>
