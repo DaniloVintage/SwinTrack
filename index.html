@@ -5186,47 +5186,47 @@ function normalizeTextForMatch(str) {
 
 async function extractTextWithPdfJs(arrayBuffer) {
   if (!window.pdfjsLib) {
-       const cdnUrls = [
+    const cdnUrls = [
       'https://cloudflare.com',
-      'https://jsdelivr.net',
-      'https://unpkg.com'
+      'https://jsdelivr.net'
     ];
-
     let loaded = false;
     for (const url of cdnUrls) {
-      loaded = await new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.onload = () => resolve(Boolean(window.pdfjsLib));
-        s.onerror = () => resolve(false);
-        document.head.appendChild(s);
-      });
-      if (loaded) break;
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        if (window.pdfjsLib) {
+          loaded = true;
+          break;
+        }
+      } catch (e) {}
     }
     if (!loaded || !window.pdfjsLib) {
-      throw new Error('No se pudo cargar el lector PDF. Comprueba tu conexión.');
+      throw new Error('No se pudo cargar el lector PDF. Comprueba tu conexión a internet.');
     }
   }
 
-  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer, disableWorker: true }).promise;
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cloudflare.com';
+
+  const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
+  const pdf = await loadingTask.promise;
   let fullText = '';
 
-  for (let p = 1; p <= pdf.numPages; p++) {
-    const page = await pdf.getPage(p);
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    const rows = {};
-    content.items.forEach(item => {
-      const y = Math.round((item.transform.at(5) || 0) / 3) * 3;
-      if (!rows[y]) rows[y] = [];
-      rows[y].push({ x: item.transform.at(4) || 0, str: item.str });
-    });
-    Object.keys(rows).map(Number).sort((a, b) => b - a).forEach(y => {
-      const line = rows[y].sort((a, b) => a.x - b.x).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
-      if (line) fullText += line + '\n';
-    });
+    const strings = content.items.map(item => item.str);
+    fullText += strings.join(' ') + '\n';
   }
   return fullText;
 }
+
 
 
 
