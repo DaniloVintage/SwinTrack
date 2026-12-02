@@ -3998,10 +3998,10 @@ function shareCascadaReportWhatsApp() {
   const fullText = lines.join('\n');
   if (navigator.share) {
     navigator.share({ title: 'Reporte Cascada SwimTrack', text: fullText }).catch(() => {});
-  } else {
-    const waUrl = 'https://' + '://whatsapp.com' + encodeURIComponent(fullText);
-    window.open(waUrl, '_blank');
-  }
+ } else {
+  window.open('https://whatsapp.com' + encodeURIComponent(fullText), '_blank');
+}
+
 }
 
 function exportCascadaReportPDF() {
@@ -4069,10 +4069,10 @@ function sendWhatsAppMessage(text) {
   if (navigator.share) {
     navigator.share({ title: 'Marca SwimTrack', text: text }).catch(() => {});
   } else {
-    const url = 'https://whatsapp.com' + encodeURIComponent(text);
-    window.open(url, '_blank');
+    window.open('https://whatsapp.com' + encodeURIComponent(text), '_blank');
   }
 }
+
 
 
 function shareCurrentResult() {
@@ -4684,10 +4684,10 @@ function shareWorkoutReportWhatsApp() {
   // En móvil abre directamente la hoja nativa para elegir WhatsApp; en PC abre ://whatsapp.com
   if (navigator.share) {
     navigator.share({ title: 'Reporte Entrene SwimTrack', text: fullText }).catch(() => {});
-  } else {
-    const waUrl = 'https://' + '://whatsapp.com/send?text=' + encodeURIComponent(fullText);
-    window.open(waUrl, '_blank');
-  }
+ } else {
+  window.open('https://whatsapp.com' + encodeURIComponent(fullText), '_blank');
+}
+
 }
 
 
