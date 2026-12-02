@@ -6380,10 +6380,15 @@ function updateLicenseStatusUI() {
     }
   }
 
-  // Limpiar candados previos
+  // 1. Limpiar candados previos (dinámicos y fijos del HTML)
   document.querySelectorAll('.pro-lock-badge').forEach(el => el.remove());
+  document.querySelectorAll('.subhub-btn strong, .subhub-row strong').forEach(el => {
+    if (el.textContent.includes('🔒')) {
+      el.textContent = el.textContent.replace(/\s*🔒/g, '');
+    }
+  });
 
-  // Si NO es PRO (modo prueba), poner 🔒 en todas las herramientas PRO
+  // 2. Solo si NO eres PRO (modo prueba), poner 🔒 en las herramientas PRO
   if (!window.isSwimTrackPro) {
     const proChecks = [
       'cascada', 'entrene', 'openReactionView',
@@ -6405,6 +6410,7 @@ function updateLicenseStatusUI() {
     });
   }
 }
+
 
 
 
