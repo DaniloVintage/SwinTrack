@@ -6404,6 +6404,7 @@ function updateLicenseStatusUI() {
     ];
 
     document.querySelectorAll('button').forEach(btn => {
+      if (btn.classList.contains('hub-tile')) return;
       const act = btn.getAttribute('onclick') || '';
       if (proChecks.some(c => act.includes(c))) {
         const target = btn.querySelector('strong') || btn;
@@ -6415,7 +6416,6 @@ function updateLicenseStatusUI() {
     });
   }
 }
-
 
 
 
