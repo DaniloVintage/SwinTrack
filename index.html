@@ -6374,16 +6374,38 @@ function updateLicenseStatusUI() {
       profBtn.style.border = '1px solid #10b981';
     } else {
       profBtn.textContent = '🔑 Activar Licencia PRO (Versión Gratuita: 1 nadador)';
+      profBtn.style.background = '';
+      profBtn.style.color = '';
+      profBtn.style.border = '';
     }
   }
 
-  // Ocultar automáticamente todos los candados 🔒 cuando eres PRO
-  document.querySelectorAll('.subhub-btn strong, .subhub-row strong, button').forEach(el => {
-    if (window.isSwimTrackPro && el.textContent.includes('🔒')) {
-      el.textContent = el.textContent.replace(/\s*🔒/g, '');
-    }
-  });
+  // Limpiar candados previos
+  document.querySelectorAll('.pro-lock-badge').forEach(el => el.remove());
+
+  // Si NO es PRO (modo prueba), poner 🔒 en todas las herramientas PRO
+  if (!window.isSwimTrackPro) {
+    const proChecks = [
+      'cascada', 'entrene', 'openReactionView',
+      "openManualDirect('pace')", 'openOracleView',
+      'openPhotoFinish', "openHistoryDirect('export')",
+      "openHistoryDirect('evo')", "openHistoryDirect('radar')",
+      "switchPerfilSubTab('backup'", "switchPerfilSubTab('system'"
+    ];
+
+    document.querySelectorAll('button').forEach(btn => {
+      const act = btn.getAttribute('onclick') || '';
+      if (proChecks.some(c => act.includes(c))) {
+        const target = btn.querySelector('strong') || btn;
+        const badge = document.createElement('span');
+        badge.className = 'pro-lock-badge';
+        badge.textContent = ' 🔒';
+        target.appendChild(badge);
+      }
+    });
+  }
 }
+
 
 
 function closeLicenseModal() {
