@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.swimtrack.pro",
+        "sha256_cert_fingerprints": ["A5:3F:B5:14:EC:19:50:3D:F8:CD:D3:C6:F2:44:3C:7B:EE:BF:49:7B:31:03:28:0C:A3:52:8C:5B:AF:78:27:8D"]
+      }
+    }]
