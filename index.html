@@ -1437,13 +1437,18 @@ nav { display: none !important; }
         </div>
 
         <div class="row" style="margin-top:10px;">
-          <button type="button" id="btnPfStartRec" class="btn-green" style="margin:0;padding:14px;font-size:0.95rem;" onclick="startPhotoFinishRec()">
-            🔴 Grabar + Iniciar Crono
+                  <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="btnPfStartRec" class="btn-red" style="margin:0;padding:14px;font-size:0.95rem;" onclick="startPhotoFinishVideoOnly()">
+            🔴 1. Iniciar Grabación de Vídeo
           </button>
-          <button type="button" id="btnPfStopRec" class="btn-red hidden" style="margin:0;padding:14px;font-size:0.95rem;" onclick="stopPhotoFinishRec()">
-            ⏹ Parar y Analizar
+          <button type="button" id="btnPfTriggerCrono" class="btn-green hidden" style="margin:0;padding:16px;font-size:1.05rem;" onclick="triggerPhotoFinishCronoStart()">
+            ▶ 2. DAR SALIDA (INICIAR CRONO)
+          </button>
+          <button type="button" id="btnPfStopRec" class="btn-phys-stop finish hidden" style="width:100%;margin:0;padding:14px;font-size:0.95rem;" onclick="stopPhotoFinishRec()">
+            ⏹ 3. Parar y Analizar en Cámara Lenta
           </button>
         </div>
+
       </div>
 
       <!-- MODO REVISIÓN A CÁMARA LENTA -->
@@ -5414,135 +5419,184 @@ function saveAllPdfEntries() {
   closePdfScanPanel();
 }
 let pfStream = null;
-let pfRecorder = null;
-let pfChunks = [];
-let pfTimerInt = null;
-let pfStartTime = 0;
-let pfVideoUrl = null;
+let pfMediaRecorder = null;
+let pfRecordedChunks = [];
+let pfRecStartPerf = 0;
+let pfCronoStartPerf = 0;
+let pfStartOffsetSec = 0;
+let pfTimerInterval = null;
+let pfReplayRaf = null;
 
 async function openPhotoFinish() {
   showTab('photofinish');
-  document.getElementById('pfCameraBox')?.classList.remove('hidden');
-  document.getElementById('pfReviewBox')?.classList.add('hidden');
-  document.getElementById('btnPfStartRec')?.classList.remove('hidden');
-  document.getElementById('btnPfStopRec')?.classList.add('hidden');
-  const timerEl = document.getElementById('pfLiveTimer');
-  if (timerEl) timerEl.textContent = '00:00.00';
-
+  resetPhotoFinishButtons();
   const video = document.getElementById('pfLiveVideo');
   if (!video) return;
 
   try {
-    if (typeof pfStream !== 'undefined' && pfStream) {
-      pfStream.getTracks().forEach(t => t.stop());
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({
+    if (pfStream) pfStream.getTracks().forEach(t => t.stop());
+    pfStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' },
       audio: false
     });
-    if (typeof pfStream !== 'undefined') pfStream = stream;
-    else window.pfStream = stream;
-
-    video.srcObject = stream;
+    video.srcObject = pfStream;
     video.muted = true;
     await video.play();
   } catch (err) {
-    alert('⚠️ No se pudo abrir la cámara en este dispositivo (' + err.message + '). Asegúrate de dar permiso de cámara en el navegador.');
+    alert('⚠️ No se pudo abrir la cámara (' + err.message + '). Revisa los permisos del navegador.');
   }
 }
 
+function resetPhotoFinishButtons() {
+  clearInterval(pfTimerInterval);
+  cancelAnimationFrame(pfReplayRaf);
+  pfCronoStartPerf = 0;
+  pfStartOffsetSec = 0;
+  document.getElementById('pfCameraBox')?.classList.remove('hidden');
+  document.getElementById('pfReviewBox')?.classList.add('hidden');
+  document.getElementById('btnPfStartRec')?.classList.remove('hidden');
+  document.getElementById('btnPfTriggerCrono')?.classList.add('hidden');
+  document.getElementById('btnPfStopRec')?.classList.add('hidden');
+  const timerEl = document.getElementById('pfLiveTimer');
+  if (timerEl) {
+    timerEl.textContent = '00:00.00';
+    timerEl.style.borderColor = 'var(--accent)';
+  }
+}
 
+function startPhotoFinishVideoOnly() {
+  if (!pfStream) return alert('La cámara aún no está lista.');
+  pfRecordedChunks = [];
+  pfCronoStartPerf = 0;
+  pfStartOffsetSec = 0;
+
+  try {
+    pfMediaRecorder = new MediaRecorder(pfStream);
+  } catch (e) {
+    return alert('Tu navegador no soporta grabación de vídeo en este modo.');
+  }
+
+  pfMediaRecorder.ondataavailable = (e) => {
+    if (e.data && e.data.size > 0) pfRecordedChunks.push(e.data);
+  };
+
+  pfMediaRecorder.onstop = () => {
+    const blob = new Blob(pfRecordedChunks, { type: pfMediaRecorder.mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const replay = document.getElementById('pfReplayVideo');
+    if (replay) {
+      replay.src = url;
+      replay.playbackRate = 0.25;
+      replay.currentTime = Math.max(0, pfStartOffsetSec - 0.5);
+      startPfReplayBadgeLoop();
+    }
+    document.getElementById('pfCameraBox')?.classList.add('hidden');
+    document.getElementById('pfReviewBox')?.classList.remove('hidden');
+  };
+
+  pfRecStartPerf = performance.now();
+  pfMediaRecorder.start(100);
+  if (typeof vibrate === 'function') vibrate(40);
+
+  document.getElementById('btnPfStartRec')?.classList.add('hidden');
+  document.getElementById('btnPfTriggerCrono')?.classList.remove('hidden');
+  const timerEl = document.getElementById('pfLiveTimer');
+  if (timerEl) {
+    timerEl.textContent = 'REC · LISTO';
+    timerEl.style.borderColor = '#ff3b5c';
+  }
+}
+
+function triggerPhotoFinishCronoStart() {
+  const now = performance.now();
+  pfCronoStartPerf = now;
+  pfStartOffsetSec = Math.max(0, (now - pfRecStartPerf) / 1000);
+
+  if (typeof vibrate === 'function') vibrate(60);
+  if (typeof playBeep === 'function') playBeep(1050, 0.22);
+
+  document.getElementById('btnPfTriggerCrono')?.classList.add('hidden');
+  document.getElementById('btnPfStopRec')?.classList.remove('hidden');
+
+  const timerEl = document.getElementById('pfLiveTimer');
+  if (timerEl) timerEl.style.borderColor = 'var(--green)';
+
+  clearInterval(pfTimerInterval);
+  pfTimerInterval = setInterval(() => {
+    const elapsed = (performance.now() - pfCronoStartPerf) / 1000;
+    if (timerEl) timerEl.textContent = formatTime(elapsed);
+  }, 20);
+}
+
+function stopPhotoFinishRec() {
+  clearInterval(pfTimerInterval);
+  if (typeof vibrate === 'function') vibrate(50);
+  if (pfMediaRecorder && pfMediaRecorder.state !== 'inactive') {
+    pfMediaRecorder.stop();
+  }
+}
+
+function updatePfReplayBadge() {
+  const replay = document.getElementById('pfReplayVideo');
+  const badge = document.getElementById('pfReplayTimeBadge');
+  if (!replay || !badge) return;
+
+  const relSec = replay.currentTime - pfStartOffsetSec;
+  if (relSec < 0) {
+    badge.textContent = '-' + Math.abs(relSec).toFixed(2) + 's';
+    badge.style.color = '#fbbf24';
+  } else {
+    badge.textContent = formatTime(relSec);
+    badge.style.color = 'var(--green)';
+  }
+}
+
+function startPfReplayBadgeLoop() {
+  cancelAnimationFrame(pfReplayRaf);
+  const tick = () => {
+    updatePfReplayBadge();
+    pfReplayRaf = requestAnimationFrame(tick);
+  };
+  pfReplayRaf = requestAnimationFrame(tick);
+}
+
+function setPfSpeed(rate, btn) {
+  const replay = document.getElementById('pfReplayVideo');
+  if (replay) replay.playbackRate = rate;
+  document.querySelectorAll('#pfSpeedGroup .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+function stepPfFrame(deltaSec) {
+  const replay = document.getElementById('pfReplayVideo');
+  if (!replay) return;
+  replay.pause();
+  replay.currentTime = Math.max(0, Math.min(replay.duration || 999, replay.currentTime + deltaSec));
+  updatePfReplayBadge();
+}
+
+function resetPhotoFinishCamera() {
+  const replay = document.getElementById('pfReplayVideo');
+  if (replay) {
+    replay.pause();
+    replay.removeAttribute('src');
+  }
+  resetPhotoFinishButtons();
+}
 
 function closePhotoFinish() {
-  clearInterval(pfTimerInt);
+  clearInterval(pfTimerInterval);
+  cancelAnimationFrame(pfReplayRaf);
+  if (pfMediaRecorder && pfMediaRecorder.state !== 'inactive') {
+    try { pfMediaRecorder.stop(); } catch (e) {}
+  }
   if (pfStream) {
     pfStream.getTracks().forEach(t => t.stop());
     pfStream = null;
   }
-  document.getElementById('view-photofinish')?.classList.add('hidden');
-  showTab('home');
+  showTab('crono');
 }
 
-async function resetPhotoFinishCamera() {
-  clearInterval(pfTimerInt);
-  document.getElementById('pfReviewBox')?.classList.add('hidden');
-  document.getElementById('pfCameraBox')?.classList.remove('hidden');
-  document.getElementById('btnPfStartRec')?.classList.remove('hidden');
-  document.getElementById('btnPfStopRec')?.classList.add('hidden');
-  const timerEl = document.getElementById('pfLiveTimer');
-  if (timerEl) timerEl.textContent = '00:00.00';
-
-  if (pfVideoUrl) {
-    URL.revokeObjectURL(pfVideoUrl);
-    pfVideoUrl = null;
-  }
-
-  try {
-    if (!pfStream) {
-      pfStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, frameRate: { ideal: 60 } },
-        audio: false
-      });
-    }
-    const liveVid = document.getElementById('pfLiveVideo');
-    if (liveVid) liveVid.srcObject = pfStream;
-  } catch (err) {
-    alert('⚠️ No se pudo acceder a la cámara. Comprueba los permisos del navegador.');
-  }
-}
-
-function startPhotoFinishRec() {
-  if (!pfStream) return alert('Cámara no disponible.');
-  pfChunks = [];
-  try {
-    pfRecorder = new MediaRecorder(pfStream);
-  } catch (e) {
-    return alert('Tu navegador no soporta grabación directa de vídeo.');
-  }
-
-  pfRecorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) pfChunks.push(e.data);
-  };
-
-  pfRecorder.onstop = () => {
-    const blob = new Blob(pfChunks, { type: pfRecorder.mimeType || 'video/webm' });
-    pfVideoUrl = URL.createObjectURL(blob);
-
-    document.getElementById('pfCameraBox')?.classList.add('hidden');
-    document.getElementById('pfReviewBox')?.classList.remove('hidden');
-
-    const replay = document.getElementById('pfReplayVideo');
-    const badge = document.getElementById('pfReplayTimeBadge');
-    if (replay) {
-      replay.src = pfVideoUrl;
-      replay.playbackRate = 0.25;
-      replay.ontimeupdate = () => {
-        if (badge) badge.textContent = formatTime(replay.currentTime);
-      };
-      replay.play().catch(() => {});
-    }
-  };
-
-  if (typeof playBeep === 'function') playBeep(1760, 0.25);
-  pfStartTime = performance.now();
-  pfRecorder.start();
-
-  document.getElementById('btnPfStartRec')?.classList.add('hidden');
-  document.getElementById('btnPfStopRec')?.classList.remove('hidden');
-
-  pfTimerInt = setInterval(() => {
-    const elapsed = (performance.now() - pfStartTime) / 1000;
-    const timerEl = document.getElementById('pfLiveTimer');
-    if (timerEl) timerEl.textContent = formatTime(elapsed);
-  }, 25);
-}
-
-function stopPhotoFinishRec() {
-  clearInterval(pfTimerInt);
-  if (pfRecorder && pfRecorder.state !== 'inactive') {
-    pfRecorder.stop();
-  }
-}
 
 function setPfSpeed(rate, btn) {
   const replay = document.getElementById('pfReplayVideo');
