@@ -1657,41 +1657,85 @@ nav { display: none !important; }
       </div>
     </div>
 
-    <!-- PANEL 3: TABLAS JSON Y GUÍA ANUAL -->
+        <!-- PANEL 3: EDITOR VISUAL DE TABLAS Y ACTUALIZACIÓN -->
     <div id="perfil-panel-system" class="hidden">
-      <details class="modern-acc" open>
-        <summary>⚙️ Opciones avanzadas de tablas (JSON)</summary>
-        <div class="acc-body">
-          <label style="margin-top:0;">Importar JSON de Mínimas RFEN</label>
-          <input type="file" accept=".json" onchange="importJSON(event, 'rfen')">
-          <label>Importar JSON de Tiempos Base WAQ</label>
-          <input type="file" accept=".json" onchange="importJSON(event, 'waq')">
-          <button class="btn-outline" style="margin-top:14px;color:var(--accent);border-color:var(--accent);" onclick="localStorage.removeItem('customRfen');localStorage.removeItem('customWaq');alert('✅ Tablas oficiales de GitHub restauradas');location.reload();">
-            ♻️ Restaurar tablas oficiales integradas
-          </button>
+      <div class="card">
+        <h3 style="margin-top:0;">✏️ Editor Rápido de Mínimas y WAQ</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:-4px;">Modifica cualquier marca en formato normal (ej. <code>01:02.45</code> o <code>28.90</code>) sin tocar código.</p>
+
+        <label>1. ¿Qué tabla quieres actualizar?</label>
+        <select id="teType" onchange="updateTableEditorUI()">
+          <option value="rfen">🏅 Mínima Campeonato (RFEN / Autonómico)</option>
+          <option value="waq">🌐 Tiempo Base World Aquatics (WAQ)</option>
+        </select>
+
+        <div id="teCampBox">
+          <label>Campeonato</label>
+          <div style="display:flex;gap:6px;">
+            <select id="teCamp" onchange="loadCurrentTableValue()" style="flex:1;"></select>
+            <button type="button" class="btn-outline" style="width:auto;margin:0;padding:0 12px;font-size:0.8rem;border-color:var(--accent);color:var(--accent);" onclick="createNewChampionshipPrompt()">➕ Nuevo</button>
+          </div>
         </div>
-      </details>
 
-      <details class="modern-acc">
-        <summary>📖 Guía de Mantenimiento Anual (WAQ y RFEN)</summary>
-        <div class="acc-body" style="font-size:0.84rem;color:var(--muted);line-height:1.55;">
-          <p style="margin:0 0 10px;"><strong style="color:var(--text);">1. Calendario de actualización:</strong><br>
-          • <strong>1 de enero:</strong> Tiempos base WAQ piscina 50m (<code>p50</code>).<br>
-          • <strong>1 de septiembre:</strong> Tiempos base WAQ piscina 25m (<code>p25</code>).<br>
-          • <strong>Septiembre / Octubre:</strong> Mínimas Nacionales RFEN.</p>
-
-          <p style="margin:10px 0;"><strong style="color:var(--text);">2. Actualizar Tiempos Base WAQ:</strong><br>
-          Descarga los tiempos base (en segundos) en <em>worldaquatics.com</em>, edita <code>index.html</code> en GitHub (bloque <code>WAQ_BASE</code>) y pulsa <strong>Commit changes</strong>.</p>
-
-          <p style="margin:10px 0;"><strong style="color:var(--text);">3. Actualizar Mínimas RFEN:</strong><br>
-          • <em>Solo en este móvil:</em> Súbelo arriba en «Importar JSON de Mínimas RFEN».<br>
-          • <em>Para todos los usuarios:</em> Edita el bloque <code>DEFAULT_RFEN_DATA</code> en <code>index.html</code> de GitHub (tiempos en segundos) y pulsa <strong>Commit changes</strong>.</p>
-
-          <p style="margin:10px 0 0;"><strong style="color:var(--text);">4. Aplicar cambios en el móvil:</strong><br>
-          Espera 1 minuto tras guardar en GitHub, abre la app y pulsa el botón <strong>🔄</strong> de arriba a la derecha.</p>
+        <div class="row">
+          <div>
+            <label>Piscina</label>
+            <select id="tePool" onchange="loadCurrentTableValue()">
+              <option value="p50">50m (Larga)</option>
+              <option value="p25">25m (Corta)</option>
+            </select>
+          </div>
+          <div>
+            <label>Sexo</label>
+            <select id="teSex" onchange="loadCurrentTableValue()">
+              <option value="F">Femenino</option>
+              <option value="M">Masculino</option>
+            </select>
+          </div>
         </div>
-      </details>
+
+        <div class="row">
+          <div id="teYearBox">
+            <label>Año / Categoría</label>
+            <input type="text" id="teYear" value="2012" placeholder="Ej. 2012 o ABSOLUTO" oninput="loadCurrentTableValue()">
+          </div>
+          <div>
+            <label>Prueba</label>
+            <select id="teEvent" onchange="loadCurrentTableValue()"></select>
+          </div>
+        </div>
+
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:0.78rem;color:var(--muted);">Tiempo guardado actual:</span>
+          <strong id="teCurrentVal" style="font-family:ui-monospace,monospace;font-size:1rem;color:var(--accent);">--.--</strong>
+        </div>
+
+        <label>Nuevo tiempo (mm:ss.cc o ss.cc)</label>
+        <input type="text" id="teNewVal" placeholder="Ej. 01:02.45 o 28.90">
+
+        <button type="button" class="btn-green" style="margin-top:10px;" onclick="saveTableEditorEntry()">
+          💾 Guardar Tiempo en Tabla
+        </button>
+      </div>
+
+      <!-- COMPARTIR POR WHATSAPP / BACKUP DE TABLAS -->
+      <div class="card">
+        <h3 style="margin-top:0;">📲 Compartir o Cargar Tablas del Club</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:-4px;">Si actualizas las mínimas de tu equipo, comparte el archivo por WhatsApp para que los demás nadadores lo carguen en 1 toque.</p>
+
+        <button type="button" class="btn-primary" onclick="exportClubTables()">
+          📤 Descargar / Compartir Tablas (.json)
+        </button>
+
+        <label style="margin-top:14px;">📥 Cargar archivo de tablas recibido</label>
+        <input type="file" accept=".json" onchange="importClubTables(event)">
+
+        <button type="button" class="btn-outline" style="margin-top:14px;color:#fda4af;border-color:rgba(255,59,92,0.45);" onclick="resetOfficialTables()">
+          ♻️ Restaurar tablas oficiales de fábrica
+        </button>
+      </div>
     </div>
+
   </div>
 </div>
 
@@ -6462,6 +6506,195 @@ window.stopPhotoFinishRec = function() {
   }
 };
 
+// =========================================================
+// EDITOR VISUAL DE TABLAS + SINCRONIZACIÓN AUTOMÁTICA NUBE
+// =========================================================
+function parseClockSeconds(str) {
+  const clean = String(str || '').trim().replace(',', '.');
+  if (!clean) return NaN;
+  if (clean.includes(':')) {
+    const parts = clean.split(':');
+    const mins = parseFloat(parts[0]) || 0;
+    const secs = parseFloat(parts[1]) || 0;
+    return +(mins * 60 + secs).toFixed(2);
+  }
+  return +parseFloat(clean).toFixed(2);
+}
+
+function initTableEditor() {
+  const evSel = document.getElementById('teEvent');
+  const campSel = document.getElementById('teCamp');
+  if (!evSel || !campSel) return;
+
+  evSel.innerHTML = Object.entries(EVENTS)
+    .map(([k, label]) => `<option value="${k}">${label}</option>`)
+    .join('');
+
+  refreshCampSelector();
+  updateTableEditorUI();
+}
+
+function refreshCampSelector() {
+  const campSel = document.getElementById('teCamp');
+  if (!campSel) return;
+  const camps = RFEN_DATA.campeonatos || [];
+  campSel.innerHTML = camps
+    .map((c, idx) => `<option value="${idx}">${c.nombre} (${c.piscina})</option>`)
+    .join('');
+}
+
+function updateTableEditorUI() {
+  const type = document.getElementById('teType')?.value || 'rfen';
+  const campBox = document.getElementById('teCampBox');
+  const yearBox = document.getElementById('teYearBox');
+  if (campBox) campBox.style.display = type === 'rfen' ? 'block' : 'none';
+  if (yearBox) yearBox.style.display = type === 'rfen' ? 'block' : 'none';
+  loadCurrentTableValue();
+}
+
+function loadCurrentTableValue() {
+  const type = document.getElementById('teType')?.value || 'rfen';
+  const pool = document.getElementById('tePool')?.value || 'p50';
+  const sex = document.getElementById('teSex')?.value || 'F';
+  const event = document.getElementById('teEvent')?.value || '50_libre';
+  const curEl = document.getElementById('teCurrentVal');
+  if (!curEl) return;
+
+  let val = null;
+  if (type === 'waq') {
+    val = WAQ_BASE[pool]?.[sex]?.[event];
+  } else {
+    const campIdx = parseInt(document.getElementById('teCamp')?.value || '0', 10);
+    const camp = (RFEN_DATA.campeonatos || [])[campIdx];
+    const year = String(document.getElementById('teYear')?.value || '').trim().toUpperCase();
+    if (camp) {
+      document.getElementById('tePool').value = camp.piscina;
+      val = camp.minimas?.[sex]?.[year]?.[event];
+    }
+  }
+  curEl.textContent = val ? formatTime(val) + ` (${val}s)` : 'Sin marca fijada';
+}
+
+function createNewChampionshipPrompt() {
+  const nombre = prompt('Nombre del campeonato (ej. Autonómico FNCV Verano):');
+  if (!nombre || !nombre.trim()) return;
+  const pool = prompt('Piscina: escribe p50 o p25', 'p50')?.trim().toLowerCase() === 'p25' ? 'p25' : 'p50';
+
+  if (!RFEN_DATA.campeonatos) RFEN_DATA.campeonatos = [];
+  RFEN_DATA.campeonatos.push({
+    id: 'custom_' + Date.now(),
+    nombre: nombre.trim(),
+    piscina: pool,
+    minimas: { M: {}, F: {} }
+  });
+  localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA));
+  refreshCampSelector();
+  document.getElementById('teCamp').value = String(RFEN_DATA.campeonatos.length - 1);
+  loadCurrentTableValue();
+  alert('✅ Campeonato creado. Ahora elige sexo, año, prueba y guarda sus tiempos.');
+}
+
+function saveTableEditorEntry() {
+  const type = document.getElementById('teType')?.value || 'rfen';
+  const pool = document.getElementById('tePool')?.value || 'p50';
+  const sex = document.getElementById('teSex')?.value || 'F';
+  const event = document.getElementById('teEvent')?.value || '50_libre';
+  const rawTime = document.getElementById('teNewVal')?.value || '';
+  const sec = parseClockSeconds(rawTime);
+
+  if (!sec || isNaN(sec) || sec <= 0) {
+    return alert('⚠️ Escribe un tiempo válido (ej. 01:02.45 o 28.90).');
+  }
+
+  if (type === 'waq') {
+    if (!WAQ_BASE[pool]) WAQ_BASE[pool] = { M: {}, F: {} };
+    if (!WAQ_BASE[pool][sex]) WAQ_BASE[pool][sex] = {};
+    WAQ_BASE[pool][sex][event] = sec;
+    localStorage.setItem('customWaq', JSON.stringify(WAQ_BASE));
+  } else {
+    const campIdx = parseInt(document.getElementById('teCamp')?.value || '0', 10);
+    const camp = (RFEN_DATA.campeonatos || [])[campIdx];
+    const year = String(document.getElementById('teYear')?.value || '').trim().toUpperCase();
+    if (!camp || !year) return alert('⚠️ Selecciona campeonato y año/categoría.');
+    if (!camp.minimas) camp.minimas = { M: {}, F: {} };
+    if (!camp.minimas[sex]) camp.minimas[sex] = {};
+    if (!camp.minimas[sex][year]) camp.minimas[sex][year] = {};
+    camp.minimas[sex][year][event] = sec;
+    localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA));
+  }
+
+  document.getElementById('teNewVal').value = '';
+  loadCurrentTableValue();
+  alert(`✅ Guardado: ${formatTime(sec)} aplicado en toda la app.`);
+}
+
+function exportClubTables() {
+  const payload = {
+    app: 'SwimTrackPro',
+    fecha: new Date().toISOString().slice(0, 10),
+    rfen: RFEN_DATA,
+    waq: WAQ_BASE
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `SwimTrack-Tablas-${payload.fecha}.json`;
+  a.click();
+}
+
+function importClubTables(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (data.rfen && data.rfen.campeonatos) {
+        RFEN_DATA = data.rfen;
+        localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA));
+      }
+      if (data.waq && data.waq.p50) {
+        WAQ_BASE = data.waq;
+        localStorage.setItem('customWaq', JSON.stringify(WAQ_BASE));
+      }
+      refreshCampSelector();
+      loadCurrentTableValue();
+      alert('✅ Tablas del club cargadas correctamente.');
+    } catch (err) {
+      alert('❌ El archivo no tiene un formato válido de SwimTrack.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetOfficialTables() {
+  if (!confirm('¿Restaurar las tablas oficiales integradas? Se borrarán los cambios manuales.')) return;
+  localStorage.removeItem('customRfen');
+  localStorage.removeItem('customWaq');
+  location.reload();
+}
+
+// Sincronización automática opcional desde tu repositorio (si subes tablas-oficiales.json)
+async function syncCloudOfficialTables() {
+  try {
+    const resp = await fetch('./tablas-oficiales.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp.ok) return;
+    const cloud = await resp.json();
+    const lastVer = localStorage.getItem('swimtrack_cloud_tables_ver');
+    if (cloud.version && cloud.version !== lastVer) {
+      if (cloud.rfen) { RFEN_DATA = cloud.rfen; localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA)); }
+      if (cloud.waq) { WAQ_BASE = cloud.waq; localStorage.setItem('customWaq', JSON.stringify(WAQ_BASE)); }
+      localStorage.setItem('swimtrack_cloud_tables_ver', cloud.version);
+      refreshCampSelector();
+      loadCurrentTableValue();
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initTableEditor();
+  syncCloudOfficialTables();
+});
 
   
 
