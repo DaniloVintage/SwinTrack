@@ -5241,11 +5241,12 @@ function normalizeTextForMatch(str) {
 
 async function extractTextWithPdfJs(arrayBuffer) {
   if (!window.pdfjsLib) {
-    const cdnUrls = [
-      'https://' + '://cloudflare.com' + 'pdf.min.js',
-      'https://' + '://unpkg.com' + 'pdf.min.js',
-      'https://' + 'cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/' + 'pdf.min.js'
+       const cdnUrls = [
+      'https://cloudflare.com',
+      'https://jsdelivr.net',
+      'https://unpkg.com'
     ];
+
     let loaded = false;
     for (const url of cdnUrls) {
       loaded = await new Promise((resolve) => {
