@@ -6376,7 +6376,15 @@ function updateLicenseStatusUI() {
       profBtn.textContent = '🔑 Activar Licencia PRO (Versión Gratuita: 1 nadador)';
     }
   }
+
+  // Ocultar automáticamente todos los candados 🔒 cuando eres PRO
+  document.querySelectorAll('.subhub-btn strong, .subhub-row strong, button').forEach(el => {
+    if (window.isSwimTrackPro && el.textContent.includes('🔒')) {
+      el.textContent = el.textContent.replace(/\s*🔒/g, '');
+    }
+  });
 }
+
 
 function closeLicenseModal() {
   const overlay = document.getElementById('licenseLockOverlay');
