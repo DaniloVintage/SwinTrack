@@ -6364,12 +6364,11 @@ function renderReactionSession() {
 function clearReactionSession() {
   rtAttempts = [];
   renderReactionSession();
-}
+}// =========================================================
+// SISTEMA FREEMIUM + SUSCRIPCIÓN ANUAL GOOGLE PLAY BILLING
 // =========================================================
-// SISTEMA FREEMIUM Y LICENCIAS OFICIALES (SWIM-...)
-// =========================================================
+const PLAY_SUB_SKU = 'swimtrack_pro_anual';
 const LIC_SECRET_SALT = 'SWIMTRACK_PRO_VALENCIA_2026_SECRET';
-const LIC_BUY_URL = 'https://payhip.com/b/Pn4zW'; // <-- Pon aquí tu enlace real de Payhip / tienda
 window.isSwimTrackPro = false;
 
 async function computeLicenseSignature(codeBase) {
@@ -6382,32 +6381,76 @@ async function computeLicenseSignature(codeBase) {
 async function verifyLicenseKey(fullKey) {
   const clean = String(fullKey || '').trim().toUpperCase();
   if (!clean || !clean.startsWith('SWIM-')) return false;
-
   const parts = clean.split('-');
-  if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) {
-    return false;
-  }
+  if (parts.length !== 3 || parts.at(1).length < 2 || parts.at(2).length !== 6) return false;
   const expectedSig = await computeLicenseSignature(parts.at(0) + '-' + parts.at(1));
   return parts.at(2) === expectedSig;
+}
+
+// Comprueba si el usuario tiene suscripción anual activa en Google Play
+async function checkGooglePlaySubscription() {
+  try {
+    if ('getDigitalGoodsService' in window) {
+      const service = await window.getDigitalGoodsService('https://google.com');
+      const purchases = await service.listPurchases();
+      if (Array.isArray(purchases) && purchases.some(p => p.itemId === PLAY_SUB_SKU)) {
+        return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
+// Abre la ventana nativa de pago de Google Play Store
+async function startGooglePlaySubscription() {
+  try {
+    if (!('getDigitalGoodsService' in window) || !('PaymentRequest' in window)) {
+      return alert('⚠️ Para suscribirte debes abrir SwimTrack Pro instalada desde Google Play Store.');
+    }
+
+    const request = new PaymentRequest(
+      [{
+        supportedMethods: 'https://google.com',
+        data: { sku: PLAY_SUB_SKU }
+      }],
+      {
+        total: {
+          label: 'SwimTrack Pro — Suscripción Anual',
+          amount: { currency: 'EUR', value: '14.99' }
+        }
+      }
+    );
+
+    const response = await request.show();
+    await response.complete('success');
+
+    window.isSwimTrackPro = true;
+    updateLicenseStatusUI();
+    closeLicenseModal();
+    alert('🎉 ¡Suscripción anual SwimTrack Pro activada! Todas las herramientas desbloqueadas.');
+  } catch (err) {
+    if (err && err.name !== 'AbortError') {
+      alert('❌ No se pudo completar la suscripción en Google Play (' + err.message + ').');
+    }
+  }
 }
 
 function updateLicenseStatusUI() {
   const profBtn = document.querySelector('button[onclick*="openLicenseModal"]');
   if (profBtn) {
     if (window.isSwimTrackPro) {
-      profBtn.textContent = '✅ Licencia PRO Activa (Ilimitada)';
+      profBtn.textContent = '✅ Suscripción SwimTrack PRO Activa';
       profBtn.style.background = 'rgba(16,185,129,0.18)';
       profBtn.style.color = '#34d399';
       profBtn.style.border = '1px solid #10b981';
     } else {
-      profBtn.textContent = '🔑 Activar Licencia PRO (Versión Gratuita: 1 nadador)';
+      profBtn.textContent = '⭐ Suscribirse a SwimTrack PRO (Anual)';
       profBtn.style.background = '';
       profBtn.style.color = '';
       profBtn.style.border = '';
     }
   }
 
-  // 1. Limpiar candados previos (dinámicos y fijos del HTML)
   document.querySelectorAll('.pro-lock-badge').forEach(el => el.remove());
   document.querySelectorAll('.subhub-btn strong, .subhub-row strong').forEach(el => {
     if (el.textContent.includes('🔒')) {
@@ -6415,7 +6458,6 @@ function updateLicenseStatusUI() {
     }
   });
 
-  // 2. Solo si NO eres PRO (modo prueba), poner 🔒 en las herramientas PRO
   if (!window.isSwimTrackPro) {
     const proChecks = [
       'cascada', 'entrene', 'openReactionView',
@@ -6439,8 +6481,6 @@ function updateLicenseStatusUI() {
   }
 }
 
-
-
 function closeLicenseModal() {
   const overlay = document.getElementById('licenseLockOverlay');
   if (overlay) overlay.style.display = 'none';
@@ -6450,21 +6490,25 @@ function openLicenseModal(customReason = '') {
   const overlay = document.getElementById('licenseLockOverlay');
   const closeBtn = document.getElementById('licCloseBtn');
   const subtitle = document.getElementById('licLockSubtitle');
-  const input = document.getElementById('licKeyInput');
   const buyBtn = document.getElementById('licBuyLink');
   if (!overlay) return;
 
-  if (buyBtn) buyBtn.href = LIC_BUY_URL;
   if (closeBtn) closeBtn.style.display = 'flex';
+  if (buyBtn) {
+    buyBtn.textContent = '⭐ Suscribirse en Google Play (Anual)';
+    buyBtn.href = '#';
+    buyBtn.onclick = (e) => {
+      e.preventDefault();
+      startGooglePlaySubscription();
+    };
+  }
 
-  const savedKey = localStorage.getItem('swimtrack_pro_license');
   if (window.isSwimTrackPro) {
-    if (subtitle) subtitle.innerHTML = '✅ <strong>Licencia PRO activa</strong> en este dispositivo. Todas las funciones desbloqueadas.';
-    if (input && savedKey) input.value = savedKey;
+    if (subtitle) subtitle.innerHTML = '✅ <strong>Suscripción SwimTrack PRO activa</strong>. Todas las funciones desbloqueadas.';
   } else if (customReason) {
-    if (subtitle) subtitle.innerHTML = '🔒 <strong>' + customReason + '</strong> es una función exclusiva de <strong>SwimTrack Pro</strong>.<br>Introduce tu clave o consigue tu licencia oficial abajo.';
+    if (subtitle) subtitle.innerHTML = '🔒 <strong>' + customReason + '</strong> es una función exclusiva de <strong>SwimTrack Pro</strong>.<br>Suscríbete con tu cuenta de Google Play para desbloquear toda la app.';
   } else {
-    if (subtitle) subtitle.textContent = 'Estás usando la versión gratuita (máximo 1 nadador y funciones básicas). Activa tu licencia oficial para desbloquear todo.';
+    if (subtitle) subtitle.textContent = 'Desbloquea nadadores ilimitados, Photo-Finish, Oráculo Start List, PDFs y entrenos avanzados con tu suscripción anual.';
   }
   overlay.style.display = 'flex';
 }
@@ -6477,90 +6521,29 @@ function requireProFeature(featureName) {
 
 async function initSwimTrackLicense() {
   const savedKey = localStorage.getItem('swimtrack_pro_license');
-  if (savedKey && await verifyLicenseKey(savedKey)) {
-    window.isSwimTrackPro = true;
-  } else {
-    window.isSwimTrackPro = false;
-  }
+  const hasAdminKey = savedKey && await verifyLicenseKey(savedKey);
+  const hasPlaySub = await checkGooglePlaySubscription();
+
+  window.isSwimTrackPro = Boolean(hasAdminKey || hasPlaySub);
   updateLicenseStatusUI();
 }
 
 async function activateSwimTrackLicense() {
   const input = document.getElementById('licKeyInput');
   const key = input ? input.value.trim().toUpperCase() : '';
-  if (!key) return alert('Introduce tu clave de licencia.');
+  if (!key) return alert('Introduce tu clave promocional o de administrador.');
 
   const isValid = await verifyLicenseKey(key);
   if (!isValid) {
-    return alert('❌ Clave de licencia no válida. Comprueba que esté escrita exactamente como la recibiste (ej. SWIM-PRO001-XXXXXX).');
+    return alert('❌ Clave no válida. Puedes suscribirte directamente pulsando el botón verde de Google Play.');
   }
 
   localStorage.setItem('swimtrack_pro_license', key);
   window.isSwimTrackPro = true;
   updateLicenseStatusUI();
   closeLicenseModal();
-  alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Todas las funciones han sido desbloqueadas.');
+  alert('🎉 ¡Acceso SwimTrack Pro activado correctamente!');
 }
-
-// =========================================================
-// ESCUDO FREEMIUM CENTRALIZADO (BLOQUEA FUNCIONES PRO)
-// =========================================================
-document.addEventListener('click', (e) => {
-  if (window.isSwimTrackPro) return;
-
-  const fileInput = e.target.closest('input[type="file"]');
-  if (fileInput && (fileInput.accept || '').toLowerCase().includes('pdf')) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    requireProFeature('Importar Resultados PDF (RFEN / Federaciones)');
-    return;
-  }
-
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  const action = btn.getAttribute('onclick') || '';
-
-   const rules = [
-    { check: 'openPhotoFinish', feature: 'Photo-Finish 0.25x y Cámara Lenta' },
-    { check: "openHistoryDirect('export')", feature: 'Informes Oficiales PDF y Excel (.CSV)' },
-    { check: "openHistoryDirect('evo')", feature: 'Evolución y Progresión Histórica' },
-    { check: "openHistoryDirect('radar')", feature: 'Radar Caza-Mínimas RFEN' },
-    { check: "switchPerfilSubTab('backup'", feature: 'Copia de Seguridad y Restauración (Backup)' },
-    { check: "switchPerfilSubTab('system'", feature: 'Editor Avanzado de Tablas RFEN / WAQ' }
-  ];
-
-
-  for (const r of rules) {
-    if (action.includes(r.check)) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      requireProFeature(r.feature);
-      return;
-    }
-  }
-
-  if (action.includes('addProfile()') && typeof profiles !== 'undefined' && profiles.length >= 1) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    requireProFeature('Nadadores Ilimitados (Versión Gratuita: máx. 1 nadador)');
-    return;
-  }
-}, true);
-
-window.generarClaveCliente = async function(nombreCliente) {
-  const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
-  const base = 'SWIM-' + cleanName;
-  const sig = await computeLicenseSignature(base);
-  const full = base + '-' + sig;
-  console.log('🔑 Clave oficial generada:', full);
-  return full;
-};
-
-window.addEventListener('DOMContentLoaded', () => {
-  showTab('home');
-  if (typeof initTableEditor === 'function') initTableEditor();
-  initSwimTrackLicense();
-});
 
 // Generador de claves oficiales en consola (F12)
 window.generarClaveCliente = async function(nombreCliente) {
