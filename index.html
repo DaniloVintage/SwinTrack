@@ -152,6 +152,180 @@
   @media screen and (orientation: landscape) and (max-height: 520px) {
     html { transform: rotate(-90deg); transform-origin: left top; width: 100vh; height: 100vw; overflow-x: hidden; overflow-y: auto; position: fixed; top: 100%; left: 0; }
   }
+  /* =========================================================
+   REDISEÑO OLYMPIC CARBON & CYAN (SIN BARRA INFERIOR)
+   ========================================================= */
+body {
+  background: radial-gradient(circle at top right, #0c192c 0%, #060911 65%) !important;
+  padding-bottom: 24px !important;
+}
+nav { display: none !important; }
+
+.home-split-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: calc(100dvh - 88px);
+}
+
+.hero-crono-box {
+  flex: 1.15;
+  min-height: 230px;
+  background: linear-gradient(145deg, rgba(2, 132, 199, 0.28) 0%, rgba(15, 23, 42, 0.95) 60%, rgba(0, 245, 155, 0.14) 100%);
+  border: 2px solid rgba(0, 212, 255, 0.55);
+  border-radius: 24px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow: 0 14px 36px rgba(0, 212, 255, 0.16), inset 0 1px 0 rgba(255,255,255,0.12);
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+.hero-crono-box:active { transform: scale(0.985); }
+
+.hero-crono-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.hero-badge {
+  background: rgba(0, 212, 255, 0.18);
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  color: #38bdf8;
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 99px;
+  letter-spacing: 0.6px;
+}
+.hero-pf-pill {
+  background: rgba(255, 59, 92, 0.18);
+  border: 1px solid rgba(255, 59, 92, 0.5);
+  color: #fda4af;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 5px 11px;
+  border-radius: 99px;
+  cursor: pointer;
+  width: auto;
+  margin: 0;
+}
+
+.hero-crono-center {
+  text-align: center;
+  margin: 10px 0;
+}
+.hero-crono-icon {
+  font-size: 2.9rem;
+  line-height: 1;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 0 14px rgba(0, 212, 255, 0.55));
+}
+.hero-crono-title {
+  font-size: 1.55rem;
+  font-weight: 950;
+  letter-spacing: 0.8px;
+  color: #ffffff;
+}
+.hero-crono-sub {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-top: 4px;
+  font-weight: 600;
+}
+.hero-crono-cta {
+  background: linear-gradient(90deg, #0284c7, #00d4ff);
+  color: #04101d;
+  font-weight: 900;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 10px;
+  border-radius: 12px;
+  letter-spacing: 0.5px;
+}
+
+.home-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.hub-tile {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 18px;
+  padding: 14px 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-height: 108px;
+  cursor: pointer;
+  margin: 0;
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+.hub-tile:active { transform: scale(0.97); }
+.hub-cyan { border-color: rgba(0, 212, 255, 0.38); background: linear-gradient(160deg, rgba(0,212,255,0.12), rgba(15,23,42,0.92)); }
+.hub-purple { border-color: rgba(192, 132, 252, 0.38); background: linear-gradient(160deg, rgba(168,85,247,0.13), rgba(15,23,42,0.92)); }
+.hub-green { border-color: rgba(0, 245, 155, 0.38); background: linear-gradient(160deg, rgba(16,185,129,0.13), rgba(15,23,42,0.92)); }
+.hub-amber { border-color: rgba(251, 191, 36, 0.38); background: linear-gradient(160deg, rgba(245,158,11,0.13), rgba(15,23,42,0.92)); }
+
+.hub-icon { font-size: 1.55rem; margin-bottom: 6px; }
+.hub-title { font-size: 0.88rem; font-weight: 850; color: #f8fafc; line-height: 1.2; margin-bottom: 4px; }
+.hub-sub { font-size: 0.69rem; color: #94a3b8; line-height: 1.25; font-weight: 500; }
+
+.hub-profile-bar {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  margin: 0;
+}
+
+.subhub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.subhub-btn {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  cursor: pointer;
+  margin: 0;
+  color: var(--text);
+}
+.subhub-btn .sh-ico { font-size: 1.7rem; }
+.subhub-btn strong { font-size: 0.9rem; color: #f8fafc; }
+.subhub-btn small { font-size: 0.7rem; color: var(--muted); }
+
+.subhub-stack { display: flex; flex-direction: column; gap: 10px; }
+.subhub-row {
+  width: 100%;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  margin: 0;
+  color: var(--text);
+}
+.subhub-row .sh-ico { font-size: 1.65rem; flex-shrink: 0; }
+.subhub-row strong { display: block; font-size: 0.92rem; color: #f8fafc; margin-bottom: 2px; }
+.subhub-row small { display: block; font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
+
 </style>
 </head>
 
@@ -204,86 +378,203 @@
 
 <main class="main-wrap">
 <div class="container">
-    <!-- INICIO (REDISEÑO SEPARADO: COMPETICIÓN VS ENTRENAMIENTOS) -->
-  <div id="view-home" class="hidden">
-        <!-- CABECERA DE BIENVENIDA Y TELEMETRÍA RÁPIDA -->
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;padding:0 2px;">
-      <div style="min-width:0;flex:1;">
-        <div style="font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:var(--accent);">PANEL DE CONTROL</div>
-        <p id="homeWelcome" style="color:var(--text);font-size:0.84rem;font-weight:700;margin:2px 0 0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></p>
-      </div>
-      <div id="homeQuickStats" style="display:flex;gap:6px;flex-shrink:0;"></div>
-    </div>
+  
+      <!-- BARRA SUPERIOR VOLVER A INICIO (VISIBLE EN TODAS LAS SUBPANTALLAS) -->
+  <div id="topBackBar" class="hidden" style="margin-bottom:12px;">
+    <button type="button" onclick="showTab('home')" style="width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,212,255,0.35);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:0.86rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;backdrop-filter:blur(8px);">
+      <span>← Volver a Inicio</span>
+      <span id="topBackTitle" style="font-size:0.72rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">PANEL PRINCIPAL</span>
+    </button>
+  </div>
 
+  <!-- =========================================================
+       PANTALLA PRINCIPAL ÚNICA (SIN BARRA INFERIOR)
+       ========================================================= -->
+  <div id="view-home">
+    <div class="home-split-layout">
 
-        <!-- BLOQUE 1: COMPETICIÓN Y CONTROL DE MARCAS -->
-    <div class="card" style="padding:16px;margin-bottom:14px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--accent);">🏁 Competición y Análisis</span>
-        <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">WAQ & RFEN</span>
-      </div>
-
-      <button class="bento-card bento-hero" style="width:100%;margin-bottom:10px;min-height:92px;" onclick="showTab('crono')">
-        <div style="display:flex;align-items:center;gap:14px;width:100%;">
-          <span class="bento-icon" style="margin:0;width:48px;height:48px;font-size:1.65rem;flex-shrink:0;">⏱️</span>
-          <div>
-            <span class="bento-title" style="font-size:1.02rem;">Cronómetro en Vivo</span>
-            <span class="bento-sub">Parciales, Ghost Pacer, brazada y voz en pista</span>
-          </div>
+      <!-- MITAD SUPERIOR: CRONO EN VIVO GIGANTE -->
+      <div class="hero-crono-box" onclick="showTab('crono')">
+        <div class="hero-crono-top">
+          <span class="hero-badge">⚡ MODO PISTA DIRECTO</span>
+          <button type="button" class="hero-pf-pill" onclick="event.stopPropagation(); openPhotoFinish();">
+            🎥 Photo-Finish
+          </button>
         </div>
+        <div class="hero-crono-center">
+          <div class="hero-crono-icon">⏱️</div>
+          <div class="hero-crono-title">CRONO EN VIVO</div>
+          <div class="hero-crono-sub">Parciales · Ghost Pacer · Brazada · Voz</div>
+        </div>
+        <div class="hero-crono-cta">TOCAR PARA ENTRAR AL CRONÓMETRO ➔</div>
+      </div>
+
+      <!-- MITAD INFERIOR: 4 ÁREAS DE ACCESO + PERFIL -->
+      <div class="home-bottom-grid">
+        <button type="button" class="hub-tile hub-cyan" onclick="showTab('hub-entrene')">
+          <span class="hub-icon">🏊</span>
+          <span class="hub-title">Entrene en Línea</span>
+          <span class="hub-sub">Series · Cascada · Bloques · Salidas</span>
+        </button>
+
+        <button type="button" class="hub-tile hub-purple" onclick="showTab('hub-proyeccion')">
+          <span class="hub-icon">🧠</span>
+          <span class="hub-title">Proyección Competiciones</span>
+          <span class="hub-sub">Pts Objetivo · Plan Race · Oráculo</span>
+        </button>
+
+        <button type="button" class="hub-tile hub-green" onclick="showTab('hub-historial')">
+          <span class="hub-icon">📈</span>
+          <span class="hub-title">Historial Nadador</span>
+          <span class="hub-sub">Mejores Marcas · Evolución · Radar</span>
+        </button>
+
+        <button type="button" class="hub-tile hub-amber" onclick="showTab('hub-carga')">
+          <span class="hub-icon">📥</span>
+          <span class="hub-title">Carga Manual e Informes</span>
+          <span class="hub-sub">Marca / WAQ · PDF · Excel</span>
+        </button>
+      </div>
+
+      <!-- BOTÓN DE PERFIL Y LICENCIAS -->
+      <button type="button" class="hub-profile-bar" onclick="showTab('perfil')">
+        <span style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:1.25rem;">👤</span>
+          <span>
+            <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Perfil, Nadadores y Backup</strong>
+            <span style="font-size:0.72rem;color:#94a3b8;">Gestionar deportistas, tablas RFEN/WAQ y licencia</span>
+          </span>
+        </span>
+        <span style="color:#38bdf8;font-weight:900;font-size:1.1rem;">➔</span>
       </button>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(255,59,92,0.4);" onclick="openPhotoFinish()">
-          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(255,59,92,0.16);color:var(--red);">🎥</span>
-          <span class="bento-title">Photo-Finish</span>
-          <span class="bento-sub">Vídeo 0.25x y láser</span>
-        </button>
-
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(168,85,247,0.45);" onclick="openOracleView()">
-          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(168,85,247,0.18);color:#c084fc;">🧠</span>
-          <span class="bento-title">Oráculo</span>
-          <span class="bento-sub">Start List y rivales</span>
-        </button>
-      </div>
-    </div>
-
-
-    <!-- BLOQUE 2: ENTRENAMIENTOS EN PISCINA -->
-    <div class="card" style="padding:16px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.7px;color:var(--green);">🏊 Entrenamientos en Pista</span>
-        <span style="font-size:0.7rem;color:var(--muted);font-weight:600;">MULTI-NADADOR</span>
-      </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('series')">
-          <span class="bento-icon" style="margin:0 auto 6px;">🔁</span>
-          <span class="bento-title">Series</span>
-          <span class="bento-sub">Repeticiones</span>
-        </button>
-
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('cascada')">
-          <span class="bento-icon" style="margin:0 auto 6px;">🌊</span>
-          <span class="bento-title">Cascada</span>
-          <span class="bento-sub">Hasta 12 nad.</span>
-        </button>
-
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;" onclick="showTab('entrene')">
-          <span class="bento-icon" style="margin:0 auto 6px;">🏋️</span>
-          <span class="bento-title">Bloques</span>
-          <span class="bento-sub">Sesión entera</span>
-        </button>
-
-        <button class="bento-card" style="min-height:92px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-color:rgba(0,230,118,0.45);" onclick="openReactionView()">
-          <span class="bento-icon" style="margin:0 auto 6px;background:rgba(0,230,118,0.16);color:var(--green);">🔊</span>
-          <span class="bento-title">Salidas</span>
-          <span class="bento-sub">Reacción palmada</span>
-        </button>
-      </div>
 
     </div>
   </div>
+
+  <!-- SUBMENÚ 1: ENTRENE EN LÍNEA -->
+  <div id="view-hub-entrene" class="hidden">
+    <div class="card" style="padding:18px;">
+      <h3 style="margin-top:0;color:#38bdf8;">🏊 Entrene en Línea</h3>
+      <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Selecciona la herramienta de control en piscina:</p>
+      <div class="subhub-grid">
+        <button type="button" class="subhub-btn" onclick="showTab('series')">
+          <span class="sh-ico">🔁</span>
+          <strong>Series</strong>
+          <small>Repeticiones y descansos</small>
+        </button>
+        <button type="button" class="subhub-btn" onclick="showTab('cascada')">
+          <span class="sh-ico">🌊</span>
+          <strong>Cascada</strong>
+          <small>Hasta 12 nadadores (5s/10s)</small>
+        </button>
+        <button type="button" class="subhub-btn" onclick="showTab('entrene')">
+          <span class="sh-ico">🏋️</span>
+          <strong>Bloques</strong>
+          <small>Sesión completa multi-serie</small>
+        </button>
+        <button type="button" class="subhub-btn" onclick="openReactionView()">
+          <span class="sh-ico">🔊</span>
+          <strong>Salidas</strong>
+          <small>Reacción juez con palmada</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBMENÚ 2: PROYECCIÓN DE COMPETICIONES -->
+  <div id="view-hub-proyeccion" class="hidden">
+    <div class="card" style="padding:18px;">
+      <h3 style="margin-top:0;color:#c084fc;">🧠 Proyección de Competiciones</h3>
+      <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Planifica ritmos, puntos objetivos y analiza rivales:</p>
+      <div class="subhub-stack">
+        <button type="button" class="subhub-row" onclick="openManualDirect('points')">
+          <span class="sh-ico">🎯</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Pts Objetivo (WAQ)</strong>
+            <small>Calcula la marca exacta necesaria para tus puntos</small>
+          </div>
+          <span style="color:#c084fc;font-weight:900;">➔</span>
+        </button>
+        <button type="button" class="subhub-row" onclick="openManualDirect('pace')">
+          <span class="sh-ico">⏱️</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Plan Race (Estrategia de Parciales)</strong>
+            <small>Tabla de paso cada 50m uniforme, rápida o progresiva</small>
+          </div>
+          <span style="color:#c084fc;font-weight:900;">➔</span>
+        </button>
+        <button type="button" class="subhub-row" onclick="openOracleView()">
+          <span class="sh-ico">🔮</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Oráculo Start List</strong>
+            <small>Simulador de finales, rivales y puntos por clubes (PDF)</small>
+          </div>
+          <span style="color:#c084fc;font-weight:900;">➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBMENÚ 3: HISTORIAL NADADOR -->
+  <div id="view-hub-historial" class="hidden">
+    <div class="card" style="padding:18px;">
+      <h3 style="margin-top:0;color:#34d399;">📈 Historial del Nadador</h3>
+      <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Consulta récords personales, gráficas y mínimas nacionales:</p>
+      <div class="subhub-stack">
+        <button type="button" class="subhub-row" onclick="openHistoryDirect('pb')">
+          <span class="sh-ico">🏆</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Mejores Marcas Personales (PB)</strong>
+            <small>Podio WAQ y mejores tiempos por prueba y piscina</small>
+          </div>
+          <span style="color:#34d399;font-weight:900;">➔</span>
+        </button>
+        <button type="button" class="subhub-row" onclick="openHistoryDirect('evo')">
+          <span class="sh-ico">📈</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Evolución y Progresión</strong>
+            <small>Gráfica histórica de mejora y listado completo de marcas</small>
+          </div>
+          <span style="color:#34d399;font-weight:900;">➔</span>
+        </button>
+        <button type="button" class="subhub-row" onclick="openHistoryDirect('radar')">
+          <span class="sh-ico">🎯</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Radar Caza-Mínimas RFEN</strong>
+            <small>Mínimas conseguidas y pruebas más cercanas al corte</small>
+          </div>
+          <span style="color:#34d399;font-weight:900;">➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBMENÚ 4: CARGA MANUAL DE MARCAS E INFORMES -->
+  <div id="view-hub-carga" class="hidden">
+    <div class="card" style="padding:18px;">
+      <h3 style="margin-top:0;color:#fbbf24;">📥 Carga Manual e Informes</h3>
+      <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Registra marcas, importa PDFs de federación o exporta informes:</p>
+      <div class="subhub-stack">
+        <button type="button" class="subhub-row" onclick="openManualDirect('mark')">
+          <span class="sh-ico">🏅</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Marca / WAQ e Importar PDF</strong>
+            <small>Comprobar/guardar marca manual y lector PDF RFEN/FNCV</small>
+          </div>
+          <span style="color:#fbbf24;font-weight:900;">➔</span>
+        </button>
+        <button type="button" class="subhub-row" onclick="openHistoryDirect('export')">
+          <span class="sh-ico">📄</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Informes PDF y Excel (.CSV)</strong>
+            <small>Genera ficha oficial imprimible o descarga hoja Excel</small>
+          </div>
+          <span style="color:#fbbf24;font-weight:900;">➔</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
 
 
 
@@ -1699,31 +1990,70 @@ function importJSON(e, type) {
   reader.readAsText(file);
 }
 
+const VIEW_TITLES = {
+  'crono': '⏱️ Cronómetro en Vivo',
+  'hub-entrene': '🏊 Entrene en Línea',
+  'hub-proyeccion': '🧠 Proyección Competiciones',
+  'hub-historial': '📈 Historial del Nadador',
+  'hub-carga': '📥 Carga Manual e Informes',
+  'series': '🔁 Series',
+  'cascada': '🌊 Salidas en Cascada',
+  'entrene': '🏋️ Entrene por Bloques',
+  'reaction': '🔊 Cámara de Salidas',
+  'manual': '🔢 Cálculo y Marcas',
+  'oracle': '🔮 Oráculo Start List',
+  'history': '📊 Estadísticas e Informes',
+  'photofinish': '🎥 Photo-Finish 0.25x',
+  'perfil': '👤 Perfil y Licencias'
+};
+
 function showTab(tab) {
-  if (tab === 'cascada' && !requireProFeature('Salidas en Cascada (Multi-nadador)')) return;
-  if (tab === 'entrene' && !requireProFeature('Entrenamiento por Bloques')) return;
-  const allViews = ['home', 'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil', 'photofinish', 'oracle', 'reaction'];
+  const allViews = [
+    'home', 'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
+    'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil',
+    'photofinish', 'oracle', 'reaction'
+  ];
   allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
     if (el) el.classList.toggle('hidden', v !== tab);
   });
 
-  document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
-
-  const activeNav = document.querySelector(`.nav-btn[onclick*="'${tab}'"]`);
-  if (activeNav) activeNav.classList.add('active');
+  const topBar = document.getElementById('topBackBar');
+  const topTitle = document.getElementById('topBackTitle');
+  if (topBar) {
+    topBar.classList.toggle('hidden', tab === 'home');
+    if (topTitle) topTitle.textContent = VIEW_TITLES[tab] || 'INICIO';
+  }
 
   if (tab === 'history' && typeof renderEvolutionChart === 'function') {
     renderEvolutionChart();
     if (typeof renderHistory === 'function') renderHistory();
   }
-  if (tab === 'profile' && typeof renderProfilesList === 'function') {
+  if (tab === 'perfil' && typeof renderProfilesList === 'function') {
     renderProfilesList();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function openManualDirect(subTab) {
+  showTab('manual');
+  if (typeof switchManualSubTab === 'function') {
+    const btns = document.querySelectorAll('#manualSubTabs .sub-tab-btn');
+    const idx = subTab === 'mark' ? 0 : (subTab === 'points' ? 1 : 2);
+    switchManualSubTab(subTab, btns[idx] || null);
+  }
+}
+
+function openHistoryDirect(subTab) {
+  showTab('history');
+  if (typeof switchHistorySubTab === 'function') {
+    const btns = document.querySelectorAll('#view-history .sub-tab-btn');
+    const map = { pb: 0, evo: 1, export: 2, radar: 3 };
+    const idx = map[subTab] ?? 0;
+    switchHistorySubTab(subTab, btns[idx] || null);
+  }
+}
+
 
 
 function formatTime(sec) {
