@@ -5418,10 +5418,27 @@ let pfStartTime = 0;
 let pfVideoUrl = null;
 
 async function openPhotoFinish() {
-  if (!requireProFeature('Photo-Finish & Cámara Lenta')) return;
   showTab('photofinish');
-  await resetPhotoFinishCamera();
+  const video = document.getElementById('pfVideo');
+  if (!video) return;
+
+  try {
+    if (typeof pfStream !== 'undefined' && pfStream) {
+      pfStream.getTracks().forEach(t => t.stop());
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false
+    });
+    window.pfStream = stream;
+    video.srcObject = stream;
+    video.muted = true;
+    await video.play();
+  } catch (err) {
+    alert('⚠️ No se pudo abrir la cámara en este dispositivo (' + err.message + '). Asegúrate de dar permiso de cámara en el navegador.');
+  }
 }
+
 
 function closePhotoFinish() {
   clearInterval(pfTimerInt);
