@@ -331,9 +331,6 @@ nav { display: none !important; }
 
 </style>
 </head>
-
-   
-</head>
 <body>
 <!-- MURO DE ACTIVACIÓN / LICENCIA PRO -->
 <div id="licenseLockOverlay" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.97);backdrop-filter:blur(10px);padding:20px;overflow-y:auto;align-items:center;justify-content:center;">
@@ -713,7 +710,7 @@ nav { display: none !important; }
              <option value="1"selected>1 serie</option>
              <option value="2">2 series</option>
              <option value="3">3 series</option>
-             <option value="4 >4 series</option>
+             <option value="4">4 series</option>
              <option value="5">5 series</option>
              <option value="6">6 series</option>
              <option value="8">8 series</option>
@@ -4812,75 +4809,7 @@ init();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-    
-
-
-function handleSeriesTap() {
-  const now = Date.now();
-  if (now - lastTapTime < 350) return;
-  lastTapTime = now;
-
-  if (sMode === 'swim') {
-    vibrate(40);
-    const repTime = parseFloat(((performance.now() - sStart) / 1000).toFixed(2));
-    sResults.push({ rep: sCurrentRep, time: repTime });
-    const avg = sResults.reduce((acc, r) => acc + r.time, 0) / sResults.length;
-
-    document.getElementById('sLastRepInfo').textContent = `ÚLT: ${formatTime(repTime)}`;
-    document.getElementById('sAvgInfo').textContent = `MEDIA: ${formatTime(avg)}`;
-    document.getElementById('seriesList').innerHTML = sResults.map(r =>
-      `<div class="split-item"><span><strong>Serie ${r.rep}</strong></span><span><strong>${formatTime(r.time)}</strong></span></div>`
-    ).reverse().join('');
-
-    if (sCurrentRep >= sTotalReps) {
-      finishSeriesBlock();
-    } else {
-      beginRestPeriod();
-    }
-  } else if (sMode === 'rest') {
-    // Permite salir antes si el entrenador da la salida manual
-    vibrate(50);
-    sCurrentRep++;
-    beginSwimRep();
-  }
-}
-
-
-init();
-(function setupDynamicPWA() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 34;
-  ctx.beginPath(); ctx.arc(256, 272, 160, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 28; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(256, 176); ctx.lineTo(256, 272); ctx.lineTo(320, 312); ctx.stroke();
-  ctx.fillStyle = '#0ea5e9'; ctx.fillRect(216, 64, 80, 28);
-
-  const pngUrl = c.toDataURL('image/png');
-  const appleIcon = document.createElement('link');
-  appleIcon.rel = 'apple-touch-icon'; appleIcon.href = pngUrl;
-  document.head.appendChild(appleIcon);
-
-  const manifest = {
-    name: "SwimTrack Pro — WAQ & RFEN",
-    short_name: "SwimTrack",
-    start_url: location.href,
-    display: "standalone",
-    background_color: "#0f172a",
-    theme_color: "#0f172a",
-    icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any" }]
-  };
-  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-  const link = document.createElement('link');
-  link.rel = 'manifest'; link.href = URL.createObjectURL(blob);
-  document.head.appendChild(link);
-})();
-
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
-}
+ 
 function toggleSunMode() {
   const isSun = document.body.classList.toggle('sun-mode');
   localStorage.setItem('swimtrack_sun_mode', isSun ? '1' : '0');
@@ -6422,7 +6351,7 @@ function clearReactionSession() {
 // SISTEMA FREEMIUM Y LICENCIAS OFICIALES (SWIM-...)
 // =========================================================
 const LIC_SECRET_SALT = 'SWIMTRACK_PRO_VALENCIA_2026_SECRET';
-const LIC_BUY_URL = 'https://payhip.com'; // <-- Pon aquí tu enlace real de Payhip / tienda
+const LIC_BUY_URL = 'https://payhip.com/b/Pn4zW'; // <-- Pon aquí tu enlace real de Payhip / tienda
 window.isSwimTrackPro = false;
 
 async function computeLicenseSignature(codeBase) {
