@@ -3182,6 +3182,45 @@ function renderHistory() {
     }
   });
 }
+function exportCSV() {
+  if (typeof profiles === 'undefined' || profiles.length === 0) {
+    return alert('No hay ningún nadador seleccionado.');
+  }
+  const p = profiles[activeIdx];
+  const records = historyData.filter(h => h.swimmerId === p.id);
+  if (records.length === 0) {
+    return alert('No hay marcas guardadas para exportar de este nadador.');
+  }
+
+  const header = ['Nadador', 'Sexo', 'Año', 'Fecha', 'Temporada', 'Prueba', 'Piscina', 'Marca', 'Segundos', 'Puntos WAQ', 'Parciales'];
+  const rows = records.map(h => {
+    const evName = (typeof EVENTS !== 'undefined' && EVENTS[h.event]) ? EVENTS[h.event] : h.event;
+    const season = typeof getSwimSeason === 'function' ? getSwimSeason(h.date) : '';
+    const splitsTxt = (h.splits && h.splits.length > 0)
+      ? h.splits.map(s => `${s.dist}m: ${formatTime(s.lap)}`).join(' | ')
+      : '';
+    return [
+      `"${p.name}"`,
+      p.sex,
+      p.year,
+      h.date || '',
+      season,
+      `"${evName}"`,
+      h.pool === 'p50' ? '50m' : '25m',
+      formatTime(h.timeSec),
+      String(h.timeSec).replace('.', ','),
+      h.pts || 0,
+      `"${splitsTxt}"`
+    ].join(';');
+  });
+
+  const csvContent = '\uFEFF' + [header.join(';'), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `SwimTrack_${p.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+}
 
 
 function exportBackup() {
