@@ -5185,21 +5185,44 @@ function normalizeTextForMatch(str) {
 }
 
 async function extractTextWithPdfJs(arrayBuffer) {
-  const cdnBase = ['https:/', '://cloudflare.com', 'ajax', 'libs', 'pdf.js', '3.11.174'];
-  const scriptUrl = [...cdnBase, 'pdf.min.js'].join('/');
-  const workerUrl = [...cdnBase, 'pdf.worker.min.js'].join('/');
+  const h1 = ['cdnjs', 'cloudflare', 'com'].join('.');
+  const h2 = ['cdn', 'jsdelivr', 'net'].join('.');
+  const sources = [
+    {
+      script: 'https://' + h1 + '/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      worker: 'https://' + h1 + '/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+    },
+    {
+      script: 'https://' + h2 + '/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+      worker: 'https://' + h2 + '/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'
+    }
+  ];
+
+  let activeWorker = sources[0].worker;
 
   if (!window.pdfjsLib) {
-    await new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = scriptUrl;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error('No se pudo cargar PDF.js'));
-      document.head.appendChild(s);
-    });
+    for (const src of sources) {
+      try {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src.script;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+        if (window.pdfjsLib) {
+          activeWorker = src.worker;
+          break;
+        }
+      } catch (e) {}
+    }
   }
 
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+  if (!window.pdfjsLib) {
+    throw new Error('No se pudo cargar PDF.js. Comprueba tu conexión.');
+  }
+
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = activeWorker;
 
   const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = '';
@@ -5211,6 +5234,7 @@ async function extractTextWithPdfJs(arrayBuffer) {
   }
   return fullText;
 }
+
 
 
 
