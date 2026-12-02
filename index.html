@@ -6457,12 +6457,15 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   const action = btn.getAttribute('onclick') || '';
 
-  const rules = [
+   const rules = [
     { check: 'openPhotoFinish', feature: 'Photo-Finish 0.25x y Cámara Lenta' },
     { check: "openHistoryDirect('export')", feature: 'Informes Oficiales PDF y Excel (.CSV)' },
+    { check: "openHistoryDirect('evo')", feature: 'Evolución y Progresión Histórica' },
+    { check: "openHistoryDirect('radar')", feature: 'Radar Caza-Mínimas RFEN' },
     { check: "switchPerfilSubTab('backup'", feature: 'Copia de Seguridad y Restauración (Backup)' },
     { check: "switchPerfilSubTab('system'", feature: 'Editor Avanzado de Tablas RFEN / WAQ' }
   ];
+
 
   for (const r of rules) {
     if (action.includes(r.check)) {
