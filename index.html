@@ -6881,6 +6881,50 @@ window.addEventListener('DOMContentLoaded', () => {
   syncCloudOfficialTables();
 });
 
+// =========================================================
+// NAVEGACIÓN INTELIGENTE CON HISTORIAL REAL (VOLVER ATRÁS)
+// =========================================================
+window.navStack = ['home'];
+
+const _origShowTab = window.showTab;
+window.showTab = function(tab, isBackNav = false) {
+  if (!isBackNav && tab) {
+    if (tab === 'home') {
+      window.navStack = ['home'];
+    } else if (window.navStack[window.navStack.length - 1] !== tab) {
+      window.navStack.push(tab);
+    }
+  }
+
+  if (typeof _origShowTab === 'function') {
+    _origShowTab(tab);
+  }
+
+  const backLabel = document.getElementById('topBackLabel');
+  if (backLabel) {
+    const prev = window.navStack.length > 1 ? window.navStack[window.navStack.length - 2] : 'home';
+    backLabel.textContent = prev === 'home' ? '← Volver a Inicio' : '← Volver atrás';
+  }
+};
+
+window.goBackStep = function() {
+  if (window.navStack.length > 1) {
+    window.navStack.pop();
+    const prevTab = window.navStack[window.navStack.length - 1] || 'home';
+    window.showTab(prevTab, true);
+  } else {
+    window.showTab('home', true);
+  }
+};
+
+document.addEventListener('click', (e) => {
+  const topBarBtn = e.target.closest('#topBackBar button');
+  if (topBarBtn) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.goBackStep();
+  }
+}, true);
 
   
 
