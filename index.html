@@ -5805,19 +5805,7 @@ function closePhotoFinish() {
 
 
 
-function setPfSpeed(rate, btn) {
-  const replay = document.getElementById('pfReplayVideo');
-  if (replay) replay.playbackRate = rate;
-  document.querySelectorAll('#pfSpeedGroup .seg-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-}
 
-function stepPfFrame(deltaSec) {
-  const replay = document.getElementById('pfReplayVideo');
-  if (!replay) return;
-  replay.pause();
-  replay.currentTime = Math.max(0, Math.min(replay.duration || 999, replay.currentTime + deltaSec));
-}
 function openOracleView() {
   if (!requireProFeature('Oráculo de Competición (Start List)')) return;
   showTab('oracle');
