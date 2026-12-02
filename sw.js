@@ -1,5 +1,5 @@
 const CACHE_NAME = 'swimtrack-v39';
-const ASSETS = ['./', './index.html'];
+const ASSETS = ['./', './index.html', './privacidad.html'];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
