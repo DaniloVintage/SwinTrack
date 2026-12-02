@@ -5185,13 +5185,12 @@ function normalizeTextForMatch(str) {
 }
 
 async function extractTextWithPdfJs(arrayBuffer) {
+  const baseCdn = 'https://cdnjs.' + '://cloudflare.com';
+  const fallbackCdn = 'https://cdn.' + 'jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+
   if (!window.pdfjsLib) {
-    const cdnUrls = [
-      'https://cloudflare.com',
-      'https://jsdelivr.net'
-    ];
-    let loaded = false;
-    for (const url of cdnUrls) {
+    const urls = [baseCdn + 'pdf.min.js', fallbackCdn + 'pdf.min.js'];
+    for (const url of urls) {
       try {
         await new Promise((resolve, reject) => {
           const s = document.createElement('script');
@@ -5200,37 +5199,27 @@ async function extractTextWithPdfJs(arrayBuffer) {
           s.onerror = reject;
           document.head.appendChild(s);
         });
-        if (window.pdfjsLib) {
-          loaded = true;
-          break;
-        }
+        if (window.pdfjsLib) break;
       } catch (e) {}
-    }
-    if (!loaded || !window.pdfjsLib) {
-      throw new Error('No se pudo cargar el lector PDF. Comprueba tu conexión a internet.');
     }
   }
 
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cloudflare.com';
+  if (!window.pdfjsLib) {
+    throw new Error('No se pudo cargar el lector PDF. Revisa tu conexión a internet.');
+  }
 
-  const loadingTask = window.pdfjsLib.getDocument({ data: arrayBuffer });
-  const pdf = await loadingTask.promise;
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = baseCdn + 'pdf.worker.min.js';
+
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   let fullText = '';
 
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    const strings = content.items.map(item => item.str);
-    fullText += strings.join(' ') + '\n';
+    fullText += content.items.map(item => item.str).join(' ') + '\n';
   }
   return fullText;
 }
-
-
-
-
-
 
 
 function detectEventKeyFromLine(normLine) {
@@ -6881,6 +6870,20 @@ document.addEventListener('click', (e) => {
     window.goBackStep();
   }
 }, true);
+// Blindaje directo de Backup y Tablas/Guía en Perfil
+const _origSwitchPerfilSubTab = window.switchPerfilSubTab;
+window.switchPerfilSubTab = function(tab, btn) {
+  if (!window.isSwimTrackPro && tab === 'backup') {
+    return requireProFeature('Copia de Seguridad y Restauración (Backup)');
+  }
+  if (!window.isSwimTrackPro && tab === 'system') {
+    return requireProFeature('Editor Avanzado de Tablas RFEN / WAQ');
+  }
+  if (typeof _origSwitchPerfilSubTab === 'function') {
+    _origSwitchPerfilSubTab(tab, btn);
+  }
+};
+if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
   
 
