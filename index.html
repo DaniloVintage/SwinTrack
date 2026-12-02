@@ -2019,10 +2019,18 @@ function showTab(tab) {
     'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil',
     'photofinish', 'oracle', 'reaction'
   ];
-  allViews.forEach(v => {
+   allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
-    if (el) el.classList.toggle('hidden', v !== tab);
+    if (el) {
+      el.classList.toggle('hidden', v !== tab);
+      if (v === tab) {
+        while (el.parentElement && el.parentElement.classList.contains('hidden')) {
+          el.parentElement.parentElement.appendChild(el);
+        }
+      }
+    }
   });
+
 
   const topBar = document.getElementById('topBackBar');
   const topTitle = document.getElementById('topBackTitle');
