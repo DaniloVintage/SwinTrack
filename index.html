@@ -2060,13 +2060,14 @@ function openManualDirect(subTab) {
 
 function openHistoryDirect(subTab) {
   showTab('history');
-  if (typeof switchHistorySubTab === 'function') {
-    const btns = document.querySelectorAll('#view-history .sub-tab-btn');
-    const map = { pb: 0, evo: 1, export: 2, radar: 3 };
-    const idx = map[subTab] ?? 0;
-    switchHistorySubTab(subTab, btns[idx] || null);
+  const btns = document.querySelectorAll('#view-history .sub-tabs .sub-tab-btn');
+  const map = { pb: 0, evo: 1, export: 2, radar: 3 };
+  const idx = map[subTab] ?? 0;
+  if (btns[idx]) {
+    btns[idx].click();
   }
 }
+
 
 
 
