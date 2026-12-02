@@ -5085,7 +5085,7 @@ let pfTimerInt = null;
 let pfStartTime = 0;
 let pfVideoUrl = null;
 
-function openPhotoFinish() {
+async function openPhotoFinish() {
   if (!requireProFeature('Photo-Finish & Cámara Lenta')) return;
   showTab('photofinish');
   await resetPhotoFinishCamera();
