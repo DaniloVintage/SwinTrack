@@ -2099,7 +2099,17 @@ const PARENT_VIEWS = {
 };
 
 function goBackStep() {
-  const cur = window.currentViewTab || 'home';
+  const views = [
+    'series', 'cascada', 'entrene', 'reaction',
+    'oracle', 'photofinish', 'manual', 'history',
+    'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
+    'crono', 'perfil'
+  ];
+  const cur = views.find(v => {
+    const el = document.getElementById('view-' + v);
+    return el && !el.classList.contains('hidden');
+  }) || 'home';
+
   if (cur === 'manual' || cur === 'history') {
     return showTab(window.lastHubTab || 'home');
   }
@@ -2107,18 +2117,21 @@ function goBackStep() {
   showTab(parent);
 }
 
+
 function showTab(tab) {
-    if (tab !== 'photofinish' && window.pfStream) {
+  if (tab !== 'photofinish' && window.pfStream) {
     window.pfStream.getTracks().forEach(t => t.stop());
     window.pfStream = null;
-        window.currentViewTab = tab;
+  }
+
+  window.currentViewTab = tab;
   if (tab.startsWith('hub-')) window.lastHubTab = tab;
+  const backBtn = document.querySelector('#topBackBar button');
+  if (backBtn) backBtn.onclick = goBackStep;
   const backLabel = document.getElementById('topBackLabel');
   if (backLabel) {
     const parent = (tab === 'manual' || tab === 'history') ? window.lastHubTab : (PARENT_VIEWS[tab] || 'home');
     backLabel.textContent = parent === 'home' ? '← Volver a Inicio' : '← Volver atrás';
-  }
-
   }
 
   const allViews = [
