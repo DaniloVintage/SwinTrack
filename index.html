@@ -6447,6 +6447,23 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 
+// Generador de claves oficiales en consola (F12)
+window.generarClaveCliente = async function(nombreCliente) {
+  const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
+  const base = 'SWIM-' + cleanName;
+  const sig = await computeLicenseSignature(base);
+  const full = base + '-' + sig;
+  console.log('🔑 Clave oficial generada:', full);
+  return full;
+};
+
+// Arranque inicial limpio
+window.addEventListener('DOMContentLoaded', () => {
+  showTab('home');
+  if (typeof initTableEditor === 'function') initTableEditor();
+  initSwimTrackLicense();
+});
+
 window.generarClaveCliente = async function(nombreCliente) {
   const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
   const base = 'SWIM-' + cleanName;
