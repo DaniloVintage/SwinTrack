@@ -6439,15 +6439,62 @@ async function activateSwimTrackLicense() {
   alert('🎉 ¡Licencia SwimTrack Pro activada correctamente! Todas las funciones han sido desbloqueadas.');
 }
 
-// Bloquea la subida de PDFs oficiales si no tiene Licencia PRO
+// =========================================================
+// ESCUDO FREEMIUM CENTRALIZADO (BLOQUEA FUNCIONES PRO)
+// =========================================================
 document.addEventListener('click', (e) => {
   if (window.isSwimTrackPro) return;
+
   const fileInput = e.target.closest('input[type="file"]');
   if (fileInput && (fileInput.accept || '').toLowerCase().includes('pdf')) {
     e.preventDefault();
+    e.stopImmediatePropagation();
     requireProFeature('Importar Resultados PDF (RFEN / Federaciones)');
+    return;
+  }
+
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const action = btn.getAttribute('onclick') || '';
+
+  const rules = [
+    { check: 'openPhotoFinish', feature: 'Photo-Finish 0.25x y Cámara Lenta' },
+    { check: "openHistoryDirect('export')", feature: 'Informes Oficiales PDF y Excel (.CSV)' },
+    { check: "switchPerfilSubTab('backup'", feature: 'Copia de Seguridad y Restauración (Backup)' },
+    { check: "switchPerfilSubTab('system'", feature: 'Editor Avanzado de Tablas RFEN / WAQ' }
+  ];
+
+  for (const r of rules) {
+    if (action.includes(r.check)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      requireProFeature(r.feature);
+      return;
+    }
+  }
+
+  if (action.includes('addProfile()') && typeof profiles !== 'undefined' && profiles.length >= 1) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    requireProFeature('Nadadores Ilimitados (Versión Gratuita: máx. 1 nadador)');
+    return;
   }
 }, true);
+
+window.generarClaveCliente = async function(nombreCliente) {
+  const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
+  const base = 'SWIM-' + cleanName;
+  const sig = await computeLicenseSignature(base);
+  const full = base + '-' + sig;
+  console.log('🔑 Clave oficial generada:', full);
+  return full;
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  showTab('home');
+  if (typeof initTableEditor === 'function') initTableEditor();
+  initSwimTrackLicense();
+});
 
 // Generador de claves oficiales en consola (F12)
 window.generarClaveCliente = async function(nombreCliente) {
