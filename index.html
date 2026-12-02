@@ -1912,20 +1912,27 @@ if (mDate) mDate.value = new Date().toISOString().split('T')[0];
 function renderProfileSelect() {
   const sel = document.getElementById('activeSwimmerSelect');
   const manageEl = document.getElementById('profilesManageList');
+  const welcomeEl = document.getElementById('homeWelcome');
+  const profileSubEl = document.querySelector('.hub-profile-bar span span span');
 
   if (profiles.length === 0) {
-    sel.innerHTML = '<option>Sin perfil</option>';
-    document.getElementById('homeWelcome').textContent = 'Crea un perfil de nadador para empezar.';
+    if (sel) sel.innerHTML = '<option>Sin perfil</option>';
+    if (welcomeEl) welcomeEl.textContent = 'Crea un perfil de nadador para empezar.';
+    if (profileSubEl) profileSubEl.textContent = 'Crea un perfil de nadador para empezar';
     if (manageEl) manageEl.innerHTML = '';
     return;
   }
 
   if (activeIdx >= profiles.length) activeIdx = 0;
-  sel.innerHTML = profiles.map((p, i) => `<option value="${i}">${p.name} (${p.year})</option>`).join('');
-  sel.value = activeIdx;
+  if (sel) {
+    sel.innerHTML = profiles.map((p, i) => `<option value="${i}">${p.name} (${p.year})</option>`).join('');
+    sel.value = activeIdx;
+  }
 
   const p = profiles[activeIdx];
-  document.getElementById('homeWelcome').textContent = `Nadador activo: ${p.name} · Sexo: ${p.sex} · Año: ${p.year}`;
+  const infoText = `Nadador activo: ${p.name} (${p.sex} · ${p.year})`;
+  if (welcomeEl) welcomeEl.textContent = infoText;
+  if (profileSubEl) profileSubEl.textContent = infoText;
 
   if (manageEl) {
     manageEl.innerHTML = `<div style="font-size:0.8rem;color:#cbd5e1;margin-bottom:6px;">Perfiles guardados (${profiles.length}):</div>` +
@@ -1937,6 +1944,7 @@ function renderProfileSelect() {
       `).join('');
   }
 }
+
 
 function deleteProfile(idx) {
   const prof = profiles[idx];
@@ -5463,17 +5471,29 @@ function resetPhotoFinishButtons() {
   cancelAnimationFrame(window.pfReplayRaf);
   window.pfCronoStartPerf = 0;
   window.pfStartOffsetSec = 0;
-  document.getElementById('pfCameraBox')?.classList.remove('hidden');
-  document.getElementById('pfReviewBox')?.classList.add('hidden');
+
+  const camBox = document.getElementById('pfCameraBox');
+  const revBox = document.getElementById('pfReviewBox');
+  if (camBox) {
+    camBox.classList.remove('hidden');
+    camBox.style.display = 'block';
+  }
+  if (revBox) {
+    revBox.classList.add('hidden');
+    revBox.style.display = 'none';
+  }
+
   document.getElementById('btnPfStartRec')?.classList.remove('hidden');
   document.getElementById('btnPfTriggerCrono')?.classList.add('hidden');
   document.getElementById('btnPfStopRec')?.classList.add('hidden');
+
   const timerEl = document.getElementById('pfLiveTimer');
   if (timerEl) {
     timerEl.textContent = '00:00.00';
     timerEl.style.borderColor = 'var(--accent)';
   }
 }
+
 
 async function startPhotoFinishVideoOnly() {
   if (!window.pfStream) {
@@ -5494,19 +5514,33 @@ async function startPhotoFinishVideoOnly() {
     if (e.data && e.data.size > 0) window.pfRecordedChunks.push(e.data);
   };
 
-  window.pfMediaRecorder.onstop = () => {
+   window.pfMediaRecorder.onstop = () => {
     const blob = new Blob(window.pfRecordedChunks, { type: window.pfMediaRecorder.mimeType || 'video/webm' });
     const url = URL.createObjectURL(blob);
     const replay = document.getElementById('pfReplayVideo');
+    const camBox = document.getElementById('pfCameraBox');
+    const revBox = document.getElementById('pfReviewBox');
+
+    if (camBox) {
+      camBox.classList.add('hidden');
+      camBox.style.display = 'none';
+    }
+    if (revBox) {
+      revBox.classList.remove('hidden');
+      revBox.style.display = 'block';
+    }
     if (replay) {
       replay.src = url;
+      replay.load();
       replay.playbackRate = 0.25;
-      replay.currentTime = Math.max(0, window.pfStartOffsetSec - 0.5);
+      replay.onloadedmetadata = () => {
+        replay.currentTime = Math.max(0, window.pfStartOffsetSec - 0.5);
+        updatePfReplayBadge();
+      };
       startPfReplayBadgeLoop();
     }
-    document.getElementById('pfCameraBox')?.classList.add('hidden');
-    document.getElementById('pfReviewBox')?.classList.remove('hidden');
   };
+
 
   window.pfRecStartPerf = performance.now();
   window.pfMediaRecorder.start(100);
