@@ -456,28 +456,29 @@ nav { display: none !important; }
     <div class="card" style="padding:18px;">
       <h3 style="margin-top:0;color:#38bdf8;">🏊 Entrene en Línea</h3>
       <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Selecciona la herramienta de control en piscina:</p>
-      <div class="subhub-grid">
+           <div class="subhub-grid">
         <button type="button" class="subhub-btn" onclick="showTab('series')">
           <span class="sh-ico">🔁</span>
           <strong>Series</strong>
           <small>Repeticiones y descansos</small>
         </button>
-        <button type="button" class="subhub-btn" onclick="showTab('cascada')">
+        <button type="button" class="subhub-btn" onclick="if(requireProFeature('Salidas en Cascada')) showTab('cascada')">
           <span class="sh-ico">🌊</span>
-          <strong>Cascada</strong>
+          <strong>Cascada 🔒</strong>
           <small>Hasta 12 nadadores (5s/10s)</small>
         </button>
-        <button type="button" class="subhub-btn" onclick="showTab('entrene')">
+        <button type="button" class="subhub-btn" onclick="if(requireProFeature('Entrene por Bloques')) showTab('entrene')">
           <span class="sh-ico">🏋️</span>
-          <strong>Bloques</strong>
+          <strong>Bloques 🔒</strong>
           <small>Sesión completa multi-serie</small>
         </button>
-        <button type="button" class="subhub-btn" onclick="openReactionView()">
+        <button type="button" class="subhub-btn" onclick="if(requireProFeature('Cámara de Salidas')) openReactionView()">
           <span class="sh-ico">🔊</span>
-          <strong>Salidas</strong>
+          <strong>Salidas 🔒</strong>
           <small>Reacción juez con palmada</small>
         </button>
       </div>
+
     </div>
   </div>
 
@@ -486,7 +487,7 @@ nav { display: none !important; }
     <div class="card" style="padding:18px;">
       <h3 style="margin-top:0;color:#c084fc;">🧠 Proyección de Competiciones</h3>
       <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Planifica ritmos, puntos objetivos y analiza rivales:</p>
-      <div class="subhub-stack">
+          <div class="subhub-stack">
         <button type="button" class="subhub-row" onclick="openManualDirect('points')">
           <span class="sh-ico">🎯</span>
           <div style="text-align:left;flex:1;">
@@ -495,23 +496,24 @@ nav { display: none !important; }
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
         </button>
-        <button type="button" class="subhub-row" onclick="openManualDirect('pace')">
+        <button type="button" class="subhub-row" onclick="if(requireProFeature('Plan Race (Estrategia de Parciales)')) openManualDirect('pace')">
           <span class="sh-ico">⏱️</span>
           <div style="text-align:left;flex:1;">
-            <strong>Plan Race (Estrategia de Parciales)</strong>
+            <strong>Plan Race (Estrategia de Parciales) 🔒</strong>
             <small>Tabla de paso cada 50m uniforme, rápida o progresiva</small>
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
         </button>
-        <button type="button" class="subhub-row" onclick="openOracleView()">
+        <button type="button" class="subhub-row" onclick="if(requireProFeature('Oráculo Start List')) openOracleView()">
           <span class="sh-ico">🔮</span>
           <div style="text-align:left;flex:1;">
-            <strong>Oráculo Start List</strong>
+            <strong>Oráculo Start List 🔒</strong>
             <small>Simulador de finales, rivales y puntos por clubes (PDF)</small>
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
         </button>
       </div>
+
     </div>
   </div>
 
