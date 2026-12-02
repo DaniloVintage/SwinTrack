@@ -6423,6 +6423,45 @@ window.stopPhotoFinishRec = function() {
   }
 };
 
+  
+window.stopPhotoFinishRec = function() {
+  clearInterval(window.pfTimerInterval);
+  if (typeof vibrate === 'function') vibrate(50);
+
+  const camBox = document.getElementById('pfCameraBox');
+  const revBox = document.getElementById('pfReviewBox');
+  if (camBox && revBox && camBox.contains(revBox)) {
+    camBox.parentNode.insertBefore(revBox, camBox.nextSibling);
+  }
+
+  const showReplayBox = () => {
+    if (camBox) { camBox.classList.add('hidden'); camBox.style.display = 'none'; }
+    if (revBox) { revBox.classList.remove('hidden'); revBox.style.display = 'block'; }
+  };
+
+  showReplayBox();
+
+  if (window.pfMediaRecorder && window.pfMediaRecorder.state !== 'inactive') {
+    window.pfMediaRecorder.onstop = () => {
+      const blob = new Blob(window.pfRecordedChunks, { type: window.pfMediaRecorder.mimeType || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const replay = document.getElementById('pfReplayVideo');
+      showReplayBox();
+      if (replay) {
+        replay.src = url;
+        replay.load();
+        replay.playbackRate = 0.25;
+        replay.onloadedmetadata = () => {
+          replay.currentTime = Math.max(0, window.pfStartOffsetSec - 0.5);
+          if (typeof updatePfReplayBadge === 'function') updatePfReplayBadge();
+        };
+        if (typeof startPfReplayBadgeLoop === 'function') startPfReplayBadgeLoop();
+      }
+    };
+    window.pfMediaRecorder.stop();
+  }
+};
+
 
   
 
