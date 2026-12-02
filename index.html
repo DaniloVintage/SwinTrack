@@ -2136,7 +2136,12 @@ function openHistoryDirect(subTab) {
   if (btns[idx]) {
     btns[idx].click();
   }
+  document.querySelectorAll('#view-history select').forEach(sel => {
+    sel.dispatchEvent(new Event('change'));
+  });
+  if (typeof renderHistory === 'function') renderHistory();
 }
+
 
 
 
