@@ -384,10 +384,12 @@ nav { display: none !important; }
   
       <!-- BARRA SUPERIOR VOLVER A INICIO (VISIBLE EN TODAS LAS SUBPANTALLAS) -->
   <div id="topBackBar" class="hidden" style="margin-bottom:12px;">
-    <button type="button" onclick="showTab('home')" style="width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,212,255,0.35);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:0.86rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;backdrop-filter:blur(8px);">
-      <span>← Volver a Inicio</span>
+         <button type="button" onclick="goBackStep()" style="width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,212,255,0.35);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:0.86rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;backdrop-filter:blur(8px);">
+      <span id="topBackLabel">← Volver atrás</span>
       <span id="topBackTitle" style="font-size:0.72rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">PANEL PRINCIPAL</span>
     </button>
+  </div>
+
   </div>
 
   <!-- =========================================================
@@ -2078,10 +2080,45 @@ const VIEW_TITLES = {
   'perfil': '👤 Perfil y Licencias'
 };
 
+  window.currentViewTab = 'home';
+window.lastHubTab = 'home';
+
+const PARENT_VIEWS = {
+  'series': 'hub-entrene',
+  'cascada': 'hub-entrene',
+  'entrene': 'hub-entrene',
+  'reaction': 'hub-entrene',
+  'oracle': 'hub-proyeccion',
+  'photofinish': 'crono',
+  'hub-entrene': 'home',
+  'hub-proyeccion': 'home',
+  'hub-historial': 'home',
+  'hub-carga': 'home',
+  'crono': 'home',
+  'perfil': 'home'
+};
+
+function goBackStep() {
+  const cur = window.currentViewTab || 'home';
+  if (cur === 'manual' || cur === 'history') {
+    return showTab(window.lastHubTab || 'home');
+  }
+  const parent = PARENT_VIEWS[cur] || 'home';
+  showTab(parent);
+}
+
 function showTab(tab) {
     if (tab !== 'photofinish' && window.pfStream) {
     window.pfStream.getTracks().forEach(t => t.stop());
     window.pfStream = null;
+        window.currentViewTab = tab;
+  if (tab.startsWith('hub-')) window.lastHubTab = tab;
+  const backLabel = document.getElementById('topBackLabel');
+  if (backLabel) {
+    const parent = (tab === 'manual' || tab === 'history') ? window.lastHubTab : (PARENT_VIEWS[tab] || 'home');
+    backLabel.textContent = parent === 'home' ? '← Volver a Inicio' : '← Volver atrás';
+  }
+
   }
 
   const allViews = [
