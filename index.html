@@ -1328,10 +1328,16 @@ body.sun-mode #profilesManageList strong {
               <option value="negative">De Menos a Más (-1.5%)</option>
             </select>
           </div>
-          <div>
+                    <div>
             <label>Tiempo Objetivo</label>
-            <input type="text" id="paceTimeInput" placeholder="Ej. 2:00.15">
+            <button type="button" id="paceWatchTriggerBtn" onclick="openWatchRoulette('pace')" style="width:100%;margin:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:#070d19;color:#38bdf8;font-family:ui-monospace,monospace;font-size:1.12rem;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+              <span id="paceWatchPreviewBadge">00:00.00</span>
+              <span style="font-size:0.72rem;color:#94a3b8;font-family:sans-serif;font-weight:700;">⌚ Girar</span>
+            </button>
+            <input type="hidden" id="paceTimeInput">
           </div>
+
+
         </div>
 
         <button class="btn-primary" onclick="calcPacePlan()">📊 Generar Tabla de Paso (50m)</button>
@@ -8091,6 +8097,67 @@ window.updateLicenseStatusUI = function() {
   });
 };
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
+
+// =========================================================
+// CONEXIÓN DE RULETA DE TIEMPO CON PLAN RACE (TIEMPO OBJETIVO)
+// =========================================================
+window.watchTargetMode = 'manual';
+window.paceWatchState = { min: 0, sec: 0, cs: 0 };
+
+window.openWatchRoulette = function(mode = 'manual') {
+  window.watchTargetMode = mode;
+  ensureWatchRouletteModal();
+  const modal = document.getElementById('watchRouletteModal');
+  modal.style.display = 'flex';
+  const st = mode === 'pace' ? window.paceWatchState : window.watchState;
+  const itemH = 48;
+  const setPos = (id, count, val) => {
+    const w = document.getElementById(id);
+    if (!w) return;
+    w.scrollTop = (count + val) * itemH;
+    w.dispatchEvent(new Event('scroll'));
+  };
+  setPos('wrWheelMin', 60, st.min);
+  setPos('wrWheelSec', 60, st.sec);
+  setPos('wrWheelCs', 100, st.cs);
+};
+
+window.closeWatchRoulette = function(apply) {
+  const modal = document.getElementById('watchRouletteModal');
+  if (modal) modal.style.display = 'none';
+  if (!apply) return;
+
+  const { min, sec, cs } = window.watchState;
+  if (window.watchTargetMode === 'pace') {
+    window.paceWatchState = { min, sec, cs };
+  }
+  const sStr = String(sec).padStart(2, '0');
+  const cStr = String(cs).padStart(2, '0');
+  const badgeId = window.watchTargetMode === 'pace' ? 'paceWatchPreviewBadge' : 'watchPreviewBadge';
+  const inputId = window.watchTargetMode === 'pace' ? 'paceTimeInput' : 'mTimeInput';
+
+  const badge = document.getElementById(badgeId);
+  if (badge) badge.textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
+  const hiddenInput = document.getElementById(inputId);
+  if (hiddenInput) {
+    hiddenInput.value = (min === 0 && sec === 0 && cs === 0) ? '' : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
+  }
+};
+
+const _origSendToPace = window.sendToPace;
+window.sendToPace = function(dist, timeStr) {
+  if (typeof _origSendToPace === 'function') _origSendToPace(dist, timeStr);
+  const secTotal = parseTime(timeStr);
+  if (!isNaN(secTotal) && secTotal > 0) {
+    const m = Math.floor(secTotal / 60);
+    const rem = secTotal - m * 60;
+    const s = Math.floor(rem);
+    const c = Math.round((rem - s) * 100);
+    window.paceWatchState = { min: m, sec: s, cs: c };
+    const badge = document.getElementById('paceWatchPreviewBadge');
+    if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
+  }
+};
 
 
 </script>
