@@ -328,7 +328,42 @@ nav { display: none !important; }
 .subhub-row .sh-ico { font-size: 1.65rem; flex-shrink: 0; }
 .subhub-row strong { display: block; font-size: 0.92rem; color: #f8fafc; margin-bottom: 2px; }
 .subhub-row small { display: block; font-size: 0.73rem; color: var(--muted); line-height: 1.3; }
+/* MODO SOL / CLARO COMPLETO EN FONDO Y PORTADA */
+body.sun-mode {
+  background: linear-gradient(180deg, #e2e8f0 0%, #f8fafc 100%) !important;
+  color: #090d16 !important;
+}
+body.sun-mode .hero-crono-box {
+  background: linear-gradient(145deg, #e0f2fe 0%, #ffffff 65%, #dcfce7 100%) !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.16) !important;
+}
+body.sun-mode .hero-crono-title { color: #090d16 !important; }
+body.sun-mode .hero-crono-sub { color: #334155 !important; }
+body.sun-mode .hub-tile,
+body.sun-mode .hub-profile-bar,
+body.sun-mode .subhub-btn,
+body.sun-mode .subhub-row {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06) !important;
+}
+body.sun-mode .hub-title,
+body.sun-mode .hub-profile-bar strong,
+body.sun-mode .subhub-btn strong,
+body.sun-mode .subhub-row strong { color: #090d16 !important; }
+body.sun-mode .hub-sub,
+body.sun-mode .hub-profile-bar span span span,
+body.sun-mode .subhub-btn small,
+body.sun-mode .subhub-row small { color: #475569 !important; }
+body.sun-mode #topBackBar button {
+  background: #ffffff !important;
+  border-color: #0284c7 !important;
+  color: #0284c7 !important;
+}
 
+  
+  
 </style>
 </head>
 <body>
