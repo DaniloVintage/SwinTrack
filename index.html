@@ -2071,9 +2071,34 @@ body.sun-mode #profilesManageList strong {
         </div>
 
         <div class="row">
-          <div id="teYearBox">
-            <label>Año / Categoría</label>
-            <input type="text" id="teYear" value="2012" placeholder="Ej. 2012 o ABSOLUTO" oninput="loadCurrentTableValue()">
+                    <div id="teYearBox">
+            <label>Categoría</label>
+            <select id="teYear" onchange="loadCurrentTableValue()">
+              <option value="INFANTIL">Infantil (2012 – 2013)</option>
+              <option value="JUNIOR">Júnior (2009 – 2011)</option>
+              <option value="SUB20">Sub-20</option>
+              <option value="ABSOLUTO">Absoluto</option>
+            </select>
+          </div>
+          <div>
+            <label>Prueba</label>
+            <select id="teEvent" onchange="loadCurrentTableValue()"></select>
+          </div>
+        </div>
+
+        <div style="background:#0f172a;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:0.78rem;color:var(--muted);">Tiempo guardado actual:</span>
+          <strong id="teCurrentVal" style="font-family:ui-monospace,monospace;font-size:0.92rem;color:var(--accent);">--.--</strong>
+        </div>
+
+        <label style="margin-top:12px;">Nuevo tiempo (Pulsa para girar)</label>
+        <button type="button" id="teWatchTriggerBtn" onclick="openWatchRoulette('te')" style="width:100%;margin:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:#070d19;color:#38bdf8;font-family:ui-monospace,monospace;font-size:1.15rem;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+          <span id="teWatchPreviewBadge">00:00.00</span>
+          <span style="font-size:0.74rem;color:#94a3b8;font-family:sans-serif;font-weight:700;">⌚ Girar</span>
+        </button>
+        <input type="hidden" id="teNewVal">
+
+
           </div>
           <div>
             <label>Prueba</label>
@@ -2156,7 +2181,7 @@ const DEFAULT_RFEN_DATA = {
   "campeonatos": [
     {
       "id": "infantil_verano_2027_p50",
-      "nombre": "Cto. España Infantil Verano (Mínima A - p50)",
+      "nombre": "Cto. España Inf. p50)",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2171,7 +2196,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "infantil_verano_2027_p25",
-      "nombre": "Cto. España Infantil Verano (Mínima B - p25)",
+      "nombre": "Cto. España Inf. p25)",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -2186,7 +2211,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "junior_verano_2027_p50",
-      "nombre": "Cto. España Júnior Verano (Mínima A - p50)",
+      "nombre": "Cto. España Jún. Mín.A p50)",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2202,25 +2227,8 @@ const DEFAULT_RFEN_DATA = {
       }
     },
     {
-      "id": "junior_verano_2027_p25",
-      "nombre": "Cto. España Júnior Verano (Mínima B - p25)",
-      "piscina": "p25",
-      "minimas": {
-        "M": {
-          "2009": { "50_libre": 23.20, "100_libre": 51.70, "200_libre": 114.10, "400_libre": 241.55, "800_libre": 511.70, "1500_libre": 973.00, "50_espalda": 26.50, "100_espalda": 56.50, "200_espalda": 124.45, "50_braza": 29.80, "100_braza": 66.05, "200_braza": 141.65, "50_mariposa": 25.15, "100_mariposa": 56.40, "200_mariposa": 127.75, "200_estilos": 128.10, "400_estilos": 277.60 },
-          "2010": { "50_libre": 23.70, "100_libre": 52.45, "200_libre": 116.10, "400_libre": 246.00, "800_libre": 516.70, "1500_libre": 988.50, "50_espalda": 27.20, "100_espalda": 57.50, "200_espalda": 126.75, "50_braza": 30.25, "100_braza": 67.05, "200_braza": 143.75, "50_mariposa": 25.70, "100_mariposa": 57.15, "200_mariposa": 129.35, "200_estilos": 130.45, "400_estilos": 281.75 },
-          "2011": { "50_libre": 24.15, "100_libre": 53.55, "200_libre": 117.85, "400_libre": 250.60, "800_libre": 523.75, "1500_libre": 1003.80, "50_espalda": 27.45, "100_espalda": 58.70, "200_espalda": 128.45, "50_braza": 30.75, "100_braza": 68.30, "200_braza": 146.70, "50_mariposa": 25.85, "100_mariposa": 58.70, "200_mariposa": 133.95, "200_estilos": 132.50, "400_estilos": 287.60 }
-        },
-        "F": {
-          "2009": { "50_libre": 26.45, "100_libre": 57.45, "200_libre": 124.95, "400_libre": 265.35, "800_libre": 538.75, "1500_libre": 1047.90, "50_espalda": 29.45, "100_espalda": 63.30, "200_espalda": 137.40, "50_braza": 33.70, "100_braza": 73.45, "200_braza": 157.85, "50_mariposa": 28.45, "100_mariposa": 62.90, "200_mariposa": 140.55, "200_estilos": 141.60, "400_estilos": 298.45 },
-          "2010": { "50_libre": 26.80, "100_libre": 58.05, "200_libre": 126.20, "400_libre": 267.45, "800_libre": 542.75, "1500_libre": 1058.75, "50_espalda": 29.65, "100_espalda": 64.00, "200_espalda": 138.65, "50_braza": 34.00, "100_braza": 74.00, "200_braza": 158.45, "50_mariposa": 28.80, "100_mariposa": 63.45, "200_mariposa": 142.75, "200_estilos": 143.20, "400_estilos": 303.50 },
-          "2011": { "50_libre": 27.05, "100_libre": 58.75, "200_libre": 127.55, "400_libre": 270.10, "800_libre": 554.30, "1500_libre": 1073.55, "50_espalda": 29.80, "100_espalda": 64.65, "200_espalda": 140.90, "50_braza": 34.20, "100_braza": 74.70, "200_braza": 159.90, "50_mariposa": 29.10, "100_mariposa": 64.40, "200_mariposa": 145.70, "200_estilos": 145.00, "400_estilos": 306.35 }
-        }
-      }
-    },
-    {
-      "id": "junior_verano_2027_p25",
-      "nombre": "Cto. España Júnior Verano (Mínima B - p25)",
+     "id": "junior_verano_2027_p25",
+      "nombre": "Cto. España Jún. Mín. B p25)",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -2237,7 +2245,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "absoluto_trials_2027_p50",
-      "nombre": "Cto. España Absoluto Open (Mínima A - p50)",
+      "nombre": "Cto. España Abs.Mín. A p50)",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2252,7 +2260,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "absoluto_trials_2027_p25",
-      "nombre": "Cto. España Absoluto Open (Mínima B - p25)",
+      "nombre": "Cto. España Abs.Mín. A p25)",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -8664,6 +8672,73 @@ window.updateLicenseStatusUI = function() {
   }
 };
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
+function getEditorCategoryKeys(cat) {
+  if (cat === 'INFANTIL') return ['2012', '2013', 'INFANTIL'];
+  if (cat === 'JUNIOR') return ['2009', '2010', '2011', 'JUNIOR'];
+  if (cat === 'SUB20') return ['SUB20'];
+  return ['ABSOLUTO'];
+}
+
+window.loadCurrentTableValue = function() {
+  const type = document.getElementById('teType')?.value || 'rfen';
+  const pool = document.getElementById('tePool')?.value || 'p50';
+  const sex = document.getElementById('teSex')?.value || 'F';
+  const event = document.getElementById('teEvent')?.value || '50_libre';
+  const curEl = document.getElementById('teCurrentVal');
+  if (!curEl) return;
+
+  if (type === 'waq') {
+    const val = WAQ_BASE[pool]?.[sex]?.[event];
+    curEl.textContent = val ? `${formatTime(val)} (${val}s)` : 'Sin marca fijada';
+    return;
+  }
+  const campIdx = parseInt(document.getElementById('teCamp')?.value || '0', 10);
+  const camp = (RFEN_DATA.campeonatos || []).at(campIdx);
+  const cat = document.getElementById('teYear')?.value || 'INFANTIL';
+  if (!camp) { curEl.textContent = 'Sin marca fijada'; return; }
+
+  document.getElementById('tePool').value = camp.piscina;
+  const keys = getEditorCategoryKeys(cat);
+  const found = keys.map(k => ({ k, v: camp.minimas?.[sex]?.[k]?.[event] })).filter(x => x.v);
+  if (found.length === 0) curEl.textContent = 'Sin marca fijada';
+  else if (found.length === 1 || found.every(x => x.v === found.at(0).v)) curEl.textContent = formatTime(found.at(0).v);
+  else curEl.textContent = found.filter(x => /^\d+$/.test(x.k)).map(x => `${x.k}: ${formatTime(x.v)}`).join(' · ');
+};
+
+window.saveTableEditorEntry = function() {
+  const type = document.getElementById('teType')?.value || 'rfen';
+  const pool = document.getElementById('tePool')?.value || 'p50';
+  const sex = document.getElementById('teSex')?.value || 'F';
+  const event = document.getElementById('teEvent')?.value || '50_libre';
+  const sec = parseClockSeconds(document.getElementById('teNewVal')?.value || '');
+  if (!sec || isNaN(sec) || sec <= 0) return alert('⚠️ Gira la ruleta para elegir un tiempo válido.');
+
+  if (type === 'waq') {
+    if (!WAQ_BASE[pool]) WAQ_BASE[pool] = { M: {}, F: {} };
+    if (!WAQ_BASE[pool][sex]) WAQ_BASE[pool][sex] = {};
+    WAQ_BASE[pool][sex][event] = sec;
+    localStorage.setItem('customWaq', JSON.stringify(WAQ_BASE));
+  } else {
+    const campIdx = parseInt(document.getElementById('teCamp')?.value || '0', 10);
+    const camp = (RFEN_DATA.campeonatos || []).at(campIdx);
+    const cat = document.getElementById('teYear')?.value || 'INFANTIL';
+    if (!camp) return alert('⚠️ Selecciona un campeonato.');
+    if (!camp.minimas) camp.minimas = { M: {}, F: {} };
+    if (!camp.minimas[sex]) camp.minimas[sex] = {};
+    getEditorCategoryKeys(cat).forEach(k => {
+      if (camp.minimas[sex][k] || k === cat) {
+        if (!camp.minimas[sex][k]) camp.minimas[sex][k] = {};
+        camp.minimas[sex][k][event] = sec;
+      }
+    });
+    localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA));
+  }
+  window.teWatchState = { min: 0, sec: 0, cs: 0 };
+  document.getElementById('teWatchPreviewBadge').textContent = '00:00.00';
+  document.getElementById('teNewVal').value = '';
+  loadCurrentTableValue();
+  alert(`✅ Guardado: ${formatTime(sec)} aplicado en toda la app.`);
+};
 
  
 
