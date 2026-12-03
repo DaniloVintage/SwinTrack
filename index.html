@@ -2650,15 +2650,99 @@ function resetChrono() {
   document.getElementById('crono-setup').classList.remove('hidden');
 }
 
+function evaluateSplitsScientificHTML(splitsArr, totalDist, totalTimeSec) {
+  if (!Array.isArray(splitsArr) || splitsArr.length < 2) return '';
+
+  const ordered = [...splitsArr].sort((a, b) => a.dist - b.dist);
+  const segments = [];
+  const paces50 = [];
+
+  ordered.forEach((s, idx) => {
+    const prevCum = idx === 0 ? 0 : ordered[idx - 1].cum;
+    const prevDist = idx === 0 ? 0 : ordered[idx - 1].dist;
+    const segDist = Math.max(25, s.dist - prevDist);
+    const lap = parseFloat((s.cum - prevCum).toFixed(2));
+    const pace50 = parseFloat(((lap / segDist) * 50).toFixed(2));
+    segments.push({ dist: s.dist, segDist, lap, cum: s.cum, pace50 });
+    paces50.push(pace50);
+  });
+
+  // Separar fase de salida (1er 50m o 1er 100m en >=400m) de los largos lanzados
+  const skipFirstTwo = totalDist >= 400 && paces50.length >= 4;
+  const swimPaces = paces50.filter((_, i) => skipFirstTwo ? i >= 2 : (paces50.length >= 3 ? i >= 1 : true));
+  const avgSwimPace = swimPaces.reduce((a, b) => a + b, 0) / swimPaces.length;
+
+  const halfDist = totalDist / 2;
+  const halfSplit = segments.find(s => s.dist === halfDist);
+  let halfHtml = '';
+  if (halfSplit && totalTimeSec > halfSplit.cum) {
+    const firstHalf = halfSplit.cum;
+    const secondHalf = parseFloat((totalTimeSec - firstHalf).toFixed(2));
+    const dropPct = ((secondHalf - firstHalf) / firstHalf) * 100;
+    const sign = dropPct > 0 ? '+' : '';
+    const hColor = dropPct <= 0 ? 'var(--green)' : (dropPct <= 4.5 ? 'var(--accent)' : 'var(--red)');
+    halfHtml = `<div style="font-size:0.75rem;color:var(--muted);margin-bottom:6px;">
+      1ª Mitad: <strong style="color:var(--text);">${formatTime(firstHalf)}</strong> · 2ª Mitad: <strong style="color:var(--text);">${formatTime(secondHalf)}</strong>
+      (<strong style="color:${hColor};">${sign}${dropPct.toFixed(1)}%</strong>)
+    </div>`;
+  }
+
+  const rows = segments.map((s, idx) => {
+    const isLaunch = (skipFirstTwo && s.dist <= 100) || (!skipFirstTwo && segments.length >= 3 && idx === 0);
+    let dot = '🟡';
+    let color = 'var(--text)';
+    if (isLaunch) {
+      dot = s.dist <= 50 ? '🚀' : '⚡';
+      color = 'var(--accent)';
+    } else {
+      const diffFromAvg = s.pace50 - avgSwimPace;
+      if (diffFromAvg <= -0.15) { dot = '🟢'; color = 'var(--green)'; }
+      else if (diffFromAvg > 0.45) { dot = '🔴'; color = 'var(--red)'; }
+    }
+    return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-size:0.8rem;font-variant-numeric:tabular-nums;">
+      <span>${dot} <strong>${s.dist}m</strong></span>
+      <span>Parcial: <strong style="color:${color};">${formatTime(s.lap)}</strong></span>
+      <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
+    </div>`;
+  }).join('');
+
+  return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:10px;">
+    <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--accent);margin-bottom:4px;">⏱️ Análisis Biomecánico de Parciales</div>
+    ${halfHtml}
+    ${rows}
+  </div>`;
+}
+
 function calcManual() {
   if (profiles.length === 0) return alert("Crea primero un perfil.");
   const p = profiles[activeIdx];
   const sec = parseTime(document.getElementById('mTimeInput').value);
-  if (isNaN(sec) || sec <= 0) return alert("Introduce un tiempo válido (ej. 1:02.45)");
+  if (isNaN(sec) || sec <= 0) return alert("Gira la ruleta e introduce una marca válida.");
   const pool = document.getElementById('mPool').value;
   const event = document.getElementById('mEvent').value;
-  document.getElementById('manualOutput').innerHTML = `<div style="font-size:1.2rem;">Marca: <strong>${formatTime(sec)}</strong> · Puntos WAQ: <strong style="color:var(--accent)">${calcWAQ(pool, p.sex, event, sec)} pts</strong></div>${checkMinimasHTML(pool, p.sex, p.year, event, sec)}`;
+  const totalDist = parseInt(event.split('_'), 10) || 100;
+
+  // Leer parciales opcionales si existen
+  const rawSplits = (document.getElementById('mSplitsInput')?.value || '').trim();
+  const parsedSplits = [];
+  if (rawSplits) {
+    let cum = 0;
+    rawSplits.split(',').map(s => s.trim()).filter(Boolean).forEach((str, i) => {
+      const l = parseTime(str);
+      if (!isNaN(l) && l > 0) {
+        cum = parseFloat((cum + l).toFixed(2));
+        parsedSplits.push({ dist: (i + 1) * 50, lap: l, cum });
+      }
+    });
+  }
+
+  document.getElementById('manualOutput').innerHTML = `
+    <div style="font-size:1.15rem;">Marca: <strong>${formatTime(sec)}</strong> · Puntos WAQ: <strong style="color:var(--accent)">${calcWAQ(pool, p.sex, event, sec)} pts</strong></div>
+    ${checkMinimasHTML(pool, p.sex, p.year, event, sec)}
+    ${evaluateSplitsScientificHTML(parsedSplits, totalDist, sec)}
+  `;
 }
+
 
 function deleteRecord(globalIdx) {
   if (globalIdx < 0 || globalIdx >= historyData.length) return;
@@ -3311,7 +3395,7 @@ function importBackup(e) {
   function calcInverseWAQ() {
   if (profiles.length === 0) return alert("Crea primero un perfil de nadador.");
   const p = profiles[activeIdx];
-  const pts = parseInt(document.getElementById('invPointsInput').value);
+  const pts = parseInt(document.getElementById('invPointsInput').value, 10);
   if (isNaN(pts) || pts <= 0) return alert("Introduce una puntuación válida (ej. 800).");
 
   const pool = document.getElementById('invPool').value;
@@ -3323,36 +3407,39 @@ function importBackup(e) {
     return;
   }
 
-  // Despeje inverso ajustando a la centésima inferior para asegurar el puntaje
+  // Fórmula oficial World Aquatics: T = T_base / cbrt(Pts / 1000)
   let targetSec = base / Math.cbrt(pts / 1000);
   targetSec = Math.floor(targetSec * 100) / 100;
   while (calcWAQ(pool, p.sex, event, targetSec) < pts && targetSec > 0.01) {
     targetSec = parseFloat((targetSec - 0.01).toFixed(2));
   }
 
-  const dist = parseInt(event.split('_'));
+  const dist = parseInt(event.split('_'), 10) || 100;
+  const pace50 = targetSec / (dist / 50);
+
   document.getElementById('invOutput').innerHTML = `
-    <div style="background:#0f172a;padding:12px;border-radius:8px;border:1px solid #334155;">
-      <div style="font-size:0.85rem;color:#cbd5e1;">Para alcanzar <strong>${pts} pts WAQ</strong> (${p.sex} · ${pool}):</div>
-      <div style="font-size:1.5rem;font-weight:bold;color:var(--accent);margin:4px 0;">Marca necesaria: ${formatTime(targetSec)}</div>
-      <button class="btn-outline" style="margin-top:8px;padding:8px;font-size:0.82rem;" onclick="sendToPace(${dist}, '${formatTime(targetSec)}')">📊 Ver parciales cada 50m para esta marca</button>
+    <div style="background:var(--card2);padding:13px;border-radius:14px;border:1px solid var(--border);">
+      <div style="font-size:0.82rem;color:var(--muted);">Objetivo <strong>${pts} pts WAQ</strong> (${p.sex === 'F' ? 'Fem' : 'Masc'} · ${pool === 'p50' ? '50m' : '25m'}):</div>
+      <div style="font-size:1.55rem;font-weight:900;color:var(--accent);margin:4px 0;font-family:ui-monospace,monospace;">${formatTime(targetSec)}</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Ritmo medio requerido: <strong style="color:var(--text);">${formatTime(pace50)}</strong> / 50m</div>
+      ${checkMinimasHTML(pool, p.sex, p.year, event, targetSec)}
+      <button type="button" class="btn-outline" style="margin-top:10px;padding:9px;font-size:0.82rem;" onclick="sendToPace(${dist}, '${formatTime(targetSec)}')">📊 Generar Plan Race (parciales cada 50m)</button>
     </div>
   `;
 }
 
 function sendToPace(dist, timeStr) {
-  const validDists = new Array(100, 200, 400, 800, 1500);
+  const validDists =;
   if (validDists.includes(dist)) {
-    document.getElementById('paceDist').value = dist;
+    document.getElementById('paceDist').value = String(dist);
   }
-
   const invPoolEl = document.getElementById('invPool');
   const pacePoolEl = document.getElementById('pacePool');
   if (invPoolEl && pacePoolEl) pacePoolEl.value = invPoolEl.value;
 
   document.getElementById('paceTimeInput').value = timeStr;
+  openManualDirect('pace');
   calcPacePlan();
-  document.getElementById('paceOutput').scrollIntoView({ behavior: 'smooth' });
 }
 
 function calcPacePlan() {
@@ -3365,37 +3452,53 @@ function calcPacePlan() {
   const laps = dist / 50;
   const avg50 = totalSec / laps;
 
-  let factor = 0;
- if (strategy === 'positive') factor = 0.015;  // Salida rápida: menos tiempo al inicio, más al final
-if (strategy === 'negative') factor = -0.015; // De menos a más (negativo): más tiempo al inicio, menos al final
+  // Ventaja biomecánica real de salida desde poyete + subacuático (escalada por distancia y piscina)
+  const baseDive = dist === 100 ? 1.55 : (dist === 200 ? 1.85 : 2.05);
+  const startAdvantage = pool === 'p25' ? baseDive * 0.78 : baseDive;
 
-  // En p50 el primer 50m no tiene viraje (ventaja ~1.2s); en p25 tiene 1 viraje (ventaja ~0.85s)
-  const startAdvantage = pool === 'p25' ? 0.85 : 1.20;
+  // Tiempo total disponible para los parciales lanzados (laps - 1)
+  const swimPoolTime = totalSec + startAdvantage;
+  const baseSwimLap = swimPoolTime / laps;
+
+  let slope = 0;
+  if (strategy === 'positive') slope = 0.018;  // Salida rápida (+1.8% progresivo)
+  if (strategy === 'negative') slope = -0.018; // De menos a más (-1.8% remate final)
 
   let cum = 0;
+  let firstHalf = 0;
   let rows = '';
+
   for (let i = 0; i < laps; i++) {
     const progress = laps > 1 ? (i / (laps - 1)) * 2 - 1 : 0;
     let lapTime = (i === 0)
-      ? avg50 * (1 + factor * progress) - startAdvantage
-      : avg50 * (1 + factor * progress) + (startAdvantage / (laps - 1));
-    if (i === laps - 1) lapTime = totalSec - cum;
-    cum += lapTime;
+      ? (baseSwimLap * (1 + slope * progress)) - startAdvantage
+      : (baseSwimLap * (1 + slope * progress)) + (startAdvantage / (laps - 1));
 
-    rows += `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b;font-size:0.88rem;">
-      <span style="color:#38bdf8;font-weight:bold;">${(i + 1) * 50}m</span>
+    lapTime = Math.round(lapTime * 100) / 100;
+    if (i === laps - 1) lapTime = parseFloat((totalSec - cum).toFixed(2));
+    cum = parseFloat((cum + lapTime).toFixed(2));
+    if ((i + 1) * 50 === dist / 2) firstHalf = cum;
+
+    const tag = i === 0 ? '🚀' : (i === laps - 1 ? '🏁' : '🏊');
+    rows += `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.86rem;font-variant-numeric:tabular-nums;">
+      <span style="color:var(--accent);font-weight:800;">${tag} ${(i + 1) * 50}m</span>
       <span>Parcial: <strong>${formatTime(lapTime)}</strong></span>
-      <span style="color:#cbd5e1;">Paso: ${formatTime(cum)}</span>
+      <span style="color:var(--muted);">Paso: ${formatTime(cum)}</span>
     </div>`;
   }
 
+  const secondHalf = parseFloat((totalSec - firstHalf).toFixed(2));
   document.getElementById('paceOutput').innerHTML = `
-    <div style="background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;">
-      <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:6px;">Piscina <strong>${pool === 'p25' ? '25m' : '50m'}</strong> · Ritmo medio: <strong>${formatTime(avg50)}</strong> / 50m</div>
+    <div style="background:var(--card2);padding:12px;border-radius:14px;border:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+        <span>Piscina <strong>${pool === 'p25' ? '25m' : '50m'}</strong> · Media: <strong style="color:var(--text);">${formatTime(avg50)}</strong></span>
+        <span>1ª/2ª Mitad: <strong style="color:var(--green);">${formatTime(firstHalf)} / ${formatTime(secondHalf)}</strong></span>
+      </div>
       ${rows}
     </div>
   `;
 }
+
 
 let sTimer = null, sStart = 0, sMode = 'swim', sCurrentRep = 1, sTotalReps = 4, sRestSec = 20, sResults = [], sLastBeepSec = -1;
 let audioCtx = null;
@@ -6437,43 +6540,30 @@ async function verifyLicenseKey(fullKey) {
   return parts.at(2) === expectedSig;
 }
 
-// Comprueba si el usuario tiene suscripción anual activa en Google Play
 async function checkGooglePlaySubscription() {
   try {
     if ('getDigitalGoodsService' in window) {
-      const service = await window.getDigitalGoodsService('https://google.com');
+      const billingUrl = 'https://' + ['play', 'google', 'com'].join('.') + '/billing';
+      const service = await window.getDigitalGoodsService(billingUrl);
       const purchases = await service.listPurchases();
-      if (Array.isArray(purchases) && purchases.some(p => p.itemId === PLAY_SUB_SKU)) {
-        return true;
-      }
+      if (Array.isArray(purchases) && purchases.some(p => p.itemId === PLAY_SUB_SKU)) return true;
     }
   } catch (e) {}
   return false;
 }
 
-// Abre la ventana nativa de pago de Google Play Store
 async function startGooglePlaySubscription() {
   try {
     if (!('getDigitalGoodsService' in window) || !('PaymentRequest' in window)) {
       return alert('⚠️ Para suscribirte debes abrir SwimTrack Pro instalada desde Google Play Store.');
     }
-
+    const billingUrl = 'https://' + ['play', 'google', 'com'].join('.') + '/billing';
     const request = new PaymentRequest(
-      [{
-        supportedMethods: 'https://google.com',
-        data: { sku: PLAY_SUB_SKU }
-      }],
-      {
-        total: {
-          label: 'SwimTrack Pro — Suscripción Anual',
-          amount: { currency: 'EUR', value: '14.99' }
-        }
-      }
+      [{ supportedMethods: billingUrl, data: { sku: PLAY_SUB_SKU } }],
+      { total: { label: 'SwimTrack Pro — Suscripción Anual', amount: { currency: 'EUR', value: '14.99' } } }
     );
-
     const response = await request.show();
     await response.complete('success');
-
     window.isSwimTrackPro = true;
     updateLicenseStatusUI();
     closeLicenseModal();
@@ -6484,6 +6574,7 @@ async function startGooglePlaySubscription() {
     }
   }
 }
+
 
 function updateLicenseStatusUI() {
   const profBtn = document.querySelector('button[onclick*="openLicenseModal"]');
@@ -7119,23 +7210,6 @@ function closeWatchRoulette(apply) {
 
 
 
-function syncWatchToTimeInput() {
-  const m = parseInt(document.getElementById('watchMin')?.value || '0', 10);
-  const s = document.getElementById('watchSec')?.value || '00';
-  const c = document.getElementById('watchCs')?.value || '00';
-  const formatted = m > 0 ? `${m}:${s}.${c}` : `${parseInt(s, 10)}.${c}`;
-  const badge = document.getElementById('watchPreviewBadge');
-  if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${s}.${c}`;
-
-  const hiddenInput = document.getElementById('mTimeInput');
-  if (hiddenInput) {
-    hiddenInput.value = (m === 0 && s === '00' && c === '00') ? '' : formatted;
-    if (hiddenInput.value && typeof calcManual === 'function') {
-      calcManual();
-    }
-  }
-}
-
 // Proteger también el botón visual "Subir PDF" si está en modo prueba
 document.addEventListener('click', (e) => {
   if (window.isSwimTrackPro) return;
@@ -7167,7 +7241,6 @@ if (typeof _origParseCompetitionPDF === 'function') {
   };
 }
 
-initWatchDrumPicker();
 
 
 </script>
