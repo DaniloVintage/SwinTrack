@@ -5965,6 +5965,15 @@ async function runCompetitionOracle(inputEl) {
       }
 
       if (!currentEvKey) continue;
+            // Ignorar líneas de Récords (RC, RT, RE, RN, RM, MMN, MMT) y Mínimas antes de los inscritos
+      if (/\b(r\.?\s*c\.?|r\.?\s*t\.?|r\.?\s*e\.?|r\.?\s*n\.?|r\.?\s*m\.?|r\.?\s*eu\.?|m\.?\s*m\.?\s*n\.?|m\.?\s*m\.?\s*t\.?|m\.?\s*m\.?\s*r\.?|record|mejor marca|minima|corte)\b/.test(norm)) {
+        continue;
+      }
+      // Ignorar líneas con fechas completas o años recientes (2018-2027) propios de récords
+      if (/\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}\b/.test(line) || /\b20(1[89]|2[0-7])\b/.test(line)) {
+        continue;
+      }
+
 
       const timeMatches = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g);
       if (!timeMatches || timeMatches.length === 0) continue;
