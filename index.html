@@ -2137,7 +2137,7 @@ const DEFAULT_RFEN_DATA = {
   "campeonatos": [
     {
       "id": "infantil_verano_2027_p50",
-      "nombre": "Cto. España Inf. p50)",
+      "nombre": "Cto. España Infantil",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2152,7 +2152,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "infantil_verano_2027_p25",
-      "nombre": "Cto. España Inf. p25)",
+      "nombre": "Cto. España Infantil",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -2167,7 +2167,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "junior_verano_2027_p50",
-      "nombre": "Cto. España Jún. Mín.A p50)",
+      "nombre": "Cto. España Jún. Mín.A ",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2184,7 +2184,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
      "id": "junior_verano_2027_p25",
-      "nombre": "Cto. España Jún. Mín. B p25)",
+      "nombre": "Cto. España Jún. Mín. B",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -2201,7 +2201,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "absoluto_trials_2027_p50",
-      "nombre": "Cto. España Abs.Mín. A p50)",
+      "nombre": "Cto. España Abs.Mín. A",
       "piscina": "p50",
       "minimas": {
         "M": {
@@ -2216,7 +2216,7 @@ const DEFAULT_RFEN_DATA = {
     },
     {
       "id": "absoluto_trials_2027_p25",
-      "nombre": "Cto. España Abs.Mín. A p25)",
+      "nombre": "Cto. España Abs.Mín. B",
       "piscina": "p25",
       "minimas": {
         "M": {
@@ -3345,108 +3345,11 @@ function renderHistory() {
         const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
         const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
          
-                       let splitsHtml = '';
+                           let splitsHtml = '';
         if (h.splits && h.splits.length > 0) {
           const totalDist = parseInt(String(h.event || '').split('_').at(0), 10) || h.splits.at(-1).dist;
-          const rawOrdered = [...h.splits].sort((a, b) => a.dist - b.dist);
-
-          const officialAligned = rawOrdered.map((s, idx) => {
-            let realDist = s.dist;
-            const expectedDist = Math.round((s.cum / h.timeSec) * totalDist / 25) * 25;
-            if (expectedDist >= 50 && expectedDist <= totalDist && Math.abs(expectedDist - s.dist) >= 50) {
-              const prevD = idx === 0 ? 0 : rawOrdered[idx - 1].dist;
-              if (expectedDist > prevD) realDist = expectedDist;
-            }
-            return { officialDist: s.dist, realDist, cum: s.cum };
-          });
-
-          const officialSegments = [];
-          const extrapolated50s = [];
-
-          officialAligned.forEach((s, idx) => {
-            const prevCum = idx === 0 ? 0 : officialAligned[idx - 1].cum;
-            const prevRealDist = idx === 0 ? 0 : officialAligned[idx - 1].realDist;
-            const segDist = Math.max(25, s.realDist - prevRealDist);
-            const segTime = parseFloat((s.cum - prevCum).toFixed(2));
-            const pace50 = parseFloat(((segTime / segDist) * 50).toFixed(2));
-
-            officialSegments.push({ dist: s.officialDist, realDist: s.realDist, segDist, cum: s.cum, lap: segTime, pace50 });
-
-            const steps50 = Math.max(1, Math.round(segDist / 50));
-            for (let k = 0; k < steps50; k++) {
-              extrapolated50s.push(pace50);
-            }
-          });
-
-          const excludeFirst100 = totalDist >= 400 && extrapolated50s.length >= 4;
-          const swim50s = extrapolated50s.filter((_, idx50) => {
-            if (excludeFirst100) return idx50 >= 2;
-            if (extrapolated50s.length >= 3) return idx50 >= 1;
-            return true;
-          });
-
-          const minPace = Math.min(...swim50s);
-          const maxPace = Math.max(...swim50s);
-          const spread = parseFloat((maxPace - minPace).toFixed(2));
-
-          let limitOk = 0.80;
-          let limitWarn = 1.60;
-          if (totalDist >= 800) { limitOk = 1.40; limitWarn = 2.50; }
-          else if (totalDist >= 400) { limitOk = 1.00; limitWarn = 2.00; }
-
-          let regLabel = '✅ Ritmo muy constante';
-          let regColor = 'var(--green)';
-          if (spread > limitWarn) { regLabel = '🚨 Mucha caída de ritmo'; regColor = 'var(--red)'; }
-          else if (spread > limitOk) { regLabel = '⚠️ Ligera fatiga en largos'; regColor = '#fbbf24'; }
-
-          const parts = [];
-          parts.push('<div id="hist-splits-' + uid + '" class="hidden" style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">');
-
-          if (officialSegments.length >= 2) {
-            parts.push('<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card2);padding:6px 9px;border-radius:8px;margin-bottom:7px;font-size:0.74rem;">');
-            parts.push('<span style="color:' + regColor + ';font-weight:800;">' + regLabel + '</span>');
-            parts.push('<span style="color:var(--muted);font-family:ui-monospace,monospace;">Var/50m: <strong>' + spread.toFixed(2) + 's</strong></span>');
-            parts.push('</div>');
-          }
-
-          if (!isPB && bestRecord && bestRecord.splits && bestRecord.splits.length) {
-            parts.push('<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (' + formatTime(bestRecord.timeSec) + '):</div>');
-          }
-
-          officialSegments.forEach((s, sIdx) => {
-            let diffBadge = '';
-            if (!isPB && bestRecord && bestRecord.splits) {
-              const pbSplit = bestRecord.splits.find(ps => ps.dist === s.dist);
-              if (pbSplit) {
-                const diff = s.lap - pbSplit.lap;
-                const sign = diff > 0 ? '+' : '';
-                const color = diff <= 0 ? 'var(--green)' : 'var(--red)';
-                diffBadge = '<span style="color:' + color + ';font-weight:700;margin-left:4px;">(' + sign + diff.toFixed(2) + 's)</span>';
-              }
-            }
-
-            const isLaunchPhase = (excludeFirst100 && s.realDist <= 100) || (!excludeFirst100 && officialSegments.length >= 3 && sIdx === 0);
-            let heatDot = '🟡';
-            let lapColor = 'var(--text)';
-
-            if (isLaunchPhase) {
-              heatDot = s.realDist <= 50 ? '🚀' : '⚡';
-            } else if (officialSegments.length >= 2) {
-              if (Math.abs(s.pace50 - minPace) < 0.02) { heatDot = '🟢'; lapColor = 'var(--green)'; }
-              else if (Math.abs(s.pace50 - maxPace) < 0.02) { heatDot = '🔴'; lapColor = 'var(--red)'; }
-            }
-
-            const paceTag = s.segDist > 50 ? ' <small style="color:var(--muted);font-size:0.7rem;">(' + s.pace50.toFixed(2) + 's/50m)</small>' : '';
-
-            parts.push('<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">');
-            parts.push('<span style="color:var(--accent);font-weight:700;">' + heatDot + ' ' + s.dist + 'm</span>');
-            parts.push('<span>Tramo: <strong style="color:' + lapColor + ';">' + formatTime(s.lap) + '</strong>' + paceTag + diffBadge + '</span>');
-            parts.push('<span style="color:var(--muted);">Acum: ' + formatTime(s.cum) + '</span>');
-            parts.push('</div>');
-          });
-
-          parts.push('</div>');
-          splitsHtml = parts.join('');
+          const pbSp = (!isPB && bestRecord && bestRecord.splits) ? bestRecord.splits : null;
+          splitsHtml = buildThreePhaseSplitsHTML(h.splits, totalDist, h.timeSec, pbSp, bestRecord ? bestRecord.timeSec : null, uid);
         }
 
 
@@ -8700,6 +8603,117 @@ window.saveTableEditorEntry = function() {
 window.switchPerfilSubTab = function(tab, btn) {
   if (typeof _origSwitchPerfilTabFix === 'function') _origSwitchPerfilTabFix(tab, btn);
   if (tab === 'system' && typeof initTableEditor === 'function') initTableEditor();
+};
+
+ // =========================================================
+// ESTUDIO DE RITMOS EN 3 FASES: SALIDA · CRUCERO · REMATE
+// =========================================================
+function buildThreePhaseSplitsHTML(splitsArr, totalDist, totalTimeSec, pbSplits = null, pbTimeSec = null, uid = '') {
+  if (!Array.isArray(splitsArr) || splitsArr.length === 0) return '';
+  const rawOrdered = [...splitsArr].sort((a, b) => a.dist - b.dist);
+
+  const aligned = rawOrdered.map((s, idx) => {
+    let realDist = s.dist;
+    const exp = Math.round((s.cum / totalTimeSec) * totalDist / 25) * 25;
+    if (exp >= 50 && exp <= totalDist && Math.abs(exp - s.dist) >= 50) {
+      const prevD = idx === 0 ? 0 : rawOrdered.at(idx - 1).dist;
+      if (exp > prevD) realDist = exp;
+    }
+    return { officialDist: s.dist, realDist, cum: s.cum };
+  });
+
+  const segments = [];
+  const paces50 = [];
+  aligned.forEach((s, idx) => {
+    const prevCum = idx === 0 ? 0 : aligned.at(idx - 1).cum;
+    const prevD = idx === 0 ? 0 : aligned.at(idx - 1).realDist;
+    const segDist = Math.max(25, s.realDist - prevD);
+    const lap = parseFloat((s.cum - prevCum).toFixed(2));
+    const pace50 = parseFloat(((lap / segDist) * 50).toFixed(2));
+    segments.push({ dist: s.officialDist, realDist: s.realDist, segDist, cum: s.cum, lap, pace50 });
+    const steps = Math.max(1, Math.round(segDist / 50));
+    for (let k = 0; k < steps; k++) paces50.push(pace50);
+  });
+
+  const n50 = paces50.length;
+  const startBlocks = totalDist >= 400 && n50 >= 6 ? 2 : (n50 >= 2 ? 1 : 0);
+  const finishBlocks = totalDist >= 800 && n50 >= 8 ? 2 : (totalDist >= 200 && n50 >= 4 ? 1 : 0);
+  const cruise50s = paces50.slice(startBlocks, Math.max(startBlocks + 1, n50 - finishBlocks));
+  const finish50s = finishBlocks > 0 ? paces50.slice(n50 - finishBlocks) : [];
+
+  const avgCruise = cruise50s.reduce((a, b) => a + b, 0) / cruise50s.length;
+  const cruiseSpread = cruise50s.length >= 2 ? parseFloat((Math.max(...cruise50s) - Math.min(...cruise50s)).toFixed(2)) : 0;
+  const limOk = totalDist >= 800 ? 1.20 : (totalDist >= 400 ? 0.90 : 0.70);
+  const limWarn = totalDist >= 800 ? 2.10 : (totalDist >= 400 ? 1.70 : 1.35);
+
+  let regTxt = '✅ Crucero muy constante', regCol = 'var(--green)';
+  if (cruiseSpread > limWarn) { regTxt = '🚨 Caída en tramo medio'; regCol = 'var(--red)'; }
+  else if (cruiseSpread > limOk) { regTxt = '⚠️ Ligera oscilación media'; regCol = '#fbbf24'; }
+
+  let finishTxt = '';
+  if (finish50s.length > 0) {
+    const avgFin = finish50s.reduce((a, b) => a + b, 0) / finish50s.length;
+    const dFin = parseFloat((avgFin - avgCruise).toFixed(2));
+    if (dFin <= -0.30) finishTxt = `<span style="color:var(--green);font-weight:800;">🔥 Remate (${dFin.toFixed(2)}s/50m)</span>`;
+    else if (dFin <= 0.15) finishTxt = `<span style="color:var(--accent);font-weight:800;">✅ Buen cierre</span>`;
+    else finishTxt = `<span style="color:#fbbf24;font-weight:800;">⚠️ Sin remate (+${dFin.toFixed(2)}s/50m)</span>`;
+  }
+   const rowsHtml = segments.map(s => {
+    const startCut = startBlocks * 50;
+    const finishCut = totalDist - finishBlocks * 50;
+    const isStart = s.realDist <= startCut;
+    const isFinish = finishBlocks > 0 && s.realDist > finishCut;
+
+    let icon = '🟡', col = 'var(--text)';
+    if (isStart) { icon = '🚀'; col = 'var(--accent)'; }
+    else if (isFinish) {
+      const df = s.pace50 - avgCruise;
+      icon = df <= -0.20 ? '🔥' : (df <= 0.20 ? '🏁' : '🔴');
+      col = df <= -0.20 ? 'var(--green)' : (df > 0.20 ? 'var(--red)' : 'var(--text)');
+    } else {
+      const dc = s.pace50 - avgCruise;
+      if (dc <= -0.15) { icon = '🟢'; col = 'var(--green)'; }
+      else if (dc > 0.40) { icon = '🔴'; col = 'var(--red)'; }
+    }
+
+    let pbBadge = '';
+    if (pbSplits && pbSplits.length) {
+      const ps = pbSplits.find(x => x.dist === s.dist);
+      if (ps) {
+        const diff = s.lap - ps.lap;
+        pbBadge = `<span style="color:${diff <= 0 ? 'var(--green)' : 'var(--red)'};font-weight:700;margin-left:4px;">(${diff > 0 ? '+' : ''}${diff.toFixed(2)}s)</span>`;
+      }
+    }
+    const paceSub = s.segDist > 50 ? ` <small style="color:var(--muted);font-size:0.7rem;">(${s.pace50.toFixed(2)}s/50m)</small>` : '';
+    return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;">
+      <span style="color:var(--accent);font-weight:700;">${icon} ${s.dist}m</span>
+      <span>Tramo: <strong style="color:${col};">${formatTime(s.lap)}</strong>${paceSub}${pbBadge}</span>
+      <span style="color:var(--muted);">Acum: ${formatTime(s.cum)}</span>
+    </div>`;
+  }).join('');
+
+  const summaryHeader = segments.length >= 2 ? `
+    <div style="background:var(--card2);padding:7px 9px;border-radius:8px;margin-bottom:7px;font-size:0.74rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="color:${regCol};font-weight:800;">${regTxt}</span>
+        <span style="color:var(--muted);font-family:ui-monospace,monospace;">Var. Crucero: <strong>${cruiseSpread.toFixed(2)}s</strong></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;color:var(--muted);">
+        <span>Media Crucero: <strong style="color:var(--text);">${avgCruise.toFixed(2)}s/50m</strong></span>
+        <span>${finishTxt}</span>
+      </div>
+    </div>` : '';
+
+  const pbHeader = (pbSplits && pbSplits.length && pbTimeSec)
+    ? `<div style="font-size:0.74rem;color:var(--accent);margin-bottom:6px;font-weight:600;">Comparativa vs. Mejor Marca (${formatTime(pbTimeSec)}):</div>` : '';
+
+  const wrapId = uid ? `id="hist-splits-${uid}" class="hidden"` : '';
+  return `<div ${wrapId} style="background:var(--card);color:var(--text);padding:10px;border-radius:10px;margin-top:8px;font-size:0.82rem;border:1px solid var(--border);">
+    ${summaryHeader}${pbHeader}${rowsHtml}
+  </div>`;
+}
+window.evaluateSplitsScientificHTML = function(splitsArr, totalDist, totalTimeSec) {
+  return buildThreePhaseSplitsHTML(splitsArr, totalDist, totalTimeSec);
 };
 
 
