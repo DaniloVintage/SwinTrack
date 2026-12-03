@@ -8883,6 +8883,27 @@ window.showTab = function(tab, isBackNav = false) {
 })();
 
 
+// =========================================================
+// LIMPIEZA DE ETIQUETAS "PRO" DUPLICADAS
+// =========================================================
+function cleanDuplicateProLabels() {
+  document.querySelectorAll('strong, button, summary').forEach(el => {
+    el.childNodes.forEach(n => {
+      if (n.nodeType === Node.TEXT_NODE && n.nodeValue) {
+        n.nodeValue = n.nodeValue.replace(/(\s+PRO)+$/g, '');
+      }
+    });
+    const pills = el.querySelectorAll('.pro-pill-badge');
+    pills.forEach((p, idx) => { if (idx > 0 || window.isSwimTrackPro) p.remove(); });
+  });
+}
+
+const _origLicCleanPro = window.updateLicenseStatusUI;
+window.updateLicenseStatusUI = function() {
+  if (typeof _origLicCleanPro === 'function') _origLicCleanPro();
+  cleanDuplicateProLabels();
+};
+cleanDuplicateProLabels();
 
   
 </script>
