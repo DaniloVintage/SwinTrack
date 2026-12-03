@@ -471,7 +471,7 @@ body.sun-mode {
 
     <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:11px 12px;text-align:left;font-size:0.77rem;color:#cbd5e1;margin-bottom:14px;line-height:1.6;">
       ✅ <strong>Importador PDF Oficial</strong> (RFEN y Federaciones)<br>
-      ✅ <strong>Oráculo Start List</strong> (Rivales, Final A y Clubes)<br>
+      ✅ <strong>Análisis listas de salida</strong> (Rivales, Final A y Clubes)<br>
       ✅ <strong>Photo-Finish 0.25x</strong> y Cámara de Salidas<br>
       ✅ <strong>Crono Multi-nadador</strong> con voz y reportes PDF
     </div>
@@ -527,24 +527,24 @@ body.sun-mode {
                   </div>
         <div class="hero-crono-center">
           <div class="hero-crono-icon">⏱️</div>
-          <div class="hero-crono-title">CRONO EN VIVO</div>
-          <div class="hero-crono-sub">Parciales · Ghost Pacer · Brazada · Voz</div>
+          <div class="hero-crono-title">CRONÓMETRO</div>
+          <div class="hero-crono-sub">Parciales · Comparador PB · Brazada · Voz</div>
         </div>
-        <div class="hero-crono-cta">TOCAR PARA ENTRAR AL CRONÓMETRO ➔</div>
+        <div class="hero-crono-cta">TOCAR PARA ENTRAR AL CRONÓMETRO</div>
       </div>
 
       <!-- MITAD INFERIOR: 4 ÁREAS DE ACCESO + PERFIL -->
       <div class="home-bottom-grid">
         <button type="button" class="hub-tile hub-cyan" onclick="showTab('hub-entrene')">
           <span class="hub-icon">🏊</span>
-          <span class="hub-title">Entrene en Línea</span>
-          <span class="hub-sub">Series · Cascada · Bloques · Salidas</span>
+          <span class="hub-title">Entrenamiento</span>
+          <span class="hub-sub">Series · Calle concurrida · Bloques · Salidas</span>
         </button>
 
         <button type="button" class="hub-tile hub-purple" onclick="showTab('hub-proyeccion')">
           <span class="hub-icon">🧠</span>
           <span class="hub-title">Proyección Competiciones</span>
-          <span class="hub-sub">Pts Objetivo · Plan Race · Oráculo</span>
+          <span class="hub-sub">Pts Objetivo · Plan Race · Análisis previo Cto.</span>
         </button>
 
         <button type="button" class="hub-tile hub-green" onclick="showTab('hub-historial')">
@@ -590,7 +590,7 @@ body.sun-mode {
   <!-- SUBMENÚ 1: ENTRENE EN LÍNEA -->
   <div id="view-hub-entrene" class="hidden">
     <div class="card" style="padding:18px;">
-      <h3 style="margin-top:0;color:#38bdf8;">🏊 Entrene en Línea</h3>
+      <h3 style="margin-top:0;color:#38bdf8;">🏊 Entrenamientos</h3>
       <p style="font-size:0.8rem;color:#94a3b8;margin-top:-4px;margin-bottom:14px;">Selecciona la herramienta de control en piscina:</p>
            <div class="subhub-grid">
         <button type="button" class="subhub-btn" onclick="showTab('series')">
@@ -600,7 +600,7 @@ body.sun-mode {
         </button>
         <button type="button" class="subhub-btn" onclick="if(requireProFeature('Salidas en Cascada')) showTab('cascada')">
           <span class="sh-ico">🌊</span>
-          <strong>Cascada 🔒</strong>
+          <strong>Varios nadadores / calle 🔒</strong>
           <small>Hasta 12 nadadores (5s/10s)</small>
         </button>
         <button type="button" class="subhub-btn" onclick="if(requireProFeature('Entrene por Bloques')) showTab('entrene')">
@@ -643,7 +643,7 @@ body.sun-mode {
         <button type="button" class="subhub-row" onclick="if(requireProFeature('Oráculo Start List')) openOracleView()">
           <span class="sh-ico">🔮</span>
           <div style="text-align:left;flex:1;">
-            <strong>Oráculo Start List 🔒</strong>
+            <strong>Análisis listas de salida 🔒</strong>
             <small>Simulador de finales, rivales y puntos por clubes (PDF)</small>
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
@@ -1107,7 +1107,7 @@ body.sun-mode {
       </select>
 
       <div id="casNamesList" style="margin-top:10px;max-height:200px;overflow-y:auto;"></div>
-      <button class="btn-green" onclick="startCascada()">▶ INICIAR CASCADA (SERIE 1)</button>
+      <button class="btn-green" onclick="startCascada()">▶ INICIAR CRONÓMETRO (SERIE 1)</button>
     </div>
 
 
@@ -1128,7 +1128,7 @@ body.sun-mode {
       </div>
 
       <div id="casGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;"></div>
-      <button class="btn-outline" style="margin-top:12px;padding:10px;font-size:0.85rem;border-color:#ef4444;color:#fca5a5;" onclick="stopCascada()">⏹ Finalizar Cascada</button>
+      <button class="btn-outline" style="margin-top:12px;padding:10px;font-size:0.85rem;border-color:#ef4444;color:#fca5a5;" onclick="stopCascada()">⏹ Finalizar Cronómetro</button>
     </div>
     <!-- REPORTE FINAL DE CASCADA -->
     <div id="cascada-report" class="hidden">
@@ -1740,7 +1740,7 @@ body.sun-mode {
           <span style="display:inline-block;font-size:0.66rem;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#c084fc;background:rgba(168,85,247,0.15);padding:3px 8px;border-radius:6px;margin-bottom:4px;">
             Simulador Start List
           </span>
-          <h3 style="margin:0;font-size:1.1rem;">🧠 Oráculo de Competición</h3>
+          <h3 style="margin:0;font-size:1.1rem;">Análisis de listas de salida</h3>
         </div>
         <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 12px;font-size:0.78rem;" onclick="goBackStep()">✕ Salir</button>
       </div>
@@ -1955,7 +1955,7 @@ body.sun-mode {
     </details>
 
     <details class="modern-acc">
-      <summary>2️⃣ Crono en Vivo, Ghost Pacer, Brazada y SWOLF</summary>
+      <summary>2️⃣ Cronómetro, Ghost Pacer Comparador en vivo, Brazada y SWOLF</summary>
       <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
         <p style="margin-top:0;"><strong>• En carrera:</strong> Elige piscina (50m o 25m), frecuencia de parciales y prueba, y pulsa <strong>▶ DAR SALIDA</strong>. Toca la pantalla en cada viraje para ver el <strong>👻 Ghost Pacer</strong> comparando tu paso en vivo frente a tu récord personal (verde = más rápido, rojo = más lento).</p>
         <p style="margin-bottom:0;"><strong>• Brazada, SWOLF y descarte:</strong> Pulsa <strong>🏊 Frecuencia Brazada</strong> en 4 entradas de mano seguidas (3 ciclos) para medir brazadas/min. En meta verás puntos <strong>WAQ</strong>, mínimas <strong>RFEN</strong>, caída de ritmo e <strong>Índice SWOLF</strong>. Si pulsas <em>Detener antes de meta</em>, la toma se descarta limpiamente.</p>
@@ -1971,17 +1971,17 @@ body.sun-mode {
     </details>
 
     <details class="modern-acc">
-      <summary>4️⃣ Entrene en Línea (Series, Cascada, Bloques, Salidas)</summary>
+      <summary>4️⃣ Entrenamientos (Series, Cascada, Bloques, Salidas)</summary>
       <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
         <p style="margin-top:0;"><strong>• 🔁 Series y 🌊 Cascada:</strong> En <em>Series</em> el crono pita los 3 últimos segundos de descanso. En <em>Cascada</em> controla hasta <strong>12 nadadores</strong> saliendo cada 5s o 10s con reporte final PDF y WhatsApp.</p>
         <p style="margin-bottom:0;"><strong>• 🏋️ Bloques y 🔊 Cámara de Salidas:</strong> Crea sesiones por bloques y guárdalas en tu biblioteca. En <em>Cámara de Salidas</em> escucha el silbato, voz <em>«Preparados»</em> y bocina, y da una palmada al oírla para medir tu tiempo de reacción y controlar salidas nulas.</p>
       </div>
     </details>
     <details class="modern-acc">
-      <summary>5️⃣ Proyección: Oráculo, Conversor 25↔50m y Horarios</summary>
+      <summary>5️⃣ Proyección, Conversor 25↔50m y Horarios</summary>
       <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
         <p style="margin-top:0;"><strong>• 🎯 Pts Objetivo y ⏱️ Plan Race:</strong> Calcula la marca necesaria para tus puntos WAQ y genera tablas de paso cada 50m girando la ruleta de tiempo objetivo.</p>
-        <p><strong>• 🔮 Oráculo Start List y 🔄 Conversor 25m ↔ 50m:</strong> Sube el PDF de inscritos para simular puestos, Final A, rivales y clasificación por clubes filtrando por <strong>Categorías 2026-2027</strong>. Usa el <em>Conversor</em> para hallar la marca equivalente exacta entre piscina de 25m y 50m.</p>
+        <p><strong>• 🔮 Análisis listas de salida 🔄 Conversor 25m ↔ 50m:</strong> Sube el PDF de inscritos para simular puestos, Final A, rivales y clasificación por clubes filtrando por <strong>Categorías 2026-2027</strong>. Usa el <em>Conversor</em> para hallar la marca equivalente exacta entre piscina de 25m y 50m.</p>
         <p style="margin-bottom:0;"><strong>• 🗓️ Información y Horarios Competición:</strong> Sube el PDF de series para extraer la piscina, los días reales del campeonato, tu número de serie, calle y hora exacta; compártelo por WhatsApp y abre la ruta directa en <strong>Google Maps</strong>.</p>
       </div>
     </details>
@@ -1997,7 +1997,7 @@ body.sun-mode {
     <details class="modern-acc">
       <summary>7️⃣ Carga PDF, Informe Post-Campeonato, Backup y Tablas</summary>
       <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
-        <p style="margin-top:0;"><strong>• 📥 Importar PDF o Ruleta Manual:</strong> Importa actas oficiales RFEN/FNCV de golpe o gira la ruleta para registrar marcas manualmente.</p>
+        <p style="margin-top:0;"><strong>• 📥 Importar PDF o Ruleta Manual:</strong> Importa actas oficiales RFEN/FNCV de golpe o registra marcas manualmente.</p>
         <p><strong>• 🏆 Informe Post-Campeonato y Exportación:</strong> Sube el PDF de resultados de un campeonato finalizado para obtener un análisis detallado del nadador (vs. PB, mínimas y rivales) y de su club (puesto, medallero y fortalezas por estilo), exportable a PDF A4 junto con los informes por temporada y Excel (<code>.csv</code>).</p>
         <p style="margin-bottom:0;"><strong>• 💾 Backup y ⚙️ Editor de Tablas:</strong> Guarda copias de seguridad (<code>.json</code>) desde <em>Perfil ➔ Backup</em> y personaliza mínimas por categoría con ruleta desde <em>Perfil ➔ Tablas / Guía</em>.</p>
       </div>
@@ -2532,11 +2532,11 @@ const VIEW_TITLES = {
   'hub-historial': '📈 Historial del Nadador',
   'hub-carga': '📥 Carga Manual e Informes',
   'series': '🔁 Series',
-  'cascada': '🌊 Salidas en Cascada',
-  'entrene': '🏋️ Entrene por Bloques',
-  'reaction': '🔊 Cámara de Salidas',
+  'cascada': '🌊 Varios nadadores por calle',
+  'entrene': '🏋️ Entrene completo por Bloques',
+  'reaction': '🔊 Tiempo de reacción',
   'manual': '🔢 Cálculo y Marcas',
-  'oracle': '🔮 Oráculo Start List',
+  'oracle': '🔮 Análisis listas de salida',
 'horarios': '🗓️ Horarios Competición',
   'history': '📊 Estadísticas e Informes',
   'photofinish': '🎥 Photo-Finish 0.25x',
