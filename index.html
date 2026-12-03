@@ -435,6 +435,7 @@ body.sun-mode .pro-bottom-nav {
 }
 .pro-nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pro-nav-btn.active { color: #00d4ff !important; }
+  .pro-bottom-nav .pro-pill-badge { display: none !important; }
 body.sun-mode .pro-nav-btn.active { color: #0284c7 !important; }
 
   
@@ -2138,34 +2139,33 @@ body.sun-mode .pro-nav-btn.active { color: #0284c7 !important; }
         <button type="button" class="btn-primary" onclick="exportClubTables()">📤 Descargar / Compartir Tablas (.json)</button>
         <label style="margin-top:14px;">📥 Cargar archivo de tablas recibido</label>
         <input type="file" accept=".json" onchange="importClubTables(event)">
-        <button type="button" class="btn-outline" style="margin-top:14px;color:#fda4af;border-color:rgba(255,59,92,0.45);" onclick="resetOfficialTables()">♻️ Restaurar tablas oficiales de fábrica</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <nav class="pro-bottom-nav" id="proBottomNav">
-  <button type="button" class="pro-nav-btn active" data-nav="home" onclick="showTab('home')">
+  <button type="button" class="pro-nav-btn active" data-nav="home" onclick="showTab('home')" style="font-size:0.62rem;">
     <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
     <span>Inicio</span>
   </button>
-  <button type="button" class="pro-nav-btn" data-nav="crono" onclick="showTab('crono')">
+  <button type="button" class="pro-nav-btn" data-nav="crono" onclick="showTab('crono')" style="font-size:0.62rem;">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
-    <span>Pista</span>
+    <span>Cronómetro</span>
   </button>
-  <button type="button" class="pro-nav-btn" data-nav="hub-entrene" onclick="showTab('hub-entrene')">
+  <button type="button" class="pro-nav-btn" data-nav="hub-entrene" onclick="showTab('hub-entrene')" style="font-size:0.62rem;">
     <svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>
-    <span>Entrenes</span>
+    <span>Entrene</span>
   </button>
-  <button type="button" class="pro-nav-btn" data-nav="hub-proyeccion" onclick="showTab('hub-proyeccion')">
+  <button type="button" class="pro-nav-btn" data-nav="hub-proyeccion" onclick="showTab('hub-proyeccion')" style="font-size:0.62rem;">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    <span>Proyección</span>
+  </button>
+  <button type="button" class="pro-nav-btn" data-nav="hub-historial" onclick="showTab('hub-historial')" style="font-size:0.62rem;">
     <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>
-    <span>Análisis</span>
+    <span>Historial</span>
   </button>
-  <button type="button" class="pro-nav-btn" data-nav="perfil" onclick="showTab('perfil')">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
-    <span>Perfil</span>
+  <button type="button" class="pro-nav-btn" data-nav="hub-carga" onclick="showTab('hub-carga')" style="font-size:0.62rem;">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    <span>Carga</span>
   </button>
 </nav>
+
 
   
 <script>
@@ -2512,7 +2512,7 @@ function importJSON(e, type) {
 
 const VIEW_TITLES = {
   'crono': '⏱️ Cronómetro en Vivo',
-  'hub-entrene': '🏊 Entrene en Línea',
+  'hub-entrene': '🏊 Entrenamientos',
   'hub-proyeccion': '🧠 Proyección Competiciones',
   'hub-historial': '📈 Historial del Nadador',
   'hub-carga': '📥 Carga Manual e Informes',
@@ -8845,14 +8845,17 @@ window.showTab = function(tab, isBackNav = false) {
     'home': 'home', 'guia': 'home',
     'crono': 'crono', 'photofinish': 'crono',
     'hub-entrene': 'hub-entrene', 'series': 'hub-entrene', 'cascada': 'hub-entrene', 'entrene': 'hub-entrene', 'reaction': 'hub-entrene',
-    'hub-proyeccion': 'hub-proyeccion', 'hub-historial': 'hub-proyeccion', 'hub-carga': 'hub-proyeccion', 'manual': 'hub-proyeccion', 'history': 'hub-proyeccion', 'oracle': 'hub-proyeccion', 'horarios': 'hub-proyeccion',
-    'perfil': 'perfil'
+    'hub-proyeccion': 'hub-proyeccion', 'oracle': 'hub-proyeccion', 'horarios': 'hub-proyeccion',
+    'hub-historial': 'hub-historial', 'history': 'hub-historial',
+    'hub-carga': 'hub-carga', 'manual': 'hub-carga',
+    'perfil': 'none'
   };
-  const activeKey = mapGroup[tab] || 'home';
+  const activeKey = mapGroup[tab] || 'none';
   document.querySelectorAll('#proBottomNav .pro-nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === activeKey);
   });
 };
+
 
   
 </script>
