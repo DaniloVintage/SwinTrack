@@ -4402,15 +4402,101 @@ function shareHistoryRecord(globalIdx) {
 }
 
 function getSwimSeason(dateStr) {
-  const parts = (dateStr || '').split('/');
-  if (parts.length !== 3) return '2026-2027';
-  const month = parseInt(parts[1], 10);
-  const year = parseInt(parts[2], 10);
+  const s = String(dateStr || '').trim();
+  let month = NaN, year = NaN;
+  if (s.includes('/')) {
+    const parts = s.split('/');
+    month = parseInt(parts.at(1), 10);
+    year = parseInt(parts.at(2), 10);
+  } else if (s.includes('-')) {
+    const parts = s.split('-');
+    year = parseInt(parts.at(0), 10);
+    month = parseInt(parts.at(1), 10);
+  }
   if (isNaN(month) || isNaN(year)) return '2026-2027';
   return month >= 9 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
+function buildPdfSummaryHeader(p, records, seasonFilter, poolFilter) {
+  const maxWaqRec = records.reduce((best, r) => (!best || (r.pts || 0) > (best.pts || 0)) ? r : best, null);
+  const maxWaqTxt = maxWaqRec ? `${maxWaqRec.pts} pts (${EVENTS[maxWaqRec.event] || maxWaqRec.event})` : '—';
+  const distinctEvents = new Set(records.map(r => `${r.pool}_${r.event}`)).size;
+  const catInfo = typeof getCategoryInfoByYear === 'function' ? getCategoryInfoByYear(p.year) : { label: p.year };
 
+  return `
+    <div class="header">
+      <div>
+        <h1>🏊 INFORME OFICIAL DE MARCAS · SWIMTRACK PRO</h1>
+        <div class="meta"><strong>Nadador/a:</strong> ${p.name} · <strong>Sexo:</strong> ${p.sex === 'F' ? 'Femenino' : 'Masculino'} · <strong>Año:</strong> ${p.year} (${catInfo.label})</div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:#475569;">
+        <div><strong>Temporada:</strong> ${seasonFilter === 'ALL' ? 'Todas' : seasonFilter}</div>
+        <div><strong>Piscina:</strong> ${poolFilter === 'ALL' ? '25m y 50m' : (poolFilter === 'p50' ? '50 metros' : '25 metros')}</div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><small>MARCAS INCLUIDAS</small><strong>${records.length}</strong></div>
+      <div class="kpi"><small>PRUEBAS DISTINTAS</small><strong>${distinctEvents}</strong></div>
+      <div class="kpi"><small>MEJOR PUNTUACIÓN WAQ</small><strong style="color:#0284c7;">${maxWaqTxt}</strong></div>
+    </div>`;
+}
+function buildPdfGroupedSectionsHTML(p, records) {
+  const bySeason = {};
+  records.forEach(r => {
+    const season = getSwimSeason(r.date);
+    if (!bySeason[season]) bySeason[season] = [];
+    bySeason[season].push(r);
+  });
+
+  const sortedSeasons = Object.keys(bySeason).sort((a, b) => b.localeCompare(a));
+  const eventOrder = Object.keys(EVENTS);
+
+  return sortedSeasons.map(season => {
+    const seasonRecs = bySeason[season];
+    const pools = ['p50', 'p25'].filter(pl => seasonRecs.some(r => r.pool === pl));
+
+    const poolsHtml = pools.map(pool => {
+      const poolRecs = seasonRecs.filter(r => r.pool === pool);
+      const poolTitle = pool === 'p50' ? '🏊‍♂️ Piscina 50 metros (Larga)' : '🏊‍♀️ Piscina 25 metros (Corta)';
+      const evKeys = [...new Set(poolRecs.map(r => r.event))].sort((a, b) => eventOrder.indexOf(a) - eventOrder.indexOf(b));
+
+      const eventsHtml = evKeys.map(evKey => {
+        const evRecs = poolRecs.filter(r => r.event === evKey);
+        const bestTime = Math.min(...evRecs.map(r => r.timeSec));
+        const bestPts = Math.max(...evRecs.map(r => r.pts || 0));
+        const evName = EVENTS[evKey] || evKey;
+
+        const rows = evRecs.map(h => {
+          const isPB = Math.abs(h.timeSec - bestTime) < 0.005;
+          const splitsStr = (h.splits && h.splits.length > 0)
+            ? h.splits.map(s => `${s.dist}m: ${formatTime(s.lap)}`).join(' · ')
+            : '—';
+          return `<tr class="${isPB ? 'pb-row' : ''}">
+            <td style="width:95px;">${h.date || ''}</td>
+            <td style="width:120px;"><strong>${formatTime(h.timeSec)}</strong> ${isPB ? '<span class="pb-tag">🏆 PB</span>' : ''}</td>
+            <td style="width:85px;"><strong>${h.pts} pts</strong></td>
+            <td style="font-size:11px;color:#475569;">${splitsStr}</td>
+          </tr>`;
+        }).join('');
+
+        return `<div class="ev-block">
+          <div class="ev-head">
+            <span>🏅 ${evName}</span>
+            <span>Mejor: <strong>${formatTime(bestTime)}</strong> (${bestPts} pts WAQ)</span>
+          </div>
+          <table>
+            <thead><tr><th>Fecha</th><th>Marca</th><th>WAQ</th><th>Parciales</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+      }).join('');
+
+      return `<div class="pool-block"><h4>${poolTitle}</h4>${eventsHtml}</div>`;
+    }).join('');
+
+    return `<div class="season-block"><div class="season-banner">📅 TEMPORADA ${season}</div>${poolsHtml}</div>`;
+  }).join('');
+}
 function generateSwimmerPDF() {
   if (profiles.length === 0) return alert('No hay ningún nadador seleccionado.');
   const p = profiles[activeIdx];
@@ -4428,68 +4514,40 @@ function generateSwimmerPDF() {
     return true;
   });
 
-  if (records.length === 0) {
-    return alert('No hay registros guardados que coincidan con esos filtros.');
-  }
+  if (records.length === 0) return alert('No hay registros guardados que coincidan con esos filtros.');
 
-  const rowsHtml = records.map(h => {
-    const evName = EVENTS[h.event] || h.event;
-    const splitsStr = (h.splits && h.splits.length > 0)
-      ? h.splits.map(s => `${s.dist}m: ${formatTime(s.lap)}`).join(' | ')
-      : '—';
-    return `<tr>
-      <td>${h.date}</td>
-      <td><strong>${evName}</strong></td>
-      <td>${h.pool}</td>
-      <td><strong>${formatTime(h.timeSec)}</strong></td>
-      <td>${h.pts} pts</td>
-      <td style="font-size:11px;color:#475569;">${splitsStr}</td>
-    </tr>`;
-  }).join('');
+  const headerHtml = buildPdfSummaryHeader(p, records, seasonFilter, poolFilter);
+  const bodyHtml = buildPdfGroupedSectionsHTML(p, records);
 
   const printWin = window.open('', '_blank');
-  printWin.document.write(`
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="UTF-8">
-      <title>Informe_${p.name.replace(/\s+/g, '_')}</title>
-      <style>
-        body { font-family: Arial, sans-serif; color: #0f172a; padding: 24px; }
-        .header { border-bottom: 3px solid #0284c7; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
-        h1 { margin: 0; color: #0284c7; font-size: 22px; }
-        .meta { font-size: 13px; color: #334155; margin-top: 4px; }
-        table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th { background: #0f172a; color: white; text-align: left; padding: 8px; }
-        td { border-bottom: 1px solid #cbd5e1; padding: 8px; vertical-align: top; }
-        tr:nth-child(even) { background: #f8fafc; }
-        .footer { margin-top: 20px; font-size: 11px; color: #64748b; text-align: right; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div>
-          <h1>🏊 INFORME DE MARCAS — SWIMTRACK</h1>
-          <div class="meta"><strong>Nadador/a:</strong> ${p.name} · <strong>Sexo:</strong> ${p.sex} · <strong>Año:</strong> ${p.year}</div>
-        </div>
-        <div style="text-align:right;font-size:12px;color:#475569;">
-          <div><strong>Temporada:</strong> ${seasonFilter === 'ALL' ? 'Todas' : seasonFilter}</div>
-          <div><strong>Piscina:</strong> ${poolFilter === 'ALL' ? '25m y 50m' : poolFilter}</div>
-        </div>
-      </div>
-      <table>
-        <thead>
-          <tr><th>Fecha</th><th>Prueba</th><th>Piscina</th><th>Marca</th><th>WAQ</th><th>Parciales</th></tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
-      <div class="footer">Generado el ${new Date().toLocaleDateString('es-ES')} con SwimTrack Pro</div>
-      <script>window.onload = function() { window.print(); };<\/script>
-    </body>
-    </html>
-  `);
+  printWin.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe_${p.name.replace(/\s+/g, '_')}</title>
+    <style>
+      body { font-family: Arial, sans-serif; color: #0f172a; padding: 20px; margin: 0; }
+      .header { border-bottom: 3px solid #0284c7; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+      h1 { margin: 0; color: #0284c7; font-size: 19px; }
+      .meta { font-size: 12px; color: #334155; margin-top: 4px; }
+      .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+      .kpi { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; }
+      .kpi small { display: block; font-size: 10px; font-weight: bold; color: #64748b; }
+      .kpi strong { font-size: 14px; color: #0f172a; }
+      .season-banner { background: #0f172a; color: #38bdf8; font-weight: bold; font-size: 13px; padding: 7px 12px; border-radius: 6px; margin: 14px 0 8px; }
+      .pool-block h4 { margin: 8px 0 6px; color: #0369a1; font-size: 13px; border-left: 3px solid #0284c7; padding-left: 8px; }
+      .ev-block { border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; overflow: hidden; page-break-inside: avoid; }
+      .ev-head { background: #e2e8f0; padding: 6px 10px; font-size: 12px; font-weight: bold; display: flex; justify-content: space-between; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th { background: #f8fafc; color: #475569; text-align: left; padding: 5px 10px; border-bottom: 1px solid #cbd5e1; font-size: 11px; }
+      td { border-bottom: 1px solid #e2e8f0; padding: 6px 10px; }
+      .pb-row { background: #ecfdf5; }
+      .pb-tag { background: #10b981; color: #fff; font-size: 10px; font-weight: bold; padding: 1px 5px; border-radius: 4px; margin-left: 4px; }
+      .footer { margin-top: 18px; font-size: 11px; color: #64748b; text-align: right; }
+    </style></head><body>
+    ${headerHtml}${bodyHtml}
+    <div class="footer">Generado el ${new Date().toLocaleDateString('es-ES')} · SwimTrack Pro</div>
+    <script>window.onload = function() { window.print(); };<\/script>
+  </body></html>`);
   printWin.document.close();
 }
+
 let workoutBlocks = JSON.parse(localStorage.getItem('swimWorkoutPlan')) || [];
 let woTimer = null, woStart = 0, woBlockIdx = 0, woSerieIdx = 1, woMode = 'swim';
 let woSwimmersArr = [], woStarted = 0, woLastBeep = -1;
