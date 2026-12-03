@@ -8720,55 +8720,45 @@ window.evaluateSplitsScientificHTML = function(splitsArr, totalDist, totalTimeSe
   return buildThreePhaseSplitsHTML(splitsArr, totalDist, totalTimeSec);
 };
 // =========================================================
-// MODO INTERFAZ SERIA: LIMPIEZA DE EMOJIS Y ETIQUETAS PRO
+// INTERFAZ SERIA PRO ANALYTICS (EJECUCIÓN INMEDIATA)
 // =========================================================
-const PRO_EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
-
-function cleanProText(str) {
-  return String(str || '').replace(PRO_EMOJI_REGEX, '').replace(/\s{2,}/g, ' ').trim();
-}
+const PRO_EMOJI_RX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
 
 function applySeriousProInterface(root = document.body) {
-  if (!root) return;
-  const selectors = 'h1, h2, h3, h4, label, summary, button, .hub-title, .subhub-btn strong, .subhub-row strong, .hero-badge, .hero-crono-title, #topBackTitle, .card p, .card small';
-  root.querySelectorAll(selectors).forEach(el => {
-    if (el.id === 'headerVoiceBtn') { el.textContent = window.voiceCoachEnabled ? 'VOZ ON' : 'VOZ'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
-    if (el.id === 'sunToggleBtn') { el.textContent = document.body.classList.contains('sun-mode') ? 'OSCURO' : 'CLARO'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
-    if (el.getAttribute('onclick')?.includes('forceAppUpdate')) { el.textContent = 'SYNC'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+  if (!root || !root.querySelectorAll) return;
+  const targets = root.querySelectorAll('h1, h2, h3, h4, label, summary, button, option, .hub-title, .subhub-btn strong, .subhub-row strong, .hero-badge, .hero-crono-title, #topBackTitle, #topBackLabel, .card p, .card small, .pro-lock-badge');
+  targets.forEach(el => {
+    if (el.classList.contains('pro-lock-badge')) {
+      el.className = 'pro-pill-badge';
+      el.textContent = 'PRO';
+      return;
+    }
+    if (el.id === 'headerVoiceBtn') { el.textContent = window.voiceCoachEnabled ? 'VOZ ON' : 'VOZ'; el.style.width = 'auto'; el.style.padding = '0 9px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+    if (el.id === 'sunToggleBtn') { el.textContent = document.body.classList.contains('sun-mode') ? 'OSCURO' : 'CLARO'; el.style.width = 'auto'; el.style.padding = '0 9px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+    if ((el.getAttribute('onclick') || '').includes('forceAppUpdate')) { el.textContent = 'SYNC'; el.style.width = 'auto'; el.style.padding = '0 9px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
 
     el.childNodes.forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE && PRO_EMOJI_REGEX.test(node.nodeValue)) {
-        const hadLock = node.nodeValue.includes('🔒');
-        node.nodeValue = node.nodeValue.replace(PRO_EMOJI_REGEX, '').replace(/\s{2,}/g, ' ');
-        if (hadLock && !el.querySelector('.pro-pill-badge')) {
-          const pill = document.createElement('span');
-          pill.className = 'pro-pill-badge';
-          pill.textContent = 'PRO';
-          el.appendChild(pill);
+      if (node.nodeType === Node.TEXT_NODE && node.nodeValue) {
+        const orig = node.nodeValue;
+        const hadLock = orig.includes('🔒');
+        const cleaned = orig.replace(PRO_EMOJI_RX, '').replace(/\s{2,}/g, ' ');
+        if (cleaned !== orig) {
+          node.nodeValue = cleaned;
+          if (hadLock && !el.querySelector('.pro-pill-badge')) {
+            const pill = document.createElement('span');
+            pill.className = 'pro-pill-badge';
+            pill.textContent = 'PRO';
+            el.appendChild(pill);
+          }
         }
       }
     });
   });
 }
-window.addEventListener('DOMContentLoaded', () => {
-  applySeriousProInterface(document.body);
-  const obs = new MutationObserver((muts) => {
-    muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) applySeriousProInterface(n); }));
-  });
-  obs.observe(document.body, { childList: true, subtree: true });
-});
 
-const _origToggleSunPro = window.toggleSunMode;
-window.toggleSunMode = function() {
-  if (typeof _origToggleSunPro === 'function') _origToggleSunPro();
-  applySeriousProInterface(document.body);
-};
+applySeriousProInterface(document.body);
+new MutationObserver(() => applySeriousProInterface(document.body)).observe(document.body, { childList: true, subtree: true, characterData: true });
 
-const _origToggleVoicePro = window.toggleVoiceMode;
-window.toggleVoiceMode = function() {
-  if (typeof _origToggleVoicePro === 'function') _origToggleVoicePro();
-  applySeriousProInterface(document.body);
-};
 
 
 </script>
