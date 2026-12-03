@@ -2036,7 +2036,11 @@ function renderProfileSelect() {
       profiles.map((prof, i) => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #0f172a;">
           <span style="font-size:0.88rem;color:#f8fafc;"><strong>${prof.name}</strong> (${prof.sex} · ${prof.year})</span>
-          <button onclick="deleteProfile(${i})" style="width:auto;margin:0;padding:4px 8px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;border-radius:6px;font-size:0.78rem;">🗑️ Borrar</button>
+                    <div style="display:flex;gap:6px;">
+            <button type="button" onclick="editProfile(${i})" style="width:auto;margin:0;padding:5px 9px;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#38bdf8;border-radius:7px;font-size:0.76rem;">✏️ Editar</button>
+            <button type="button" onclick="deleteProfile(${i})" style="width:auto;margin:0;padding:5px 9px;background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;border-radius:7px;font-size:0.76rem;">🗑️ Borrar</button>
+          </div>
+
         </div>
       `).join('');
   }
@@ -2068,12 +2072,71 @@ function switchProfile() {
    if (typeof recalcOracleResults === 'function') recalcOracleResults();
 }
 
+window.editingProfileIdx = null;
+
+function editProfile(idx) {
+  const prof = profiles[idx];
+  if (!prof) return;
+  window.editingProfileIdx = idx;
+
+  document.getElementById('profName').value = prof.name || '';
+  document.getElementById('profSex').value = prof.sex || 'F';
+  const sexLbl = document.getElementById('profSexLabel');
+  if (sexLbl) sexLbl.textContent = prof.sex === 'M' ? 'Masculino' : 'Femenino';
+
+  document.getElementById('profYear').value = String(prof.year || '2010');
+  const yrLbl = document.getElementById('profYearLabel');
+  if (yrLbl) yrLbl.textContent = String(prof.year || '2010');
+
+  const saveBtn = document.querySelector('button[onclick*="addProfile"]');
+  if (saveBtn) {
+    saveBtn.textContent = '💾 Guardar Cambios del Nadador';
+    saveBtn.className = 'btn-green';
+  }
+  let cancelBtn = document.getElementById('btnCancelEditProf');
+  if (!cancelBtn && saveBtn) {
+    cancelBtn = document.createElement('button');
+    cancelBtn.id = 'btnCancelEditProf';
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn-outline';
+    cancelBtn.style.marginTop = '8px';
+    cancelBtn.textContent = '✕ Cancelar edición';
+    cancelBtn.onclick = cancelEditProfile;
+    saveBtn.parentNode.insertBefore(cancelBtn, saveBtn.nextSibling);
+  }
+  document.getElementById('perfil-panel-swimmers')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+  function cancelEditProfile() {
+  window.editingProfileIdx = null;
+  document.getElementById('profName').value = '';
+  const saveBtn = document.querySelector('button[onclick*="addProfile"]');
+  if (saveBtn) {
+    saveBtn.textContent = '➕ Guardar Nadador';
+    saveBtn.className = 'btn-primary';
+  }
+  document.getElementById('btnCancelEditProf')?.remove();
+}
 function addProfile() {
-  if (profiles.length >= 1 && !requireProFeature('Añadir más de 1 nadador')) return;
   const name = document.getElementById('profName').value.trim();
   if (!name) return alert("Escribe un nombre.");
   const sex = document.getElementById('profSex').value;
   const year = document.getElementById('profYear').value;
+
+  if (window.editingProfileIdx !== null && profiles[window.editingProfileIdx]) {
+    const target = profiles[window.editingProfileIdx];
+    target.name = name;
+    target.sex = sex;
+    target.year = year;
+    historyData.forEach(h => { if (h.swimmerId === target.id) h.name = name; });
+    localStorage.setItem('swimProfiles', JSON.stringify(profiles));
+    localStorage.setItem('swimHistory', JSON.stringify(historyData));
+    cancelEditProfile();
+    renderProfileSelect();
+    return alert(`✅ Datos de ${name} actualizados.`);
+  }
+
+  if (profiles.length >= 1 && !requireProFeature('Añadir más de 1 nadador')) return;
   profiles.push({ id: Date.now(), name, sex, year });
   activeIdx = profiles.length - 1;
   localStorage.setItem('swimProfiles', JSON.stringify(profiles));
