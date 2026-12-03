@@ -2573,6 +2573,7 @@ function recalcResult() {
   const lapsCount = Math.max(1, totalDist / poolLen);
   const avgSecPerLap = finalSec / lapsCount;
 
+
   techBox.innerHTML = `
     ${dropOffHtml}
     <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:12px;">
@@ -2720,7 +2721,8 @@ function calcManual() {
   if (isNaN(sec) || sec <= 0) return alert("Gira la ruleta e introduce una marca válida.");
   const pool = document.getElementById('mPool').value;
   const event = document.getElementById('mEvent').value;
-  const totalDist = parseInt(event.split('_'), 10) || 100;
+    const totalDist = parseInt(event.split('_').at(0), 10) || 100;
+
 
   // Leer parciales opcionales si existen
   const rawSplits = (document.getElementById('mSplitsInput')?.value || '').trim();
@@ -3414,7 +3416,8 @@ function importBackup(e) {
     targetSec = parseFloat((targetSec - 0.01).toFixed(2));
   }
 
-  const dist = parseInt(event.split('_'), 10) || 100;
+    const dist = parseInt(event.split('_').at(0), 10) || 100;
+
   const pace50 = targetSec / (dist / 50);
 
   document.getElementById('invOutput').innerHTML = `
@@ -3429,7 +3432,7 @@ function importBackup(e) {
 }
 
 function sendToPace(dist, timeStr) {
-  const validDists =;
+ const validDists = new Array(100, 200, 400, 800, 1500);
   if (validDists.includes(dist)) {
     document.getElementById('paceDist').value = String(dist);
   }
