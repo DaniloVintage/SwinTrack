@@ -1399,6 +1399,25 @@ nav { display: none !important; }
 
     <!-- PANEL 3: GENERAR PDF Y EXPORTAR EXCEL -->
     <div id="stats-panel-export" class="hidden">
+            <details class="modern-acc" open style="border-color:rgba(0,210,255,0.45);">
+        <summary style="color:var(--accent);font-weight:900;">🏆 Informe Post-Campeonato (Analizar PDF)</summary>
+        <div class="acc-body">
+          <p style="font-size:0.8rem;color:var(--muted);margin-top:0;margin-bottom:10px;">
+            Sube el <strong>PDF de Resultados Oficiales</strong> de un campeonato ya nadado para analizar al nadador (vs. PB, mínimas y parciales) y a su club (puesto, fortalezas y rivales).
+          </p>
+          <label style="margin-top:0;">Tu Club (opcional: lo detecta solo del nadador)</label>
+          <input type="text" id="campReportClubInput" placeholder="Ej. Ferca, Valenciano, Delfín...">
+
+          <label for="campResultPdfInput" class="btn-primary" style="margin-top:10px;padding:12px;font-size:0.88rem;cursor:pointer;text-transform:none;letter-spacing:0;">
+            📂 Subir PDF de Resultados del Campeonato
+          </label>
+          <input type="file" id="campResultPdfInput" accept=".pdf,application/pdf" class="hidden" onchange="analyzePostChampionship(this)">
+
+          <div id="campReportStatus" style="font-size:0.8rem;color:var(--accent);margin-top:10px;display:none;"></div>
+          <div id="campReportPreviewBox" style="margin-top:12px;"></div>
+        </div>
+      </details>
+
       <details class="modern-acc">
         <summary>📄 Generar Informe PDF del Nadador</summary>
         <div class="acc-body">
@@ -7718,10 +7737,259 @@ function openRouletteForSelect(sel) {
     openRouletteForSelect(sel);
   }, true);
 })();
+// =========================================================
+// MOTOR DE INFORME POST-CAMPEONATO (NADADOR + CLUB)
+// =========================================================
+window.lastPostChampReport = null;
 
+function parsePostChampLines(rawText) {
+  const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const normAll = normalizeTextForMatch(rawText);
+  const pool = /\b(piscina|vaso|long\.?)\s*:?\s*50\b|\bp50\b/.test(normAll) ? 'p50' : 'p25';
+  const dateM = rawText.match(/\b(\d{1,2})[\/\.-](\d{1,2})[\/\.-](20\d{2})\b/);
+  const champDate = dateM ? `${dateM.at(1).padStart(2, '0')}/${dateM.at(2).padStart(2, '0')}/${dateM.at(3)}` : new Date().toLocaleDateString('es-ES');
 
+  const eventsMap = {};
+  let curEv = null, curSex = 'M', lastEntry = null;
 
+  for (const line of lines) {
+    const norm = normalizeTextForMatch(line);
+    if (/\b4\s*x\s*\d+|\brelevo/.test(norm) && norm.length < 105) { curEv = null; continue; }
+    if (norm.length < 95) {
+      const evKey = detectEventKeyFromLine(norm);
+      if (evKey) {
+        curEv = evKey;
+        if (/fem|muj|dama|chica/.test(norm)) curSex = 'F';
+        else if (/masc|hom|varon|chico/.test(norm)) curSex = 'M';
+        lastEntry = null;
+        continue;
+      }
+    }
+    if (!curEv) continue;
+    if (/\b(r\.?\s*c\.?|r\.?\s*t\.?|r\.?\s*e\.?|m\.?\s*m\.?\s*n\.?|record|mejor marca|minima|dsq|desc|baja|dns)\b/.test(norm)) continue;
 
+    // Capturar parciales si aparecen en la línea siguiente del nadador
+    if (lastEntry && /\b50\s*m\s*:/.test(norm) && !line.includes(',')) {
+      const spRegex = /\b(\d{2,4})\s*m\s*:?\s*((?:\d{1,2}:)?\d{1,2}\.\d{2})/gi;
+      let sm, prevC = 0;
+      while ((sm = spRegex.exec(line)) !== null) {
+        const d = parseInt(sm.at(1), 10), c = parseTime(sm.at(2));
+        if (d % 25 === 0 && c > prevC && c <= lastEntry.timeSec + 0.15) {
+          lastEntry.splits.push({ dist: d, cum: c, lap: parseFloat((c - prevC).toFixed(2)) });
+          prevC = c;
+        }
+      }
+      continue;
+    }
+
+    const times = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/g);
+    if (!times || !line.includes(',')) continue;
+    const tStr = times.at(0);
+    const tSec = parseTime(tStr);
+    const dist = parseInt(curEv.split('_').at(0), 10) || 100;
+    if (isNaN(tSec) || tSec < (dist / 50) * 22) continue;
+
+    const left = line.slice(0, line.indexOf(tStr)).replace(/^\d+[\.\)\s]+/, '').trim();
+    const yMatch = left.match(/\b(199\d|200\d|201\d|0\d|1[0-6])\b/);
+    let swName = left, club = 'Club', yr = '';
+    if (yMatch) {
+      yr = yMatch.at(1).length === 2 ? '20' + yMatch.at(1) : yMatch.at(1);
+      const idxY = left.lastIndexOf(yMatch.at(1));
+      swName = left.slice(0, idxY).trim();
+      club = left.slice(idxY + yMatch.at(1).length).replace(/\b(25m|50m|m|f|esp)\b/gi, '').trim() || 'Club';
+    }
+    const bKey = `${curEv}_${curSex}`;
+    if (!eventsMap[bKey]) eventsMap[bKey] = [];
+    lastEntry = { evKey: curEv, sex: curSex, name: swName, normName: normalizeTextForMatch(swName), year: yr, club, normClub: normalizeTextForMatch(club), timeSec: tSec, splits: [] };
+    eventsMap[bKey].push(lastEntry);
+  }
+  return { eventsMap, pool, champDate };
+}
+async function analyzePostChampionship(inputEl) {
+  const file = inputEl?.files?.item(0);
+  if (!file) return;
+  if (profiles.length === 0) return alert('Crea primero un perfil de nadador.');
+
+  const statusEl = document.getElementById('campReportStatus');
+  const prevBox = document.getElementById('campReportPreviewBox');
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = '⏳ Analizando resultados del campeonato, marcas personales y clubes...';
+  prevBox.innerHTML = '';
+
+  try {
+    const buf = await file.arrayBuffer();
+    const rawText = await extractTextWithPdfJs(buf);
+    const { eventsMap, pool, champDate } = parsePostChampLines(rawText);
+    const bKeys = Object.keys(eventsMap);
+    if (bKeys.length === 0) { statusEl.innerHTML = '❌ No se detectaron resultados válidos en este PDF.'; return; }
+
+    const swimmer = profiles[activeIdx];
+    const safeTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 3).map(t => t.includes('n') ? t.split('n').sort((a, b) => b.length - a.length).at(0) : t);
+    const ptsTable = Array.of(19, 16, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1);
+    const clubScores = {}, swimmerEvs = [];
+    let detectedClubName = document.getElementById('campReportClubInput')?.value.trim() || '';
+
+    bKeys.forEach(bKey => {
+      const evKey = bKey.slice(0, -2), sex = bKey.slice(-1), stroke = evKey.split('_').at(1) || 'libre';
+      const sorted = [...eventsMap[bKey]].sort((a, b) => a.timeSec - b.timeSec);
+
+      sorted.forEach((e, idx) => {
+        const cKey = e.normClub || 'otros';
+        if (!clubScores[cKey]) clubScores[cKey] = { name: e.club, pts: 0, gold: 0, silver: 0, bronze: 0, top16: 0, swims: 0, byStroke: { libre: 0, espalda: 0, braza: 0, mariposa: 0, estilos: 0 } };
+        const pts = ptsTable.at(idx) || 0;
+        clubScores[cKey].pts += pts;
+        clubScores[cKey].swims += 1;
+        if (pts > 0) { clubScores[cKey].top16 += 1; if (clubScores[cKey].byStroke[stroke] !== undefined) clubScores[cKey].byStroke[stroke] += pts; }
+        if (idx === 0) clubScores[cKey].gold++; else if (idx === 1) clubScores[cKey].silver++; else if (idx === 2) clubScores[cKey].bronze++;
+      });
+
+      if (sex === swimmer.sex && safeTokens.length > 0) {
+        const myIdx = sorted.findIndex(e => safeTokens.every(tok => e.normName.includes(tok)));
+        if (myIdx !== -1) {
+          const me = sorted.at(myIdx);
+          if (!detectedClubName && me.club !== 'Club') detectedClubName = me.club;
+          const prevRecs = historyData.filter(h => h.swimmerId === swimmer.id && h.pool === pool && h.event === evKey);
+          const prevBest = prevRecs.length ? Math.min(...prevRecs.map(r => r.timeSec)) : null;
+          const deltaPB = prevBest ? parseFloat((me.timeSec - prevBest).toFixed(2)) : null;
+          const waqPts = calcWAQ(pool, swimmer.sex, evKey, me.timeSec);
+          const minHtml = checkMinimasHTML(pool, swimmer.sex, swimmer.year, evKey, me.timeSec);
+          const hasMin = minHtml.includes('badge-ok');
+          swimmerEvs.push({
+            evKey, evLabel: EVENTS[evKey] || evKey, rank: myIdx + 1, total: sorted.length,
+            timeSec: me.timeSec, waqPts, prevBest, deltaPB, hasMin, splits: me.splits,
+            clubPts: ptsTable.at(myIdx) || 0,
+            winner: sorted.at(0), rivalAhead: myIdx > 0 ? sorted.at(myIdx - 1) : null
+          });
+        }
+      }
+    });
+
+    const rankedClubs = Object.entries(clubScores).map(([k, v]) => ({ key: k, ...v })).sort((a, b) => b.pts - a.pts);
+    const myClubNorm = normalizeTextForMatch(detectedClubName);
+    const myClubIdx = myClubNorm ? rankedClubs.findIndex(c => c.key.includes(myClubNorm) || myClubNorm.includes(c.key)) : -1;
+
+    window.lastPostChampReport = {
+      title: file.name.replace(/\.pdf$/i, ''), champDate, pool, swimmer,
+      swimmerEvs, rankedClubs, myClubIdx, detectedClubName
+    };
+    renderPostChampAppSummary(window.lastPostChampReport);
+    statusEl.innerHTML = `✅ Informe generado (${swimmerEvs.length} pruebas del nadador · ${rankedClubs.length} clubes analizados).`;
+  } catch (err) {
+    statusEl.innerHTML = `❌ Error al analizar campeonato: ${err.message}`;
+  } finally { inputEl.value = ''; }
+}
+function renderPostChampAppSummary(rep) {
+  const box = document.getElementById('campReportPreviewBox');
+  if (!box) return;
+
+  const pbsCount = rep.swimmerEvs.filter(e => e.deltaPB !== null && e.deltaPB <= 0).length;
+  const minsCount = rep.swimmerEvs.filter(e => e.hasMin).length;
+  const totalClubPts = rep.swimmerEvs.reduce((s, e) => s + e.clubPts, 0);
+  const myClub = rep.myClubIdx !== -1 ? rep.rankedClubs.at(rep.myClubIdx) : null;
+
+  const swCards = rep.swimmerEvs.length === 0
+    ? `<p style="font-size:0.8rem;color:var(--muted);">No se encontraron pruebas individuales de <strong>${rep.swimmer.name}</strong> en este PDF.</p>`
+    : rep.swimmerEvs.map(e => {
+        const pbBadge = e.deltaPB === null
+          ? '<span style="color:var(--accent);">1er registro</span>'
+          : (e.deltaPB <= 0
+              ? `<span style="color:var(--green);font-weight:800;">🏆 PB (${e.deltaPB.toFixed(2)}s)</span>`
+              : `<span style="color:var(--red);">+${e.deltaPB.toFixed(2)}s vs PB</span>`);
+        const rivalTxt = e.rivalAhead
+          ? `Rival delante: ${e.rivalAhead.name} (${formatTime(e.rivalAhead.timeSec)} · -${(e.timeSec - e.rivalAhead.timeSec).toFixed(2)}s)`
+          : '👑 1º de la prueba';
+        return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:9px 11px;margin-bottom:7px;font-size:0.8rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>🏊 ${e.evLabel} (#${e.rank}/${e.total})</strong>
+            <strong style="font-family:ui-monospace,monospace;color:var(--accent);">${formatTime(e.timeSec)} (${e.waqPts} pts)</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:0.74rem;margin-top:3px;">
+            <span>${pbBadge} ${e.hasMin ? '· <strong style="color:var(--green);">🟢 MÍNIMA</strong>' : ''}</span>
+            <span style="color:var(--muted);">Aporte club: <strong>+${e.clubPts} pts</strong></span>
+          </div>
+          <div style="font-size:0.72rem;color:var(--muted);margin-top:2px;">⚔️ ${rivalTxt}</div>
+        </div>`;
+      }).join('');
+
+  let clubHtml = '';
+  if (myClub) {
+    const strokes = Object.entries(myClub.byStroke).sort((a, b) => b.at(1) - a.at(1));
+    const names = { libre: 'Crol', espalda: 'Espalda', braza: 'Braza', mariposa: 'Mariposa', estilos: 'Estilos' };
+    const clubAhead = rep.myClubIdx > 0 ? rep.rankedClubs.at(rep.myClubIdx - 1) : null;
+    clubHtml = `<div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.35);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:0.8rem;">
+      <strong style="color:var(--green);">🏛️ Balance Club (${myClub.name}): Puesto #${rep.myClubIdx + 1} (${myClub.pts} pts)</strong>
+      <div style="font-size:0.74rem;color:var(--text);margin-top:4px;">Medallero: 🥇${myClub.gold} 🥈${myClub.silver} 🥉${myClub.bronze} · Puestos puntos: ${myClub.top16}</div>
+      <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">💪 Fortaleza: <strong>${names[strokes.at(0).at(0)]}</strong> (${strokes.at(0).at(1)} pts) · 🎯 Menor aporte: <strong>${names[strokes.at(-1).at(0)]}</strong> (${strokes.at(-1).at(1)} pts)</div>
+      ${clubAhead ? `<div style="font-size:0.74rem;color:var(--accent);margin-top:2px;">⚔️ Rival directo delante: <strong>${clubAhead.name}</strong> (${clubAhead.pts} pts · a ${clubAhead.pts - myClub.pts} pts)</div>` : ''}
+    </div>`;
+  }
+
+  box.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-bottom:10px;">
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;"><small style="font-size:0.62rem;color:var(--muted);display:block;">MEJORAS PB</small><strong style="color:var(--green);">${pbsCount}/${rep.swimmerEvs.length}</strong></div>
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;"><small style="font-size:0.62rem;color:var(--muted);display:block;">MÍNIMAS RFEN</small><strong style="color:var(--accent);">${minsCount}</strong></div>
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:7px 4px;"><small style="font-size:0.62rem;color:var(--muted);display:block;">PTS AL CLUB</small><strong style="color:#fbbf24;">+${totalClubPts}</strong></div>
+    </div>
+    ${swCards}${clubHtml}
+    <button type="button" class="btn-green" style="margin-top:12px;padding:12px;font-size:0.88rem;" onclick="exportPostChampPDF()">
+      🖨️ Exportar / Guardar Informe Campeonato PDF
+    </button>
+  `;
+}
+function exportPostChampPDF() {
+  const rep = window.lastPostChampReport;
+  if (!rep) return;
+
+  const swRows = rep.swimmerEvs.map(e => {
+    const varTxt = e.deltaPB === null ? '1er reg.' : (e.deltaPB <= 0 ? `🏆 ${e.deltaPB.toFixed(2)}s` : `+${e.deltaPB.toFixed(2)}s`);
+    const spTxt = (e.splits && e.splits.length) ? e.splits.map(s => `${s.dist}m: ${formatTime(s.lap)}`).join(' · ') : '—';
+    const rivalTxt = e.rivalAhead ? `${e.rivalAhead.name} (${formatTime(e.rivalAhead.timeSec)})` : '1º Clasificado';
+    return `<tr>
+      <td><strong>${e.evLabel}</strong></td>
+      <td>#${e.rank}/${e.total}</td>
+      <td><strong>${formatTime(e.timeSec)}</strong></td>
+      <td>${e.waqPts} pts</td>
+      <td>${varTxt}</td>
+      <td>${e.hasMin ? '🟢 SÍ' : '—'}</td>
+      <td style="font-size:11px;">${rivalTxt}</td>
+      <td style="font-size:10px;color:#475569;">${spTxt}</td>
+    </tr>`;
+  }).join('');
+
+  const names = { libre: 'Crol', espalda: 'Espalda', braza: 'Braza', mariposa: 'Mariposa', estilos: 'Estilos' };
+  const clubRows = rep.rankedClubs.slice(0, 15).map((c, i) => {
+    const entries = Object.entries(c.byStroke).sort((a, b) => b.at(1) - a.at(1));
+    const isMine = i === rep.myClubIdx;
+    return `<tr style="${isMine ? 'background:#ecfdf5;font-weight:bold;' : ''}">
+      <td>${i + 1}º</td>
+      <td>${c.name} ${isMine ? '⭐' : ''}</td>
+      <td><strong>${c.pts}</strong></td>
+      <td>🥇${c.gold} 🥈${c.silver} 🥉${c.bronze}</td>
+      <td>${names[entries.at(0).at(0)]} (${entries.at(0).at(1)}p)</td>
+      <td>${names[entries.at(-1).at(0)]} (${entries.at(-1).at(1)}p)</td>
+    </tr>`;
+  }).join('');
+
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe_Campeonato_${rep.swimmer.name}</title>
+    <style>
+      body { font-family: Arial, sans-serif; color: #0f172a; padding: 20px; }
+      h1 { color: #0284c7; font-size: 19px; margin: 0 0 4px; border-bottom: 3px solid #0284c7; padding-bottom: 8px; }
+      h2 { color: #0f172a; font-size: 14px; margin: 18px 0 8px; background: #e2e8f0; padding: 6px 10px; border-radius: 6px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+      th { background: #0f172a; color: #fff; text-align: left; padding: 6px 8px; }
+      td { border-bottom: 1px solid #cbd5e1; padding: 6px 8px; }
+    </style></head><body>
+    <h1>🏆 INFORME POST-CAMPEONATO · SWIMTRACK PRO</h1>
+    <div style="font-size:12px;color:#475569;margin-bottom:12px;"><strong>Competición:</strong> ${rep.title} · <strong>Fecha:</strong> ${rep.champDate} · <strong>Piscina:</strong> ${rep.pool === 'p50' ? '50m' : '25m'} · <strong>Nadador/a:</strong> ${rep.swimmer.name} (${rep.swimmer.year})</div>
+    <h2>1. Rendimiento Individual del Nadador (Comparativa PB, Mínimas y Rivales)</h2>
+    <table><thead><tr><th>Prueba</th><th>Puesto</th><th>Marca</th><th>WAQ</th><th>vs PB</th><th>Mínima</th><th>Rival Delante</th><th>Parciales</th></tr></thead><tbody>${swRows || '<tr><td colspan="8">Sin pruebas individuales detectadas</td></tr>'}</tbody></table>
+    <h2>2. Clasificación por Clubes, Medallero y Análisis por Estilos</h2>
+    <table><thead><tr><th>Pos</th><th>Club</th><th>Puntos</th><th>Medallas</th><th>Fortaleza</th><th>Menor Aporte</th></tr></thead><tbody>${clubRows}</tbody></table>
+    <script>window.onload = function() { window.print(); };<\/script>
+  </body></html>`);
+  w.document.close();
+}
 
 
 </script>
