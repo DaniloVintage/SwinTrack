@@ -523,15 +523,14 @@ body.sun-mode {
       <!-- MITAD SUPERIOR: CRONO EN VIVO GIGANTE -->
       <div class="hero-crono-box" onclick="showTab('crono')">
         <div class="hero-crono-top">
-          <span class="hero-badge">⚡ MODO PISTA DIRECTO</span>
+          <span class="hero-badge">⚡ Cronómetro, análisis y guardado de marca en directo</span>
                   </div>
         <div class="hero-crono-center">
           <div class="hero-crono-icon">⏱️</div>
           <div class="hero-crono-title">CRONÓMETRO</div>
           <div class="hero-crono-sub">Parciales · Comparador PB · Brazada · Voz</div>
         </div>
-        <div class="hero-crono-cta">TOCAR PARA ENTRAR AL CRONÓMETRO</div>
-      </div>
+             </div>
 
       <!-- MITAD INFERIOR: 4 ÁREAS DE ACCESO + PERFIL -->
       <div class="home-bottom-grid">
@@ -8887,16 +8886,22 @@ window.showTab = function(tab, isBackNav = false) {
 // LIMPIEZA DE ETIQUETAS "PRO" DUPLICADAS
 // =========================================================
 function cleanDuplicateProLabels() {
+  const horTitle = document.querySelector('button[onclick*="openHorariosView"] strong');
+  if (horTitle) {
+    horTitle.textContent = 'Información y Horarios Competición';
+    if (!window.isSwimTrackPro) {
+      const pill = document.createElement('span');
+      pill.className = 'pro-pill-badge';
+      pill.textContent = 'PRO';
+      horTitle.appendChild(pill);
+    }
+  }
   document.querySelectorAll('strong, button, summary').forEach(el => {
-    el.childNodes.forEach(n => {
-      if (n.nodeType === Node.TEXT_NODE && n.nodeValue) {
-        n.nodeValue = n.nodeValue.replace(/(\s+PRO)+$/g, '');
-      }
-    });
     const pills = el.querySelectorAll('.pro-pill-badge');
     pills.forEach((p, idx) => { if (idx > 0 || window.isSwimTrackPro) p.remove(); });
   });
 }
+
 
 const _origLicCleanPro = window.updateLicenseStatusUI;
 window.updateLicenseStatusUI = function() {
