@@ -445,6 +445,18 @@ nav { display: none !important; }
         </span>
         <span style="color:#38bdf8;font-weight:900;font-size:1.1rem;">➔</span>
       </button>
+            <!-- BOTÓN DE GUÍA OFICIAL PASO A PASO -->
+      <button type="button" class="hub-profile-bar" onclick="showTab('guia')" style="border-color:rgba(16,185,129,0.35);">
+        <span style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:1.25rem;">📖</span>
+          <span>
+            <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Guía Oficial y Manual de Uso</strong>
+            <span style="font-size:0.72rem;color:#94a3b8;">Aprende paso a paso a exprimir cada herramienta</span>
+          </span>
+        </span>
+        <span style="color:#34d399;font-weight:900;font-size:1.1rem;">➔</span>
+      </button>
+
 
     </div>
   </div>
@@ -1631,7 +1643,78 @@ nav { display: none !important; }
       <div id="rtHistoryList"></div>
     </div>
   </div>
-    
+      <!-- PANTALLA: GUÍA OFICIAL PASO A PASO -->
+  <div id="view-guia" class="hidden">
+    <div class="card" style="padding:18px;border-color:rgba(16,185,129,0.4);">
+      <span style="display:inline-block;font-size:0.66rem;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#34d399;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:6px;margin-bottom:5px;">
+        Manual Completo · 7 Módulos
+      </span>
+      <h3 style="margin:0 0 6px;font-size:1.1rem;">📖 Guía Oficial SwimTrack Pro</h3>
+      <p style="font-size:0.78rem;color:var(--muted);margin:0;">Toca cada apartado para ver cómo funciona paso a paso:</p>
+    </div>
+
+    <details class="modern-acc" open>
+      <summary>1️⃣ Primeros Pasos, Perfiles y Ruleta</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• Crear o editar nadador:</strong> Entra en <em>Perfil</em>, escribe nombre y apellidos, gira la <strong>ruleta digital</strong> para elegir sexo y año de nacimiento (necesario para calcular mínimas RFEN y puntos WAQ) y pulsa <em>Guardar</em>. Puedes editar cualquier nadador pulsando <strong>✏️ Editar</strong> sin perder sus marcas.</p>
+        <p style="margin-bottom:0;"><strong>• Barra superior:</strong> Cambia de nadador arriba a la izquierda, activa la <strong>Voz de pista (🔊)</strong> o el <strong>Modo Sol (☀️)</strong> para entrenar al aire libre con máximo contraste.</p>
+      </div>
+    </details>
+
+    <details class="modern-acc">
+      <summary>2️⃣ Crono en Vivo, Ghost Pacer y SWOLF</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• Paso 1:</strong> Elige piscina (50m o 25m), cada cuántos metros tomar parciales y la prueba. Pulsa <strong>▶ DAR SALIDA</strong> en el pitido.</p>
+        <p><strong>• Paso 2 (En carrera):</strong> Toca cualquier parte de la pantalla en cada viraje. Verás el <strong>👻 Ghost Pacer</strong> comparando en vivo tu paso frente a tu récord personal (verde = más rápido, rojo = más lento). Pulsa <strong>🏊 Frecuencia Brazada</strong> en 4 entradas de mano seguidas (3 ciclos) para ver las brazadas/min.</p>
+        <p style="margin-bottom:0;"><strong>• Paso 3 (Meta):</strong> Al llegar a meta se calcula tu puntuación <strong>World Aquatics (WAQ)</strong>, mínimas RFEN, caída de ritmo (1ª vs 2ª mitad) e <strong>Índice SWOLF</strong>. Si paras antes de meta, la toma se descarta sin ensuciar tus récords.</p>
+      </div>
+    </details>
+
+    <details class="modern-acc">
+      <summary>3️⃣ Photo-Finish 0.25x (Vídeo y Láser)</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• Paso 1:</strong> Apunta la cámara alineando la <strong>línea láser roja</strong> con la pared de llegada (o el poyete) y pulsa <strong>🔴 1. Iniciar Grabación</strong>.</p>
+        <p><strong>• Paso 2:</strong> Pulsa <strong>▶ 2. DAR SALIDA</strong> al sonar la bocina para sincronizar el cronómetro interno con el vídeo.</p>
+        <p style="margin-bottom:0;"><strong>• Paso 3:</strong> Pulsa <strong>⏹ 3. Parar y Analizar</strong>. Reproduce a <strong>0.10x o 0.25x</strong> y usa <strong>⏪ -1 / ⏩ +1 Fotograma</strong> hasta que la mano toque la línea roja: el marcador superior te dará la centésima exacta.</p>
+      </div>
+    </details>
+    <details class="modern-acc">
+      <summary>4️⃣ Entrene en Línea (Series, Cascada, Bloques, Salidas)</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• 🔁 Series:</strong> Configura repeticiones, distancia y descanso. El cronómetro pita automáticamente los últimos 3 segundos de pausa y canta el inicio de cada serie.</p>
+        <p><strong>• 🌊 Cascada (hasta 12 nadadores):</strong> Salidas escalonadas cada 5s o 10s. Toca la pantalla conforme llegan a meta; descuenta solo el desfase de salida y genera reporte PDF/WhatsApp.</p>
+        <p><strong>• 🏋️ Bloques:</strong> Diseña entrenamientos completos por bloques, guárdalos en tu biblioteca para repetirlos otro día y obtén el volumen total y ritmo medio/100m.</p>
+        <p style="margin-bottom:0;"><strong>• 🔊 Cámara de Salidas:</strong> Simula silbato de juez + voz <em>«Preparados»</em> + pausa aleatoria + bocina. Da una palmada al oír la bocina: mide tu tiempo de reacción y detecta salidas nulas.</p>
+      </div>
+    </details>
+
+    <details class="modern-acc">
+      <summary>5️⃣ Proyección: Pts Objetivo, Plan Race y Oráculo</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• 🎯 Pts Objetivo (WAQ):</strong> Escribe los puntos World Aquatics que buscas y calcula la marca exacta necesaria y qué mínimas RFEN consigues.</p>
+        <p><strong>• ⏱️ Plan Race:</strong> Genera tu tabla de paso cada 50m (<em>Uniforme</em>, <em>Salida Rápida</em> o <em>De Menos a Más</em>) descontando la ventaja real de salida desde poyete.</p>
+        <p style="margin-bottom:0;"><strong>• 🔮 Oráculo Start List:</strong> Sube el PDF oficial de inscritos de un campeonato, filtra por categoría (2026-2027) y descubre tu puesto estimado, corte a Final A/Podio, rivales directos y clasificación por clubes.</p>
+      </div>
+    </details>
+
+    <details class="modern-acc">
+      <summary>6️⃣ Historial, Radar Caza-Mínimas y Carga PDF</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• 🏆 Mejores Marcas y Evolución:</strong> Consulta tu Podio WAQ, gráficas de progresión con la línea verde de mínima RFEN y semáforo biomecánico de parciales (🚀 salida, 🟢 ritmo fuerte, 🔴 caída).</p>
+        <p><strong>• 🎯 Radar Caza-Mínimas:</strong> Detecta automáticamente tus mínimas conseguidas y las 3 pruebas donde estás más cerca del corte nacional.</p>
+        <p style="margin-bottom:0;"><strong>• 📥 Importar PDF o Ruleta Manual:</strong> Sube actas oficiales RFEN/FNCV para importar todas las pruebas de golpe o gira la ruleta digital para guardar marcas manualmente.</p>
+      </div>
+    </details>
+
+    <details class="modern-acc">
+      <summary>7️⃣ Backup, Tablas RFEN/WAQ y Licencia PRO</summary>
+      <div class="acc-body" style="font-size:0.82rem;color:#cbd5e1;line-height:1.55;">
+        <p style="margin-top:0;"><strong>• 💾 Copia de Seguridad:</strong> Todos tus datos se guardan en local en tu dispositivo. Exporta periódicamente un archivo <code>.json</code> desde <em>Perfil ➔ Backup</em> para pasarlo a otro móvil si cambias de teléfono.</p>
+        <p style="margin-bottom:0;"><strong>• ⚙️ Editor de Tablas:</strong> Las mínimas RFEN y tiempos base WAQ vienen integrados, pero puedes añadir campeonatos autonómicos o trofeos propios y compartirlos con tu club.</p>
+      </div>
+    </details>
+  </div>
+
 
 
   <!-- PERFILES Y ACTUALIZACIÓN JSON -->
@@ -2181,7 +2264,9 @@ const VIEW_TITLES = {
   'oracle': '🔮 Oráculo Start List',
   'history': '📊 Estadísticas e Informes',
   'photofinish': '🎥 Photo-Finish 0.25x',
-  'perfil': '👤 Perfil y Licencias'
+  'perfil': '👤 Perfil y Licencias',
+'guia': '📖 Guía Oficial'
+
 };
 
   window.currentViewTab = 'home';
@@ -2199,7 +2284,8 @@ const PARENT_VIEWS = {
   'hub-historial': 'home',
   'hub-carga': 'home',
   'crono': 'home',
-  'perfil': 'home'
+  'perfil': 'home',
+'guia': 'home'
 };
 
 function goBackStep() {
@@ -2241,7 +2327,7 @@ function showTab(tab) {
   const allViews = [
     'home', 'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
     'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil',
-    'photofinish', 'oracle', 'reaction'
+    'photofinish', 'oracle', 'reaction', 'guia'
   ];
    allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
