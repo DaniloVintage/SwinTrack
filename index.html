@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>SwimTrack Pro — WAQ & RFEN</title>
+  <link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+
 <meta name="theme-color" content="#090d16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -393,6 +397,23 @@ body.sun-mode #profilesManageList strong {
   color: #090d16 !important;
 }
 
+/* ESTÉTICA SERIA PRO ANALYTICS (SIN ICONOS DECORATIVOS) */
+* { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important; }
+.lcd-real, .chrono-digits, #watchPreviewBadge, #paceWatchPreviewBadge, #convWatchPreviewBadge, #teWatchPreviewBadge, #pfLiveTimer, #pfReplayTimeBadge, #rtMainDisplay {
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+}
+.hub-icon, .hero-crono-icon, .sh-ico, .sub-tab-btn > span:first-child { display: none !important; }
+.hub-tile { min-height: 92px !important; justify-content: center !important; padding: 15px !important; }
+.hub-title { font-size: 0.94rem !important; font-weight: 800 !important; letter-spacing: -0.2px !important; }
+.hero-crono-box { min-height: 185px !important; }
+.hero-crono-title { font-size: 1.45rem !important; letter-spacing: -0.3px !important; }
+.subhub-btn { align-items: flex-start !important; text-align: left !important; padding: 14px !important; }
+.pro-pill-badge {
+  display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 5px;
+  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
+  background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);
+  vertical-align: middle;
+}
 
   
   
@@ -8697,6 +8718,56 @@ function buildThreePhaseSplitsHTML(splitsArr, totalDist, totalTimeSec, pbSplits 
 }
 window.evaluateSplitsScientificHTML = function(splitsArr, totalDist, totalTimeSec) {
   return buildThreePhaseSplitsHTML(splitsArr, totalDist, totalTimeSec);
+};
+// =========================================================
+// MODO INTERFAZ SERIA: LIMPIEZA DE EMOJIS Y ETIQUETAS PRO
+// =========================================================
+const PRO_EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu;
+
+function cleanProText(str) {
+  return String(str || '').replace(PRO_EMOJI_REGEX, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+function applySeriousProInterface(root = document.body) {
+  if (!root) return;
+  const selectors = 'h1, h2, h3, h4, label, summary, button, .hub-title, .subhub-btn strong, .subhub-row strong, .hero-badge, .hero-crono-title, #topBackTitle, .card p, .card small';
+  root.querySelectorAll(selectors).forEach(el => {
+    if (el.id === 'headerVoiceBtn') { el.textContent = window.voiceCoachEnabled ? 'VOZ ON' : 'VOZ'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+    if (el.id === 'sunToggleBtn') { el.textContent = document.body.classList.contains('sun-mode') ? 'OSCURO' : 'CLARO'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+    if (el.getAttribute('onclick')?.includes('forceAppUpdate')) { el.textContent = 'SYNC'; el.style.width = 'auto'; el.style.padding = '0 8px'; el.style.fontSize = '0.7rem'; el.style.fontWeight = '800'; return; }
+
+    el.childNodes.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE && PRO_EMOJI_REGEX.test(node.nodeValue)) {
+        const hadLock = node.nodeValue.includes('🔒');
+        node.nodeValue = node.nodeValue.replace(PRO_EMOJI_REGEX, '').replace(/\s{2,}/g, ' ');
+        if (hadLock && !el.querySelector('.pro-pill-badge')) {
+          const pill = document.createElement('span');
+          pill.className = 'pro-pill-badge';
+          pill.textContent = 'PRO';
+          el.appendChild(pill);
+        }
+      }
+    });
+  });
+}
+window.addEventListener('DOMContentLoaded', () => {
+  applySeriousProInterface(document.body);
+  const obs = new MutationObserver((muts) => {
+    muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) applySeriousProInterface(n); }));
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+});
+
+const _origToggleSunPro = window.toggleSunMode;
+window.toggleSunMode = function() {
+  if (typeof _origToggleSunPro === 'function') _origToggleSunPro();
+  applySeriousProInterface(document.body);
+};
+
+const _origToggleVoicePro = window.toggleVoiceMode;
+window.toggleVoiceMode = function() {
+  if (typeof _origToggleVoicePro === 'function') _origToggleVoicePro();
+  applySeriousProInterface(document.body);
 };
 
 
