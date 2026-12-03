@@ -8302,7 +8302,14 @@ window.renderHistory = function() {
   const p = profiles[activeIdx];
   const ev = document.getElementById('hFilterEvent')?.value || '100_libre';
   const pool = document.getElementById('hFilterPool')?.value || 'p50';
-  const recs = historyData.filter(h => h.swimmerId === p.id && h.event === ev && h.pool === pool).reverse();
+  const toIso = (d) => {
+    const m = String(d || '').match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    return m ? `${m.at(3)}-${m.at(2).padStart(2, '0')}-${m.at(1).padStart(2, '0')}` : String(d || '');
+  };
+  const recs = historyData
+    .filter(h => h.swimmerId === p.id && h.event === ev && h.pool === pool)
+    .sort((a, b) => toIso(a.date).localeCompare(toIso(b.date)));
+
   const canvas = document.getElementById('chartCanvas');
   if (!canvas || recs.length === 0) return;
 
@@ -8333,8 +8340,13 @@ window.renderHistory = function() {
     ctx.fillStyle = isTop ? (isSun ? '#059669' : '#00e676') : (isSun ? '#0f172a' : '#f8fafc');
     ctx.font = '800 10px ui-monospace, monospace'; ctx.textAlign = i === 0 ? 'left' : (i === recs.length - 1 ? 'right' : 'center');
     ctx.fillText(`${ptsArr.at(i)}p`, cx, cy - 9);
+    if (i === 0 || i === recs.length - 1) {
+      ctx.fillStyle = isSun ? '#64748b' : '#94a3b8'; ctx.font = '600 9px sans-serif';
+      ctx.fillText(r.date || '', cx, H - 7);
+    }
   });
 };
+
 
   
 
