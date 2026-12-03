@@ -414,6 +414,28 @@ body.sun-mode #profilesManageList strong {
   background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);
   vertical-align: middle;
 }
+/* BOTTOM NAVIGATION ERGONOMICO PRO */
+body { padding-bottom: 84px !important; }
+.pro-bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 900;
+  background: rgba(9, 13, 22, 0.95); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 7px 4px calc(8px + env(safe-area-inset-bottom));
+}
+body.sun-mode .pro-bottom-nav {
+  background: rgba(255, 255, 255, 0.96);
+  border-top-color: rgba(15, 23, 42, 0.12);
+}
+.pro-nav-btn {
+  flex: 1; margin: 0; padding: 4px 2px; border: none; border-radius: 10px;
+  background: transparent !important; box-shadow: none !important;
+  color: #64748b; font-size: 0.68rem; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.pro-nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pro-nav-btn.active { color: #00d4ff !important; }
+body.sun-mode .pro-nav-btn.active { color: #0284c7 !important; }
 
   
   
@@ -2122,6 +2144,30 @@ body.sun-mode #profilesManageList strong {
   </div>
 </div>
 
+<nav class="pro-bottom-nav" id="proBottomNav">
+  <button type="button" class="pro-nav-btn active" data-nav="home" onclick="showTab('home')">
+    <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+    <span>Inicio</span>
+  </button>
+  <button type="button" class="pro-nav-btn" data-nav="crono" onclick="showTab('crono')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+    <span>Pista</span>
+  </button>
+  <button type="button" class="pro-nav-btn" data-nav="hub-entrene" onclick="showTab('hub-entrene')">
+    <svg viewBox="0 0 24 24"><path d="M2 12h4l3-7 4 14 3-7h6"/></svg>
+    <span>Entrenes</span>
+  </button>
+  <button type="button" class="pro-nav-btn" data-nav="hub-proyeccion" onclick="showTab('hub-proyeccion')">
+    <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>
+    <span>Análisis</span>
+  </button>
+  <button type="button" class="pro-nav-btn" data-nav="perfil" onclick="showTab('perfil')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+    <span>Perfil</span>
+  </button>
+</nav>
+
+  
 <script>
 
 const EVENTS = {
@@ -8789,6 +8835,26 @@ window.updateLicenseStatusUI = function() {
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
+// =========================================================
+// SINCRONIZACION DE BARRA INFERIOR ERGONOMICA
+// =========================================================
+const _origShowTabBottomNav = window.showTab;
+window.showTab = function(tab, isBackNav = false) {
+  if (typeof _origShowTabBottomNav === 'function') _origShowTabBottomNav(tab, isBackNav);
+  const mapGroup = {
+    'home': 'home', 'guia': 'home',
+    'crono': 'crono', 'photofinish': 'crono',
+    'hub-entrene': 'hub-entrene', 'series': 'hub-entrene', 'cascada': 'hub-entrene', 'entrene': 'hub-entrene', 'reaction': 'hub-entrene',
+    'hub-proyeccion': 'hub-proyeccion', 'hub-historial': 'hub-proyeccion', 'hub-carga': 'hub-proyeccion', 'manual': 'hub-proyeccion', 'history': 'hub-proyeccion', 'oracle': 'hub-proyeccion', 'horarios': 'hub-proyeccion',
+    'perfil': 'perfil'
+  };
+  const activeKey = mapGroup[tab] || 'home';
+  document.querySelectorAll('#proBottomNav .pro-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.nav === activeKey);
+  });
+};
+
+  
 </script>
 
 </body>
