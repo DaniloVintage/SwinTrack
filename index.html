@@ -467,6 +467,36 @@ body { padding-bottom: 96px !important; }
 .hero-crono-center { margin: 2px 0 !important; }
 .hub-tile { min-height: 82px !important; padding: 12px !important; }
 .hub-profile-bar { padding: 10px 14px !important; }
+/* RELIEVE TACTIL 3D Y EFECTO HUNDIMIENTO AL PULSAR */
+button:not(.pro-nav-btn):not(.header-icon-btn),
+.hero-crono-box, .hub-tile, .hub-profile-bar,
+.subhub-btn, .subhub-row, label.btn-primary, label[for="rfenPdfInput"] {
+  border-bottom: 3px solid rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-bottom-width 0.08s ease !important;
+}
+.btn-primary, label.btn-primary, label[for="rfenPdfInput"] {
+  border-bottom-color: #0369a1 !important;
+}
+.btn-green, .btn-start-pro {
+  border-bottom-color: #047857 !important;
+}
+.btn-red, .btn-danger, .btn-phys-stop.finish {
+  border-bottom-color: #9f1239 !important;
+}
+body.sun-mode button:not(.pro-nav-btn):not(.header-icon-btn),
+body.sun-mode .hero-crono-box, body.sun-mode .hub-tile, body.sun-mode .hub-profile-bar,
+body.sun-mode .subhub-btn, body.sun-mode .subhub-row {
+  border-bottom: 3px solid rgba(15, 23, 42, 0.24) !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+button:not(.pro-nav-btn):not(.header-icon-btn):active,
+.hero-crono-box:active, .hub-tile:active, .hub-profile-bar:active,
+.subhub-btn:active, .subhub-row:active, label.btn-primary:active, label[for="rfenPdfInput"]:active {
+  transform: translateY(2px) scale(0.985) !important;
+  border-bottom-width: 1px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+}
 
   
 </style>
