@@ -8634,6 +8634,36 @@ function shareScheduleWhatsApp() {
   sendWhatsAppMessage(lines.join('\n'));
 }
 
+// =========================================================
+// BLOQUEO PRO EN PHOTO-FINISH Y HORARIOS DE COMPETICIÓN
+// =========================================================
+const _origOpenPhotoFinish = window.openPhotoFinish;
+window.openPhotoFinish = async function() {
+  if (!requireProFeature('Photo-Finish 0.25x (Vídeo y Láser de Meta)')) return;
+  if (typeof _origOpenPhotoFinish === 'function') await _origOpenPhotoFinish();
+};
+
+const _origOpenHorariosView = window.openHorariosView;
+window.openHorariosView = function() {
+  if (!requireProFeature('Información y Horarios de Competición')) return;
+  if (typeof _origOpenHorariosView === 'function') _origOpenHorariosView();
+};
+
+const _origUpdateLicUI2 = window.updateLicenseStatusUI;
+window.updateLicenseStatusUI = function() {
+  if (typeof _origUpdateLicUI2 === 'function') _origUpdateLicUI2();
+  const pfBtn = document.querySelector('button[onclick*="openPhotoFinish"]');
+  if (pfBtn) {
+    pfBtn.textContent = pfBtn.textContent.replace(/\s*🔒/g, '');
+    if (!window.isSwimTrackPro) pfBtn.textContent += ' 🔒';
+  }
+  const horTitle = document.querySelector('button[onclick*="openHorariosView"] strong');
+  if (horTitle) {
+    horTitle.textContent = horTitle.textContent.replace(/\s*🔒/g, '');
+    if (!window.isSwimTrackPro) horTitle.textContent += ' 🔒';
+  }
+};
+if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
   
