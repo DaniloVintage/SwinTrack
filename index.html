@@ -1493,36 +1493,46 @@ body.sun-mode #profilesManageList strong {
         </div>
       </details>
 
-           <details class="modern-acc" id="historyAccordion">
+                <details class="modern-acc" id="historyAccordion" open>
         <summary>📋 Historial de Marcas</summary>
-        <div class="acc-body">
+        <div class="acc-body" style="padding-top:10px;">
+          <!-- FILTRO RÁPIDO DE PISCINA EN 1 TOQUE -->
+          <div class="seg-group" id="histPoolSeg" style="margin-bottom:8px;">
+            <button type="button" class="seg-btn active" onclick="setHistQuickPool('ALL', this)">Todas</button>
+            <button type="button" class="seg-btn" onclick="setHistQuickPool('p50', this)">🏊‍♂️ 50m</button>
+            <button type="button" class="seg-btn" onclick="setHistQuickPool('p25', this)">🏊‍♀️ 25m</button>
+          </div>
+          <input type="hidden" id="histQuickPoolVal" value="ALL">
+
+          <!-- AGRUPACIÓN EN 1 TOQUE: POR FECHA O POR PRUEBA -->
+          <div class="seg-group" style="margin-bottom:10px;">
+            <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('date', this)">📅 Por Fecha</button>
+            <button type="button" class="seg-btn" onclick="setHistoryGroupMode('event', this)">🏊 Por Prueba</button>
+          </div>
+
+          <!-- FILTROS OPCIONALES (ABIERTOS POR DEFECTO EN TODAS) -->
           <div class="row" style="margin-bottom:10px;">
             <div>
-              <label style="margin-top:0;">1. Temporada</label>
+              <label style="margin-top:0;">Temporada</label>
               <select id="histFilterSeason" onchange="renderHistory()">
-                <option value="">-- Elige temporada --</option>
-                <option value="ALL">Todas (Histórico)</option>
+                <option value="ALL" selected>Todas (Histórico)</option>
                 <option value="2026-2027">2026-2027</option>
                 <option value="2025-2026">2025-2026</option>
                 <option value="2027-2028">2027-2028</option>
               </select>
             </div>
             <div>
-              <label style="margin-top:0;">2. Prueba</label>
+              <label style="margin-top:0;">Prueba</label>
               <select id="histFilterEvent" onchange="renderHistory()">
-                <option value="">-- Elige prueba --</option>
-                <option value="ALL">Todas las pruebas</option>
+                <option value="ALL" selected>Todas las pruebas</option>
               </select>
             </div>
           </div>
 
-          <div class="seg-group" style="margin-bottom:12px;">
-            <button type="button" class="seg-btn active" onclick="setHistoryGroupMode('event', this)">Por Prueba</button>
-            <button type="button" class="seg-btn" onclick="setHistoryGroupMode('date', this)">Por Fecha</button>
-          </div>
           <div id="historyList"></div>
         </div>
       </details>
+
 
     </div>
 
@@ -3110,16 +3120,23 @@ function deleteRecord(globalIdx) {
   renderHistory();
 }
 
-let historyGroupMode = 'event';
+let historyGroupMode = 'date';
+
+function setHistQuickPool(poolVal, btn) {
+  const hid = document.getElementById('histQuickPoolVal');
+  if (hid) hid.value = poolVal;
+  document.querySelectorAll('#histPoolSeg .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderHistory();
+}
 
 function setHistoryGroupMode(mode, btn) {
   historyGroupMode = mode;
-  document.querySelectorAll('#historyAccordion .seg-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#historyAccordion .seg-group:nth-of-type(2) .seg-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  const listEl = document.getElementById('historyList');
-  if (listEl) listEl.classList.remove('hidden');
   renderHistory();
 }
+
 
 
 function renderHistory() {
@@ -3281,111 +3298,71 @@ function renderHistory() {
     pbEl.classList.add('hidden');
   }
 
-    // 3. HISTORIAL AGRUPADO (FILTRADO POR TEMPORADA Y PRUEBA BAJO DEMANDA)
+    // 3. HISTORIAL INMEDIATO POR FECHA, PRUEBA Y PISCINA
   const listEl = document.getElementById('historyList');
   const histEvSel = document.getElementById('histFilterEvent');
-  if (histEvSel && histEvSel.options.length <= 2) {
-    Object.entries(EVENTS).forEach(([k, label]) => {
-      const opt = document.createElement('option');
-      opt.value = k;
-      opt.textContent = label;
-      histEvSel.appendChild(opt);
-    });
+  if (histEvSel && histEvSel.options.length <= 1) {
+    Object.entries(EVENTS).forEach(([k, label]) => histEvSel.add(new Option(label, k)));
   }
 
-  const hSeason = document.getElementById('histFilterSeason')?.value || '';
-  const hEvent = histEvSel?.value || '';
+  const hSeason = document.getElementById('histFilterSeason')?.value || 'ALL';
+  const hEvent = histEvSel?.value || 'ALL';
+  const hPool = document.getElementById('histQuickPoolVal')?.value || 'ALL';
 
-  if (swimmerRecords.length === 0) {
-    listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;">Sin registros para este nadador.</p>';
-  } else if (!hSeason || !hEvent) {
-    listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;padding:12px 6px;">👆 Elige arriba <strong>Temporada</strong> y <strong>Prueba</strong> para mostrar las marcas.</p>';
+  const filteredHist = swimmerRecords.filter(r => {
+    if (hPool !== 'ALL' && r.pool !== hPool) return false;
+    if (hEvent !== 'ALL' && r.event !== hEvent) return false;
+    if (hSeason !== 'ALL' && getSwimSeason(r.date) !== hSeason) return false;
+    return true;
+  });
+
+  if (filteredHist.length === 0) {
+    listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;padding:10px;">Sin marcas registradas con este filtro.</p>';
   } else {
-    const filteredHist = swimmerRecords.filter(r => {
-      if (hEvent !== 'ALL' && r.event !== hEvent) return false;
-      if (hSeason !== 'ALL') {
-        if (!r.date) return false;
-        let isoDate = String(r.date).trim();
-        const esMatch = isoDate.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-        if (esMatch) {
-          isoDate = `${esMatch.at(3)}-${esMatch.at(2).padStart(2, '0')}-${esMatch.at(1).padStart(2, '0')}`;
-        }
-        const [startY, endY] = hSeason.split('-').map(Number);
-        if (isoDate < `${startY}-09-01` || isoDate > `${endY}-08-31`) return false;
-      }
-      return true;
-    });
-
-    if (filteredHist.length === 0) {
-      listEl.innerHTML = '<p style="color:var(--muted);font-size:0.84rem;text-align:center;padding:10px;">No hay marcas con esos filtros.</p>';
-    } else {
-      const ordered = [...filteredHist].reverse(); // Más recientes primero
-
     const groups = {};
-
-    ordered.forEach(h => {
-      const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
-      const poolLabel = h.pool === 'p50' ? '50m' : '25m';
-      const groupKey = historyGroupMode === 'date'
-        ? `📅 ${h.date}`
-        : `🏊 ${eventLabel} (${poolLabel})`;
-
-      if (!groups[groupKey]) groups[groupKey] = [];
-      groups[groupKey].push(h);
+    filteredHist.forEach(h => {
+      const evLabel = EVENTS[h.event] || h.event;
+      const plLabel = h.pool === 'p50' ? '50m' : '25m';
+      const key = historyGroupMode === 'date' ? `📅 ${h.date || 'Sin fecha'}` : `🏊 ${evLabel} (${plLabel})`;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(h);
     });
 
-    listEl.innerHTML = Object.entries(groups).map(([groupTitle, items]) => {
-      const rowsHtml = items.map((h, idx) => {
-        const globalIdx = historyData.indexOf(h);
-        const uid = `${globalIdx}_${idx}`;
-        const eventLabel = EVENTS[h.event] || h.event.replace('_', ' ');
-        const poolLabel = h.pool === 'p50' ? '50m' : '25m';
-
-        const sameEventRecords = swimmerRecords.filter(r => r.event === h.event && r.pool === h.pool);
-        const bestRecord = sameEventRecords.reduce((best, curr) => (!best || curr.timeSec < best.timeSec) ? curr : best, null);
-        const isPB = bestRecord && h.timeSec === bestRecord.timeSec;
-         
-                           let splitsHtml = '';
-        if (h.splits && h.splits.length > 0) {
-          const totalDist = parseInt(String(h.event || '').split('_').at(0), 10) || h.splits.at(-1).dist;
-          const pbSp = (!isPB && bestRecord && bestRecord.splits) ? bestRecord.splits : null;
-          splitsHtml = buildThreePhaseSplitsHTML(h.splits, totalDist, h.timeSec, pbSp, bestRecord ? bestRecord.timeSec : null, uid);
-        }
-
-
-        const primaryInfo = historyGroupMode === 'date'
-          ? `${eventLabel} (${poolLabel})`
-          : `${h.date}`;
+    listEl.innerHTML = Object.entries(groups).map(([title, items], gIdx) => {
+      const rows = items.map((h, idx) => {
+        const gId = historyData.indexOf(h);
+        const uid = `${gId}_${idx}`;
+        const same = swimmerRecords.filter(r => r.event === h.event && r.pool === h.pool);
+        const best = same.reduce((b, c) => (!b || c.timeSec < b.timeSec) ? c : b, null);
+        const isPB = best && h.timeSec === best.timeSec;
+        const totalDist = parseInt(String(h.event || '').split('_').at(0), 10) || 100;
+        const pbSp = (!isPB && best && best.splits) ? best.splits : null;
+        const splitsHtml = (h.splits && h.splits.length) ? buildThreePhaseSplitsHTML(h.splits, totalDist, h.timeSec, pbSp, best?.timeSec, uid) : '';
+        const mainTxt = historyGroupMode === 'date' ? `${EVENTS[h.event] || h.event} (${h.pool === 'p50' ? '50m' : '25m'})` : `${h.date || ''}`;
 
         return `<div style="border-bottom:1px solid var(--border);padding:9px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <div style="flex:1;cursor:pointer;" onclick="document.getElementById('hist-splits-${uid}')?.classList.toggle('hidden')">
-              <strong style="color:var(--text);font-size:0.88rem;">${primaryInfo}</strong>
-              ${isPB ? '<span style="background:rgba(16,185,129,0.18);color:var(--green);padding:2px 6px;border-radius:6px;font-size:0.7rem;font-weight:700;margin-left:4px;">🏆 PB</span>' : ''}
-              <span style="color:var(--accent);font-size:0.85rem;">${h.splits?.length ? ' ▾' : ''}</span>
+              <strong style="color:var(--text);font-size:0.86rem;">${mainTxt}</strong>
+              ${isPB ? '<span style="background:rgba(16,185,129,0.18);color:var(--green);padding:2px 6px;border-radius:6px;font-size:0.68rem;font-weight:800;margin-left:4px;">🏆 PB</span>' : ''}
+              ${h.splits?.length ? '<span style="color:var(--accent);font-size:0.75rem;display:block;">⏱️ Ver parciales y ritmos ▾</span>' : ''}
             </div>
-            <div style="text-align:right;cursor:pointer;font-variant-numeric:tabular-nums;" onclick="document.getElementById('hist-splits-${uid}')?.classList.toggle('hidden')">
+            <div style="text-align:right;font-variant-numeric:tabular-nums;">
               <strong style="color:var(--text);font-size:0.95rem;">${formatTime(h.timeSec)}</strong><br>
-              <small style="color:var(--accent);font-weight:700;">${h.pts} pts WAQ</small>
+              <small style="color:var(--accent);font-weight:700;">${h.pts} pts</small>
             </div>
-            <button onclick="shareHistoryRecord(${globalIdx})" title="Compartir por WhatsApp" style="width:auto;margin:0;padding:7px 9px;background:rgba(37,211,102,0.16);border:1px solid rgba(37,211,102,0.5);color:#10b981;border-radius:9px;font-size:0.82rem;">📤</button>
-            <button onclick="deleteRecord(${globalIdx})" title="Eliminar registro" style="width:auto;margin:0;padding:7px 9px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.45);color:var(--red);border-radius:9px;font-size:0.82rem;">🗑️</button>
-          </div>
-          ${splitsHtml}
+            <button onclick="shareHistoryRecord(${gId})" style="width:auto;margin:0;padding:7px 9px;background:rgba(37,211,102,0.16);border:1px solid rgba(37,211,102,0.5);color:#10b981;border-radius:9px;font-size:0.82rem;">📤</button>
+            <button onclick="deleteRecord(${gId})" style="width:auto;margin:0;padding:7px 9px;background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.45);color:var(--red);border-radius:9px;font-size:0.82rem;">🗑️</button>
+          </div>${splitsHtml}
         </div>`;
       }).join('');
-
-      return `<details class="modern-acc" style="margin-bottom:8px;background:var(--input-bg);">
-        <summary style="padding:12px 14px;font-size:0.86rem;">
-          <span>${groupTitle} <small style="color:var(--muted);font-weight:600;">(${items.length})</small></span>
-        </summary>
-        <div class="acc-body" style="padding:4px 12px 10px;">
-          ${rowsHtml}
-        </div>
+      return `<details class="modern-acc" ${gIdx === 0 ? 'open' : ''} style="margin-bottom:8px;background:var(--input-bg);">
+        <summary style="padding:11px 14px;font-size:0.85rem;"><span>${title} <small style="color:var(--muted);">(${items.length})</small></span></summary>
+        <div class="acc-body" style="padding:4px 12px 10px;">${rows}</div>
       </details>`;
     }).join('');
   }
-  }
+
 
     // 4. GRÁFICA CANVAS CON TELEMETRÍA Y LÍNEA DE MÍNIMA RFEN
   const canvas = document.getElementById('chartCanvas');
