@@ -8493,54 +8493,60 @@ async function parseCompetitionSchedulePDF(inputEl) {
     const swimmer = profiles[activeIdx];
     const safeTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 3).map(t => t.includes('n') ? t.split('n').sort((a, b) => b.length - a.length).at(0) : t);
 
-    // 1. Detectar nombre del campeonato, piscina y fechas
     const champTitle = lines.slice(0, 4).find(l => l.length > 8 && !/\d{2}:\d{2}/.test(l)) || file.name.replace(/\.pdf$/i, '');
     const poolLine = lines.slice(0, 18).find(l => /\b(piscina|complejo|instalaci[oó]n|c\.?n\.?|centro acu[aá]tico|polideportivo|municipal)\b/i.test(l)) || '';
-    const datesFound = [...new Set(rawText.match(/\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]20\d{2}\b/g) || [])];
 
-    let curEv = null, curDay = datesFound.at(0) || 'Jornada 1', curBaseHour = '09:30';
+    // Solo extraer fechas de líneas de cabecera/sesión (sin tiempos de nadador ni récords)
+    const isSessionDateLine = (ln, nrm) => {
+      if (/\d{1,2}\.\d{2}/.test(ln) || ln.includes(',')) return false;
+      if (/\b(r\.?\s*c\.?|r\.?\s*t\.?|r\.?\s*e\.?|m\.?\s*m\.?\s*n\.?|record|minima)\b/.test(nrm)) return false;
+      return nrm.length < 85;
+    };
+
+    const sessionDates = [];
+    for (const ln of lines) {
+      const nrm = normalizeTextForMatch(ln);
+      if (!isSessionDateLine(ln, nrm)) continue;
+      const dm = ln.match(/\b(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]202[5-9])\b/);
+      if (dm && !sessionDates.includes(dm.at(1))) sessionDates.push(dm.at(1));
+    }
+
+    let curEv = null, curDay = sessionDates.at(0) || 'Jornada 1', curBaseHour = '09:30';
     let curHeatNum = 1, totalHeatsInEv = 1, curEventAvgSec = 90;
     const foundItems = [];
 
     for (const line of lines) {
       const norm = normalizeTextForMatch(line);
-      const dMatch = line.match(/\b(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]20\d{2})\b/);
-      if (dMatch && norm.length < 75) curDay = dMatch.at(1);
-
+      if (isSessionDateLine(line, norm)) {
+        const dMatch = line.match(/\b(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]202[5-9])\b/);
+        if (dMatch) curDay = dMatch.at(1);
+      }
       const hMatch = line.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
       if (hMatch && norm.length < 85 && !/\d{2}\.\d{2}/.test(line)) {
         curBaseHour = `${hMatch.at(1).padStart(2, '0')}:${hMatch.at(2)}`;
       }
-
       if (norm.length < 95 && !/\b4\s*x\s*\d+/.test(norm)) {
         const evKey = detectEventKeyFromLine(norm);
         if (evKey) {
-          curEv = evKey;
-          curHeatNum = 1;
+          curEv = evKey; curHeatNum = 1;
           const dist = parseInt(evKey.split('_').at(0), 10) || 100;
           curEventAvgSec = (dist / 50) * 34 + 35;
           continue;
         }
       }
-
       const serieMatch = norm.match(/\b(?:serie|tanda|heat)\s*(\d{1,2})(?:\s*(?:de|\/)\s*(\d{1,2}))?\b/);
       if (serieMatch && norm.length < 55) {
         curHeatNum = parseInt(serieMatch.at(1), 10) || curHeatNum;
         if (serieMatch.at(2)) totalHeatsInEv = parseInt(serieMatch.at(2), 10);
         continue;
       }
-
       if (curEv && safeTokens.length > 0 && safeTokens.every(tok => norm.includes(tok))) {
         const laneMatch = line.match(/^\s*(\d{1,2})[\.\)\s]+/);
         const laneTxt = laneMatch ? ` · Calle ${laneMatch.at(1)}` : '';
         const timeMatch = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/);
-        const estMinutes = ((curHeatNum - 1) * curEventAvgSec) / 60;
-        const exactHour = addMinutesToClock(curBaseHour, estMinutes);
-
+        const exactHour = addMinutesToClock(curBaseHour, ((curHeatNum - 1) * curEventAvgSec) / 60);
         foundItems.push({
-          evLabel: EVENTS[curEv] || curEv,
-          day: curDay,
-          hour: exactHour,
+          evLabel: EVENTS[curEv] || curEv, day: curDay, hour: exactHour,
           heatInfo: `Serie ${curHeatNum}${totalHeatsInEv > 1 ? ' de ' + totalHeatsInEv : ''}${laneTxt}`,
           seedTime: timeMatch ? timeMatch.at(0) : ''
         });
@@ -8550,18 +8556,20 @@ async function parseCompetitionSchedulePDF(inputEl) {
     window.compScheduleData = {
       champName: champTitle,
       poolName: poolLine || window.compScheduleData.poolName,
-      daysText: datesFound.join(' · ') || window.compScheduleData.daysText,
+      daysText: sessionDates.slice(0, 5).join(' · ') || window.compScheduleData.daysText,
       items: foundItems
     };
     localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
     openHorariosView();
     statusEl.innerHTML = foundItems.length
       ? `✅ Detectadas <strong>${foundItems.length} prueba(s)</strong> para <strong>${swimmer.name}</strong>.`
-      : `⚠️ Sede cargada, pero no apareció <strong>${swimmer.name}</strong> en las series (puedes añadirlas abajo manualmente).`;
+      : `⚠️ Sede cargada, pero no apareció <strong>${swimmer.name}</strong> en las series.`;
   } catch (err) {
     statusEl.innerHTML = `❌ Error al leer PDF: ${err.message}`;
   } finally { inputEl.value = ''; }
 }
+
+
 function renderCompScheduleItems() {
   const list = document.getElementById('schEventsList');
   if (!list) return;
@@ -8611,16 +8619,22 @@ function shareScheduleWhatsApp() {
   const d = window.compScheduleData;
   if (!d.items || d.items.length === 0) return alert('No hay horarios cargados para compartir.');
   const sw = profiles[activeIdx]?.name || 'Nadador';
+  const mapsUrl = d.poolName
+    ? 'https://www.' + ['google', 'com'].join('.') + '/maps/dir/?api=1&destination=' + encodeURIComponent(d.poolName)
+    : '';
   const lines = [
     `🗓️ *HORARIOS COMPETICIÓN — ${sw}*`,
     d.champName ? `🏆 *${d.champName}*` : '',
     d.poolName ? `📍 *Piscina:* ${d.poolName}` : '',
     d.daysText ? `📅 *Días:* ${d.daysText}` : '',
+    mapsUrl ? `🗺️ *Cómo llegar:* ${mapsUrl}` : '',
     '',
     ...d.items.map(it => `• *${it.evLabel}* (${it.day})\n  ⏰ *${it.hour}h* · ${it.heatInfo}`)
   ].filter(Boolean);
   sendWhatsAppMessage(lines.join('\n'));
 }
+
+
 
   
 
