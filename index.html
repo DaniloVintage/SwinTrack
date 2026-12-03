@@ -597,6 +597,15 @@ body.sun-mode #profilesManageList strong {
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
         </button>
+                   <button type="button" class="subhub-row" onclick="openHorariosView()">
+          <span class="sh-ico">🗓️</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Información y Horarios Competición</strong>
+            <small>Sede, días, hora exacta de tu serie y ruta en Google Maps</small>
+          </div>
+          <span style="color:#c084fc;font-weight:900;">➔</span>
+        </button>
+ 
   
       </div>
 
@@ -1724,6 +1733,81 @@ body.sun-mode #profilesManageList strong {
       <div id="oracle-panel-scouting" class="hidden"></div>
     </div>
   </div>
+  <!-- PANTALLA: INFORMACIÓN Y HORARIOS DE COMPETICIÓN -->
+  <div id="view-horarios" class="hidden">
+    <div class="card" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <span style="display:inline-block;font-size:0.66rem;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#38bdf8;background:rgba(56,189,248,0.14);padding:3px 8px;border-radius:6px;margin-bottom:4px;">
+            Agenda de Competición
+          </span>
+          <h3 style="margin:0;font-size:1.08rem;">🗓️ Información y Horarios</h3>
+        </div>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:6px 11px;font-size:0.76rem;border-color:rgba(239,68,68,0.45);color:#fca5a5;" onclick="clearCompSchedule()">🗑️ Limpiar</button>
+      </div>
+
+      <label for="schedulePdfInput" class="btn-primary" style="margin:0 0 12px;padding:12px;font-size:0.86rem;cursor:pointer;text-transform:none;letter-spacing:0;">
+        📂 Subir PDF de Series / Start List
+      </label>
+      <input type="file" id="schedulePdfInput" accept=".pdf,application/pdf" class="hidden" onchange="parseCompetitionSchedulePDF(this)">
+
+      <div style="margin-bottom:8px;">
+        <label style="margin:0 0 4px;">🏆 Nombre del Campeonato</label>
+        <input type="text" id="schChampName" placeholder="Ej. Cto. Autonómico Infantil Verano" oninput="saveCompScheduleMeta()">
+      </div>
+      <div class="row">
+        <div>
+          <label style="margin:0 0 4px;">📍 Piscina / Sede</label>
+          <input type="text" id="schPoolName" placeholder="Ej. Piscina Nazaret Valencia" oninput="saveCompScheduleMeta()">
+        </div>
+        <div>
+          <label style="margin:0 0 4px;">📅 Días Campeonato</label>
+          <input type="text" id="schDaysText" placeholder="Ej. 14 y 15 Marzo" oninput="saveCompScheduleMeta()">
+        </div>
+      </div>
+
+      <button type="button" class="btn-green" style="margin-top:12px;padding:13px;font-size:0.9rem;" onclick="openPoolGoogleMaps()">
+        🗺️ Cómo llegar a la piscina (Google Maps)
+      </button>
+      <div id="schStatusMsg" style="font-size:0.78rem;color:var(--accent);margin-top:10px;display:none;"></div>
+    </div>
+    <!-- CRONOGRAMA DE PRUEBAS Y SERIES DEL NADADOR -->
+    <div class="card" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:0.98rem;">⏱️ Tus Pruebas, Series y Horas</h3>
+        <button type="button" class="btn-outline" style="width:auto;margin:0;padding:5px 10px;font-size:0.75rem;border-color:#10b981;color:#34d399;" onclick="shareScheduleWhatsApp()">📤 WhatsApp</button>
+      </div>
+
+      <div id="schEventsList"></div>
+
+      <details class="modern-acc" style="margin-top:12px;margin-bottom:0;">
+        <summary style="padding:10px 12px;font-size:0.82rem;">➕ Añadir o ajustar serie manualmente</summary>
+        <div class="acc-body" style="padding-top:6px;">
+          <div class="row">
+            <div>
+              <label style="margin-top:0;">Prueba</label>
+              <select id="schManEvent" class="event-selector"></select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Día / Sesión</label>
+              <input type="text" id="schManDay" placeholder="Ej. Sábado Mañana">
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Hora Serie</label>
+              <input type="time" id="schManTime" value="10:30">
+            </div>
+            <div>
+              <label>Serie y Calle</label>
+              <input type="text" id="schManHeat" placeholder="Ej. Serie 4 de 7 · Calle 3">
+            </div>
+          </div>
+          <button type="button" class="btn-primary" style="margin-top:10px;padding:11px;font-size:0.84rem;" onclick="addManualScheduleItem()">💾 Añadir al Horario</button>
+        </div>
+      </details>
+    </div>
+  </div>
 
 
   <!-- SIMULADOR CÁMARA DE SALIDAS Y TIEMPO DE REACCIÓN -->
@@ -2402,6 +2486,7 @@ const VIEW_TITLES = {
   'reaction': '🔊 Cámara de Salidas',
   'manual': '🔢 Cálculo y Marcas',
   'oracle': '🔮 Oráculo Start List',
+'horarios': '🗓️ Horarios Competición',
   'history': '📊 Estadísticas e Informes',
   'photofinish': '🎥 Photo-Finish 0.25x',
   'perfil': '👤 Perfil y Licencias',
@@ -2418,6 +2503,7 @@ const PARENT_VIEWS = {
   'entrene': 'hub-entrene',
   'reaction': 'hub-entrene',
   'oracle': 'hub-proyeccion',
+'horarios': 'hub-proyeccion',
   'photofinish': 'crono',
   'hub-entrene': 'home',
   'hub-proyeccion': 'home',
@@ -2467,7 +2553,7 @@ function showTab(tab) {
   const allViews = [
     'home', 'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
     'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil',
-    'photofinish', 'oracle', 'reaction', 'guia'
+    'photofinish', 'oracle', 'reaction', 'guia', 'horarios'
   ];
    allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
@@ -8347,6 +8433,194 @@ window.renderHistory = function() {
   });
 };
 
+// =========================================================
+// INFORMACIÓN Y HORARIOS DE COMPETICIÓN + GOOGLE MAPS
+// =========================================================
+window.compScheduleData = JSON.parse(localStorage.getItem('swimCompSchedule')) || {
+  champName: '', poolName: '', daysText: '', items: []
+};
+
+function openHorariosView() {
+  showTab('horarios');
+  document.getElementById('schChampName').value = window.compScheduleData.champName || '';
+  document.getElementById('schPoolName').value = window.compScheduleData.poolName || '';
+  document.getElementById('schDaysText').value = window.compScheduleData.daysText || '';
+  renderCompScheduleItems();
+}
+
+function saveCompScheduleMeta() {
+  window.compScheduleData.champName = document.getElementById('schChampName')?.value || '';
+  window.compScheduleData.poolName = document.getElementById('schPoolName')?.value || '';
+  window.compScheduleData.daysText = document.getElementById('schDaysText')?.value || '';
+  localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
+}
+
+function openPoolGoogleMaps() {
+  const pool = (document.getElementById('schPoolName')?.value || '').trim();
+  if (!pool) return alert('Escribe primero el nombre de la piscina o sube el PDF.');
+  const mapsUrl = 'https://www.' + ['google', 'com'].join('.') + '/maps/dir/?api=1&destination=' + encodeURIComponent(pool);
+  window.open(mapsUrl, '_blank');
+}
+
+function clearCompSchedule() {
+  if (!confirm('¿Borrar la información y horarios cargados de esta competición?')) return;
+  window.compScheduleData = { champName: '', poolName: '', daysText: '', items: [] };
+  localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
+  openHorariosView();
+}
+function addMinutesToClock(hhmm, addMins) {
+  const m = String(hhmm || '09:30').match(/(\d{1,2}):(\d{2})/);
+  if (!m) return hhmm || '—';
+  const total = parseInt(m.at(1), 10) * 60 + parseInt(m.at(2), 10) + Math.round(addMins);
+  const h = Math.floor((total / 60) % 24);
+  const min = total % 60;
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+}
+
+async function parseCompetitionSchedulePDF(inputEl) {
+  const file = inputEl?.files?.item(0);
+  if (!file) return;
+  if (profiles.length === 0) return alert('Crea primero un perfil de nadador.');
+
+  const statusEl = document.getElementById('schStatusMsg');
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = '⏳ Analizando sede, días, series y horas exactas...';
+
+  try {
+    const buf = await file.arrayBuffer();
+    const rawText = await extractTextWithPdfJs(buf);
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const swimmer = profiles[activeIdx];
+    const safeTokens = normalizeTextForMatch(swimmer.name).split(' ').filter(t => t.length >= 3).map(t => t.includes('n') ? t.split('n').sort((a, b) => b.length - a.length).at(0) : t);
+
+    // 1. Detectar nombre del campeonato, piscina y fechas
+    const champTitle = lines.slice(0, 4).find(l => l.length > 8 && !/\d{2}:\d{2}/.test(l)) || file.name.replace(/\.pdf$/i, '');
+    const poolLine = lines.slice(0, 18).find(l => /\b(piscina|complejo|instalaci[oó]n|c\.?n\.?|centro acu[aá]tico|polideportivo|municipal)\b/i.test(l)) || '';
+    const datesFound = [...new Set(rawText.match(/\b\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]20\d{2}\b/g) || [])];
+
+    let curEv = null, curDay = datesFound.at(0) || 'Jornada 1', curBaseHour = '09:30';
+    let curHeatNum = 1, totalHeatsInEv = 1, curEventAvgSec = 90;
+    const foundItems = [];
+
+    for (const line of lines) {
+      const norm = normalizeTextForMatch(line);
+      const dMatch = line.match(/\b(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]20\d{2})\b/);
+      if (dMatch && norm.length < 75) curDay = dMatch.at(1);
+
+      const hMatch = line.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+      if (hMatch && norm.length < 85 && !/\d{2}\.\d{2}/.test(line)) {
+        curBaseHour = `${hMatch.at(1).padStart(2, '0')}:${hMatch.at(2)}`;
+      }
+
+      if (norm.length < 95 && !/\b4\s*x\s*\d+/.test(norm)) {
+        const evKey = detectEventKeyFromLine(norm);
+        if (evKey) {
+          curEv = evKey;
+          curHeatNum = 1;
+          const dist = parseInt(evKey.split('_').at(0), 10) || 100;
+          curEventAvgSec = (dist / 50) * 34 + 35;
+          continue;
+        }
+      }
+
+      const serieMatch = norm.match(/\b(?:serie|tanda|heat)\s*(\d{1,2})(?:\s*(?:de|\/)\s*(\d{1,2}))?\b/);
+      if (serieMatch && norm.length < 55) {
+        curHeatNum = parseInt(serieMatch.at(1), 10) || curHeatNum;
+        if (serieMatch.at(2)) totalHeatsInEv = parseInt(serieMatch.at(2), 10);
+        continue;
+      }
+
+      if (curEv && safeTokens.length > 0 && safeTokens.every(tok => norm.includes(tok))) {
+        const laneMatch = line.match(/^\s*(\d{1,2})[\.\)\s]+/);
+        const laneTxt = laneMatch ? ` · Calle ${laneMatch.at(1)}` : '';
+        const timeMatch = line.match(/\b(?:\d{1,2}:)?\d{1,2}\.\d{2}\b/);
+        const estMinutes = ((curHeatNum - 1) * curEventAvgSec) / 60;
+        const exactHour = addMinutesToClock(curBaseHour, estMinutes);
+
+        foundItems.push({
+          evLabel: EVENTS[curEv] || curEv,
+          day: curDay,
+          hour: exactHour,
+          heatInfo: `Serie ${curHeatNum}${totalHeatsInEv > 1 ? ' de ' + totalHeatsInEv : ''}${laneTxt}`,
+          seedTime: timeMatch ? timeMatch.at(0) : ''
+        });
+      }
+    }
+
+    window.compScheduleData = {
+      champName: champTitle,
+      poolName: poolLine || window.compScheduleData.poolName,
+      daysText: datesFound.join(' · ') || window.compScheduleData.daysText,
+      items: foundItems
+    };
+    localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
+    openHorariosView();
+    statusEl.innerHTML = foundItems.length
+      ? `✅ Detectadas <strong>${foundItems.length} prueba(s)</strong> para <strong>${swimmer.name}</strong>.`
+      : `⚠️ Sede cargada, pero no apareció <strong>${swimmer.name}</strong> en las series (puedes añadirlas abajo manualmente).`;
+  } catch (err) {
+    statusEl.innerHTML = `❌ Error al leer PDF: ${err.message}`;
+  } finally { inputEl.value = ''; }
+}
+function renderCompScheduleItems() {
+  const list = document.getElementById('schEventsList');
+  if (!list) return;
+  const items = window.compScheduleData.items || [];
+  if (items.length === 0) {
+    list.innerHTML = '<p style="font-size:0.8rem;color:var(--muted);margin:0;">Sube arriba el PDF de Series o añade tus pruebas manualmente abajo.</p>';
+    return;
+  }
+  list.innerHTML = items.map((it, idx) => `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:11px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div style="min-width:0;">
+        <div style="font-size:0.72rem;font-weight:800;color:var(--accent);">📅 ${it.day}</div>
+        <strong style="font-size:0.94rem;color:var(--text);display:block;">🏊 ${it.evLabel}</strong>
+        <span style="font-size:0.78rem;color:var(--green);font-weight:800;">${it.heatInfo}</span>
+        ${it.seedTime ? `<small style="color:var(--muted);font-size:0.72rem;"> · Inscripción: ${it.seedTime}</small>` : ''}
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div style="background:rgba(0,210,255,0.16);border:1px solid rgba(0,210,255,0.4);color:#38bdf8;font-family:ui-monospace,monospace;font-size:1.08rem;font-weight:900;padding:5px 10px;border-radius:10px;">
+          ⏰ ${it.hour}
+        </div>
+        <button type="button" onclick="removeScheduleItem(${idx})" style="width:auto;margin:4px 0 0 auto;padding:2px 7px;background:none;border:none;color:#fca5a5;font-size:0.72rem;">✕ Quitar</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addManualScheduleItem() {
+  const evSel = document.getElementById('schManEvent');
+  const day = document.getElementById('schManDay')?.value.trim() || 'Jornada 1';
+  const hour = document.getElementById('schManTime')?.value || '10:00';
+  const heat = document.getElementById('schManHeat')?.value.trim() || 'Serie 1';
+  window.compScheduleData.items.push({
+    evLabel: evSel.options[evSel.selectedIndex].text,
+    day, hour, heatInfo: heat, seedTime: ''
+  });
+  localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
+  renderCompScheduleItems();
+}
+
+function removeScheduleItem(idx) {
+  window.compScheduleData.items.splice(idx, 1);
+  localStorage.setItem('swimCompSchedule', JSON.stringify(window.compScheduleData));
+  renderCompScheduleItems();
+}
+
+function shareScheduleWhatsApp() {
+  const d = window.compScheduleData;
+  if (!d.items || d.items.length === 0) return alert('No hay horarios cargados para compartir.');
+  const sw = profiles[activeIdx]?.name || 'Nadador';
+  const lines = [
+    `🗓️ *HORARIOS COMPETICIÓN — ${sw}*`,
+    d.champName ? `🏆 *${d.champName}*` : '',
+    d.poolName ? `📍 *Piscina:* ${d.poolName}` : '',
+    d.daysText ? `📅 *Días:* ${d.daysText}` : '',
+    '',
+    ...d.items.map(it => `• *${it.evLabel}* (${it.day})\n  ⏰ *${it.hour}h* · ${it.heatInfo}`)
+  ].filter(Boolean);
+  sendWhatsAppMessage(lines.join('\n'));
+}
 
   
 
