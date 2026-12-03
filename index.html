@@ -7990,6 +7990,40 @@ function exportPostChampPDF() {
   </body></html>`);
   w.document.close();
 }
+// =========================================================
+// BLINDAJE PRO EN INFORMES POST-CAMPEONATO, PDF NADADOR Y EXCEL
+// =========================================================
+document.addEventListener('click', (e) => {
+  if (window.isSwimTrackPro) return;
+  const campLbl = e.target.closest('label[for="campResultPdfInput"]');
+  if (campLbl) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    requireProFeature('Informe Post-Campeonato (Análisis PDF)');
+  }
+}, true);
+
+const _origGenSwimmerPDF = window.generateSwimmerPDF;
+window.generateSwimmerPDF = function() {
+  if (!requireProFeature('Generar Informe PDF del Nadador')) return;
+  if (typeof _origGenSwimmerPDF === 'function') _origGenSwimmerPDF();
+};
+
+const _origExportCSV = window.exportCSV;
+window.exportCSV = function() {
+  if (!requireProFeature('Exportar Historial a Excel (.CSV)')) return;
+  if (typeof _origExportCSV === 'function') _origExportCSV();
+};
+
+const _origUpdateLicUI = window.updateLicenseStatusUI;
+window.updateLicenseStatusUI = function() {
+  if (typeof _origUpdateLicUI === 'function') _origUpdateLicUI();
+  document.querySelectorAll('#stats-panel-export summary').forEach(el => {
+    el.textContent = el.textContent.replace(/\s*🔒/g, '');
+    if (!window.isSwimTrackPro) el.textContent += ' 🔒';
+  });
+};
+if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
 </script>
