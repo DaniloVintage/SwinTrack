@@ -1111,66 +1111,107 @@ nav { display: none !important; }
       </button>
     </div>
 
-    <!-- PANEL 1: COMPROBAR O GUARDAR MARCA -->
+        <!-- PANEL 1: DIVIDIDO EN 1. IMPORTAR PDF Y 2. MARCA MANUAL TIPO RELOJ -->
     <div id="manual-panel-mark">
-      <div class="card">
-        <h3>🏅 Marca Manual ➔ Comprobar o Guardar</h3>
-          <!-- NUEVO CAJÓN PARA SUBIR PDF DE FNCV / RFEN -->
-        <div style="background:var(--card2);border:1px dashed var(--accent);border-radius:14px;padding:11px 13px;margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <strong style="font-size:0.84rem;color:var(--accent);">📄 Importar Resultados PDF (FNCV / RFEN)</strong><br>
-              <small style="font-size:0.72rem;color:var(--muted);">Busca al nadador activo, sus pruebas y parciales</small>
-            </div>
-            <label for="rfenPdfInput" style="width:auto;margin:0;padding:8px 12px;border-radius:10px;background:var(--accent);color:#fff;font-size:0.78rem;cursor:pointer;text-transform:none;letter-spacing:0;white-space:nowrap;">
-              📂 Subir PDF
-            </label>
-            <input type="file" id="rfenPdfInput" accept=".pdf,application/pdf" class="hidden" onchange="parseCompetitionPDF(this)">
 
+      <!-- BLOQUE 1: IMPORTAR RESULTADOS OFICIALES PDF (PRO) -->
+      <div class="card" style="border:1px solid rgba(56,189,248,0.4);background:linear-gradient(145deg,#0d1424 0%,#091629 100%);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            <span style="display:inline-block;font-size:0.68rem;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#38bdf8;background:rgba(56,189,248,0.14);padding:3px 8px;border-radius:6px;margin-bottom:5px;">
+              Opción 1 · Automático
+            </span>
+            <h3 style="margin:0;font-size:1.02rem;color:#f8fafc;">📄 Importar Resultados PDF</h3>
+            <small style="font-size:0.76rem;color:#94a3b8;display:block;margin-top:2px;">
+              Lee actas oficiales RFEN / FNCV y extrae solo las pruebas del nadador activo
+            </small>
           </div>
-          <div id="pdfScanStatus" style="font-size:0.78rem;color:var(--muted);margin-top:8px;display:none;"></div>
-          <div id="pdfScanResults" style="margin-top:8px;"></div>
+          <label for="rfenPdfInput" id="btnUploadRfenPdfLabel" style="width:auto;margin:0;padding:11px 14px;border-radius:12px;background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;text-transform:none;letter-spacing:0;white-space:nowrap;box-shadow:0 6px 16px rgba(14,165,233,0.3);">
+            📂 Subir PDF
+          </label>
+          <input type="file" id="rfenPdfInput" accept=".pdf,application/pdf" class="hidden" onchange="parseCompetitionPDF(this)">
         </div>
-         
+        <div id="pdfScanStatus" style="font-size:0.78rem;color:#38bdf8;margin-top:10px;display:none;"></div>
+        <div id="pdfScanResults" style="margin-top:10px;"></div>
+      </div>
+
+      <!-- BLOQUE 2: INTRODUCIR MARCA MANUAL (ABIERTO PARA TODOS / PRUEBA) -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div>
+            <span style="display:inline-block;font-size:0.68rem;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#34d399;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:6px;margin-bottom:5px;">
+              Opción 2 · Manual (Libre)
+            </span>
+            <h3 style="margin:0;font-size:1.02rem;">⏱️ Introducir Marca Manual</h3>
+          </div>
+        </div>
+
         <div class="row">
           <div>
             <label>Piscina</label>
-            <select id="mPool"><option value="p50">50 metros</option><option value="p25">25 metros</option></select>
+            <select id="mPool" onchange="if(document.getElementById('mTimeInput').value) calcManual()">
+              <option value="p50">50 metros</option>
+              <option value="p25">25 metros</option>
+            </select>
           </div>
           <div>
             <label>Prueba</label>
-            <select id="mEvent" class="event-selector"></select>
-          </div>
-        </div>
-        <div class="row">
-          <div>
-            <label>Marca (mm:ss.cc o ss.cc)</label>
-            <input type="text" id="mTimeInput" placeholder="Ej. 2:01.45 o 58.30">
-          </div>
-          <div>
-            <label>Fecha de la marca</label>
-            <input type="date" id="mDateInput">
+            <select id="mEvent" class="event-selector" onchange="if(document.getElementById('mTimeInput').value) calcManual()"></select>
           </div>
         </div>
 
-        <details class="modern-acc" style="margin-top:14px;margin-bottom:4px;">
+        <!-- SELECTOR TIPO RELOJ DIGITAL (MIN : SEG . CENT) -->
+        <div style="margin-top:14px;background:#070d19;border:1px solid rgba(56,189,248,0.35);border-radius:16px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:0.74rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.5px;">⌚ Selector tipo reloj</span>
+            <span id="watchPreviewBadge" style="font-family:ui-monospace,monospace;font-size:0.95rem;font-weight:900;color:#38bdf8;">00:00.00</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:6px;">
+            <div style="text-align:center;">
+              <select id="watchMin" onchange="syncWatchToTimeInput()" style="margin:0;padding:10px 4px;text-align:center;font-family:ui-monospace,monospace;font-size:1.45rem;font-weight:900;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:12px;"></select>
+              <small style="display:block;font-size:0.65rem;color:#64748b;margin-top:3px;">MIN</small>
+            </div>
+            <span style="font-size:1.5rem;font-weight:900;color:#38bdf8;padding-bottom:14px;">:</span>
+            <div style="text-align:center;">
+              <select id="watchSec" onchange="syncWatchToTimeInput()" style="margin:0;padding:10px 4px;text-align:center;font-family:ui-monospace,monospace;font-size:1.45rem;font-weight:900;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:12px;"></select>
+              <small style="display:block;font-size:0.65rem;color:#64748b;margin-top:3px;">SEG</small>
+            </div>
+            <span style="font-size:1.5rem;font-weight:900;color:#38bdf8;padding-bottom:14px;">.</span>
+            <div style="text-align:center;">
+              <select id="watchCs" onchange="syncWatchToTimeInput()" style="margin:0;padding:10px 4px;text-align:center;font-family:ui-monospace,monospace;font-size:1.45rem;font-weight:900;background:#0f172a;color:#34d399;border:1px solid rgba(16,185,129,0.35);border-radius:12px;"></select>
+              <small style="display:block;font-size:0.65rem;color:#64748b;margin-top:3px;">CENT</small>
+            </div>
+          </div>
+
+          <!-- Campo oculto sincronizado para compatibilidad total -->
+          <input type="hidden" id="mTimeInput">
+        </div>
+
+        <div style="margin-top:10px;">
+          <label>Fecha de la marca</label>
+          <input type="date" id="mDateInput">
+        </div>
+
+        <details class="modern-acc" style="margin-top:12px;margin-bottom:4px;">
           <summary style="padding:11px 14px;font-size:0.84rem;">➕ Añadir parciales cada 50m (opcional)</summary>
           <div class="acc-body" style="padding-top:4px;">
             <input type="text" id="mSplitsInput" placeholder="Ej. 28.40, 30.85, 31.20, 31.00">
           </div>
         </details>
 
-        <div class="row">
+        <div class="row" style="margin-top:10px;">
           <div>
-            <button class="btn-primary" onclick="calcManual()">Comprobar</button>
+            <button type="button" class="btn-primary" onclick="calcManual()">🎯 Calcular WAQ</button>
           </div>
           <div>
-            <button class="btn-green" style="padding:14px;font-size:0.92rem;" onclick="saveManualToHistory()">💾 Guardar</button>
+            <button type="button" class="btn-green" style="padding:14px;font-size:0.92rem;" onclick="saveManualToHistory()">💾 Guardar</button>
           </div>
         </div>
         <div id="manualOutput" style="margin-top:14px;"></div>
       </div>
     </div>
+
 
     <!-- PANEL 2: PUNTOS WAQ OBJETIVO -->
     <div id="manual-panel-points" class="hidden">
@@ -5230,10 +5271,31 @@ async function extractTextWithPdfJs(arrayBuffer) {
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    fullText += content.items.map(item => item.str).join(' ') + '\n';
+
+    // Agrupar elementos por fila visual (coordenada Y) y ordenar de izquierda a derecha (X)
+    const rows = [];
+    for (const item of content.items) {
+      const str = (item.str || '').trim();
+      if (!str) continue;
+      const x = item.transform ? item.transform[4] : 0;
+      const y = item.transform ? item.transform[5] : 0;
+      let row = rows.find(r => Math.abs(r.y - y) <= 3.5);
+      if (!row) {
+        row = { y, items: [] };
+        rows.push(row);
+      }
+      row.items.push({ x, str });
+    }
+
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      fullText += r.items.map(it => it.str).join(' ') + '\n';
+    }
   }
   return fullText;
 }
+
 
 
 
@@ -6901,7 +6963,76 @@ window.switchPerfilSubTab = function(tab, btn) {
 };
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
-  
+  // =========================================================
+// SELECTOR TIPO RELOJ + FILTRO ESTRICTO DE NADADOR EN PDF
+// =========================================================
+function initWatchDrumPicker() {
+  const mSel = document.getElementById('watchMin');
+  const sSel = document.getElementById('watchSec');
+  const cSel = document.getElementById('watchCs');
+  if (!mSel || !sSel || !cSel || mSel.options.length > 0) return;
+
+  for (let i = 0; i <= 59; i++) {
+    const txt = String(i).padStart(2, '0');
+    mSel.add(new Option(txt, txt));
+    sSel.add(new Option(txt, txt));
+  }
+  for (let i = 0; i <= 99; i++) {
+    const txt = String(i).padStart(2, '0');
+    cSel.add(new Option(txt, txt));
+  }
+}
+
+function syncWatchToTimeInput() {
+  const m = parseInt(document.getElementById('watchMin')?.value || '0', 10);
+  const s = document.getElementById('watchSec')?.value || '00';
+  const c = document.getElementById('watchCs')?.value || '00';
+  const formatted = m > 0 ? `${m}:${s}.${c}` : `${parseInt(s, 10)}.${c}`;
+  const badge = document.getElementById('watchPreviewBadge');
+  if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${s}.${c}`;
+
+  const hiddenInput = document.getElementById('mTimeInput');
+  if (hiddenInput) {
+    hiddenInput.value = (m === 0 && s === '00' && c === '00') ? '' : formatted;
+    if (hiddenInput.value && typeof calcManual === 'function') {
+      calcManual();
+    }
+  }
+}
+
+// Proteger también el botón visual "Subir PDF" si está en modo prueba
+document.addEventListener('click', (e) => {
+  if (window.isSwimTrackPro) return;
+  const pdfLabel = e.target.closest('label[for="rfenPdfInput"]');
+  if (pdfLabel) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    requireProFeature('Importar Resultados PDF (FNCV / RFEN)');
+  }
+}, true);
+
+// Validar resultados extraídos del PDF para evitar tiempos imposibles o de otros nadadores
+const _origParseCompetitionPDF = window.parseCompetitionPDF;
+if (typeof _origParseCompetitionPDF === 'function') {
+  window.parseCompetitionPDF = async function(inputEl) {
+    await _origParseCompetitionPDF(inputEl);
+    setTimeout(() => {
+      const box = document.getElementById('pdfScanResults');
+      if (!box) return;
+      // Eliminar tarjetas con marcas físicamente imposibles (> 1150 pts WAQ, ej. parcial de 50m leído como 100m/200m)
+      box.querySelectorAll('div, button').forEach(el => {
+        const txt = el.textContent || '';
+        const ptsMatch = txt.match(/(\d{4,})\s*pts/i);
+        if (ptsMatch && parseInt(ptsMatch[1], 10) > 1150 && el.parentElement === box) {
+          el.remove();
+        }
+      });
+    }, 350);
+  };
+}
+
+initWatchDrumPicker();
+
 
 </script>
 
