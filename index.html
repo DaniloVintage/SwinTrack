@@ -7464,6 +7464,77 @@ function openProfYearRoulette() {
     document.getElementById('profYearLabel').textContent = chosen.label;
   });
 }
+// =========================================================
+// ACTIVADOR GLOBAL DE RULETA DIGITAL EN TODOS LOS DESPLEGABLES
+// =========================================================
+(function styleAllSelectsForRoulette() {
+  if (document.getElementById('globalSelectRouletteStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'globalSelectRouletteStyle';
+  st.textContent = `
+    select:not(.hidden) {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 34px !important;
+      background-image: linear-gradient(45deg, transparent 50%, #38bdf8 50%), linear-gradient(135deg, #38bdf8 50%, transparent 50%);
+      background-position: calc(100% - 16px) center, calc(100% - 11px) center;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+
+function openRouletteForSelect(sel) {
+  if (!sel || sel.disabled) return;
+  const opts = Array.from(sel.options || []);
+  if (opts.length === 0) return;
+
+  const items = opts.map(o => ({ value: o.value, label: o.textContent.trim() }));
+  let title = 'Selecciona una opción';
+  if (sel.id === 'activeSwimmerSelect') {
+    title = '🏊 Nadador Activo';
+  } else {
+    const parentBox = sel.parentElement;
+    const lbl = parentBox ? parentBox.querySelector('label') : null;
+    if (lbl && lbl.textContent.trim()) title = '🎡 ' + lbl.textContent.trim();
+  }
+
+  openOptionRoulette(title, items, sel.value, (chosen) => {
+    sel.value = chosen.value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+(function bindUniversalSelectRoulette() {
+  let touchStartY = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length > 0) touchStartY = e.touches.item(0).clientY;
+  }, { passive: true, capture: true });
+
+  document.addEventListener('touchend', (e) => {
+    const sel = e.target && e.target.closest('select');
+    if (!sel || sel.classList.contains('hidden')) return;
+    const endY = (e.changedTouches && e.changedTouches.length > 0) ? e.changedTouches.item(0).clientY : touchStartY;
+    if (Math.abs(endY - touchStartY) > 10) return; // Ignorar si estaba haciendo scroll
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sel.blur();
+    openRouletteForSelect(sel);
+  }, { passive: false, capture: true });
+
+  document.addEventListener('mousedown', (e) => {
+    const sel = e.target && e.target.closest('select');
+    if (!sel || sel.classList.contains('hidden')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sel.blur();
+    openRouletteForSelect(sel);
+  }, true);
+})();
+
+
 
 
 
