@@ -8757,13 +8757,7 @@ function applySeriousProInterface(root = document.body) {
 }
 
 applySeriousProInterface(document.body);
-let _isCleaningProUI = false;
-const _proUiObserver = new MutationObserver(() => {
-  if (_isCleaningProUI) return;
-  _isCleaningProUI = true;
-  try { applySeriousProInterface(document.body); } finally { _isCleaningProUI = false; }
-});
-_proUiObserver.observe(document.body, { childList: true, subtree: true });
+
 
 
 // =========================================================
