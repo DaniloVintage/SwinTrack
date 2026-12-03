@@ -8759,6 +8759,33 @@ function applySeriousProInterface(root = document.body) {
 applySeriousProInterface(document.body);
 new MutationObserver(() => applySeriousProInterface(document.body)).observe(document.body, { childList: true, subtree: true, characterData: true });
 
+// =========================================================
+// REEMPLAZO DEFINITIVO DE CANDADOS POR ETIQUETA "PRO"
+// =========================================================
+(function enforceProPillStyle() {
+  if (document.getElementById('enforceProPillCss')) return;
+  const st = document.createElement('style');
+  st.id = 'enforceProPillCss';
+ st.textContent = `.pro-lock-badge, .hub-profile-bar > span:first-child > span:first-child { display: none !important; }`;
+  document.head.appendChild(st);
+})();
+
+const _origLicFinalFix = window.updateLicenseStatusUI;
+window.updateLicenseStatusUI = function() {
+  if (typeof _origLicFinalFix === 'function') _origLicFinalFix();
+  document.querySelectorAll('.pro-lock-badge').forEach(badge => {
+    const parent = badge.parentElement;
+    badge.remove();
+    if (parent && !window.isSwimTrackPro && !parent.querySelector('.pro-pill-badge')) {
+      const pill = document.createElement('span');
+      pill.className = 'pro-pill-badge';
+      pill.textContent = 'PRO';
+      parent.appendChild(pill);
+    }
+  });
+  if (typeof applySeriousProInterface === 'function') applySeriousProInterface(document.body);
+};
+if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
 </script>
