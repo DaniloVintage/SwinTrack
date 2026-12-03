@@ -589,6 +589,15 @@ body.sun-mode #profilesManageList strong {
           </div>
           <span style="color:#c084fc;font-weight:900;">➔</span>
         </button>
+                  <button type="button" class="subhub-row" onclick="openManualDirect('convert')">
+          <span class="sh-ico">🔄</span>
+          <div style="text-align:left;flex:1;">
+            <strong>Conversor Oficial 25m ↔ 50m</strong>
+            <small>Equivalencia exacta de marcas por tabla World Aquatics</small>
+          </div>
+          <span style="color:#c084fc;font-weight:900;">➔</span>
+        </button>
+  
       </div>
 
     </div>
@@ -1344,6 +1353,39 @@ body.sun-mode #profilesManageList strong {
         <div id="paceOutput" style="margin-top:14px;"></div>
       </div>
     </div>
+          <!-- PANEL 4: CONVERSOR OFICIAL 25M <-> 50M -->
+    <div id="manual-panel-convert" class="hidden">
+      <div class="card">
+        <h3>🔄 Conversor Oficial 25m ↔ 50m</h3>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:-4px;margin-bottom:10px;">
+          Calcula la marca equivalente conservando exactamente los mismos <strong>Puntos World Aquatics (WAQ)</strong>.
+        </p>
+        <div class="row">
+          <div>
+            <label>Dirección</label>
+            <select id="convDir">
+              <option value="25to50">25m (Corta) ➔ 50m (Larga)</option>
+              <option value="50to25">50m (Larga) ➔ 25m (Corta)</option>
+            </select>
+          </div>
+          <div>
+            <label>Prueba</label>
+            <select id="convEvent" class="event-selector"></select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Marca de Origen (Pulsa para girar)</label>
+          <button type="button" id="convWatchTriggerBtn" onclick="openWatchRoulette('conv')" style="width:100%;margin:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(56,189,248,0.45);background:#070d19;color:#38bdf8;font-family:ui-monospace,monospace;font-size:1.15rem;font-weight:900;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span id="convWatchPreviewBadge">00:00.00</span>
+            <span style="font-size:0.74rem;color:#94a3b8;font-family:sans-serif;font-weight:700;">⌚ Girar</span>
+          </button>
+          <input type="hidden" id="convTimeInput">
+        </div>
+        <button type="button" class="btn-primary" style="margin-top:12px;" onclick="calcPoolConversion()">🔄 Calcular Equivalencia Oficial</button>
+        <div id="convOutput" style="margin-top:14px;"></div>
+      </div>
+    </div>
+
   </div>
 
 
@@ -1432,6 +1474,12 @@ body.sun-mode #profilesManageList strong {
 
           <div id="pbBanner" class="badge-ok hidden" style="margin-top:10px;"></div>
           <div id="evolutionSummaryBox" style="margin-top:8px;"></div>
+
+                    <div class="seg-group" id="evoChartModeGroup" style="margin-top:10px;">
+            <button type="button" class="seg-btn active" onclick="setEvoChartMode('time', this)">⏱️ Por Tiempo</button>
+            <button type="button" class="seg-btn" onclick="setEvoChartMode('waq', this)">🏅 Por Puntos WAQ</button>
+          </div>
+
           <canvas id="chartCanvas"></canvas>
         </div>
       </details>
@@ -8158,7 +8206,137 @@ window.sendToPace = function(dist, timeStr) {
     if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
   }
 };
+// =========================================================
+// CONVERSOR OFICIAL 25M <-> 50M + VISTA WAQ EN GRÁFICA
+// =========================================================
+window.convWatchState = { min: 0, sec: 0, cs: 0 };
 
+const _origSwitchManual = window.switchManualSubTab;
+window.switchManualSubTab = function(panel, btn) {
+  ['mark', 'points', 'pace', 'convert'].forEach(id => {
+    const el = document.getElementById('manual-panel-' + id);
+    if (el) el.classList.toggle('hidden', id !== panel);
+  });
+  document.querySelectorAll('#manualSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+};
+
+const _origOpenWatch2 = window.openWatchRoulette;
+window.openWatchRoulette = function(mode = 'manual') {
+  if (mode === 'conv') {
+    window.watchTargetMode = 'conv';
+    ensureWatchRouletteModal();
+    document.getElementById('watchRouletteModal').style.display = 'flex';
+    const st = window.convWatchState;
+    ['wrWheelMin', 'wrWheelSec', 'wrWheelCs'].forEach((id, idx) => {
+      const w = document.getElementById(id);
+      const cnt = idx === 2 ? 100 : 60;
+      const val = idx === 0 ? st.min : (idx === 1 ? st.sec : st.cs);
+      if (w) { w.scrollTop = (cnt + val) * 48; w.dispatchEvent(new Event('scroll')); }
+    });
+    return;
+  }
+  if (typeof _origOpenWatch2 === 'function') _origOpenWatch2(mode);
+};
+
+const _origCloseWatch2 = window.closeWatchRoulette;
+window.closeWatchRoulette = function(apply) {
+  if (window.watchTargetMode === 'conv') {
+    document.getElementById('watchRouletteModal').style.display = 'none';
+    if (!apply) return;
+    const { min, sec, cs } = window.watchState;
+    window.convWatchState = { min, sec, cs };
+    const sStr = String(sec).padStart(2, '0'), cStr = String(cs).padStart(2, '0');
+    document.getElementById('convWatchPreviewBadge').textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
+    document.getElementById('convTimeInput').value = (min === 0 && sec === 0 && cs === 0) ? '' : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
+    return;
+  }
+  if (typeof _origCloseWatch2 === 'function') _origCloseWatch2(apply);
+};
+function calcPoolConversion() {
+  if (profiles.length === 0) return alert('Crea primero un perfil de nadador.');
+  const p = profiles[activeIdx];
+  const srcSec = parseTime(document.getElementById('convTimeInput').value);
+  if (isNaN(srcSec) || srcSec <= 0) return alert('Gira la ruleta e introduce una marca válida.');
+
+  const dir = document.getElementById('convDir').value;
+  const ev = document.getElementById('convEvent').value;
+  const fromPool = dir === '25to50' ? 'p25' : 'p50';
+  const toPool = dir === '25to50' ? 'p50' : 'p25';
+
+  const baseFrom = WAQ_BASE[fromPool]?.[p.sex]?.[ev];
+  const baseTo = WAQ_BASE[toPool]?.[p.sex]?.[ev];
+  if (!baseFrom || !baseTo) {
+    document.getElementById('convOutput').innerHTML = `<div class="badge-no">Esta prueba no tiene tabla oficial en ambas piscinas (ej. 100m Estilos solo existe en 25m).</div>`;
+    return;
+  }
+
+  const convSec = parseFloat((srcSec * (baseTo / baseFrom)).toFixed(2));
+  const diff = parseFloat((convSec - srcSec).toFixed(2));
+  const sign = diff > 0 ? '+' : '';
+  const waq = calcWAQ(fromPool, p.sex, ev, srcSec);
+
+  document.getElementById('convOutput').innerHTML = `
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:13px;">
+      <div style="font-size:0.78rem;color:var(--muted);">Equivalencia en <strong>${toPool === 'p50' ? '50m (Larga)' : '25m (Corta)'}</strong> · <strong>${waq} pts WAQ</strong>:</div>
+      <div style="font-size:1.65rem;font-weight:900;color:var(--green);font-family:ui-monospace,monospace;margin:4px 0;">
+        ${formatTime(convSec)} <span style="font-size:0.88rem;color:var(--accent);">(${sign}${diff.toFixed(2)}s)</span>
+      </div>
+      ${checkMinimasHTML(toPool, p.sex, p.year, ev, convSec)}
+    </div>`;
+}
+window.evoChartMode = 'time';
+
+function setEvoChartMode(mode, btn) {
+  window.evoChartMode = mode;
+  document.querySelectorAll('#evoChartModeGroup .seg-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (typeof renderHistory === 'function') renderHistory();
+}
+
+const _origRenderHistoryWaq = window.renderHistory;
+window.renderHistory = function() {
+  if (typeof _origRenderHistoryWaq === 'function') _origRenderHistoryWaq();
+  if (window.evoChartMode !== 'waq' || profiles.length === 0) return;
+
+  const p = profiles[activeIdx];
+  const ev = document.getElementById('hFilterEvent')?.value || '100_libre';
+  const pool = document.getElementById('hFilterPool')?.value || 'p50';
+  const recs = historyData.filter(h => h.swimmerId === p.id && h.event === ev && h.pool === pool).reverse();
+  const canvas = document.getElementById('chartCanvas');
+  if (!canvas || recs.length === 0) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.getBoundingClientRect().width || 320, H = 205;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr); ctx.clearRect(0, 0, W, H);
+
+  const isSun = document.body.classList.contains('sun-mode');
+  const ptsArr = recs.map(r => parseInt(r.pts, 10) || 0);
+  const minP = Math.min(...ptsArr), maxP = Math.max(...ptsArr);
+  const pad = Math.max(15, (maxP - minP) * 0.25);
+  const yMin = Math.max(0, minP - pad), yMax = maxP + pad;
+  const padL = 18, padR = 18, padTop = 26, padBot = 24;
+  const getX = i => recs.length === 1 ? W / 2 : padL + (i / (recs.length - 1)) * (W - padL - padR);
+  const getY = v => (H - padBot) - ((v - yMin) / (yMax - yMin)) * (H - padTop - padBot);
+
+  if (recs.length > 1) {
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.8; ctx.beginPath();
+    recs.forEach((r, i) => i === 0 ? ctx.moveTo(getX(i), getY(ptsArr.at(i))) : ctx.lineTo(getX(i), getY(ptsArr.at(i))));
+    ctx.stroke();
+  }
+  recs.forEach((r, i) => {
+    const cx = getX(i), cy = getY(ptsArr.at(i)), isTop = ptsArr.at(i) === maxP;
+    ctx.beginPath(); ctx.arc(cx, cy, isTop ? 5.5 : 4, 0, Math.PI * 2);
+    ctx.fillStyle = isTop ? '#00e676' : '#fbbf24'; ctx.fill();
+    ctx.fillStyle = isTop ? (isSun ? '#059669' : '#00e676') : (isSun ? '#0f172a' : '#f8fafc');
+    ctx.font = '800 10px ui-monospace, monospace'; ctx.textAlign = i === 0 ? 'left' : (i === recs.length - 1 ? 'right' : 'center');
+    ctx.fillText(`${ptsArr.at(i)}p`, cx, cy - 9);
+  });
+};
+
+  
 
 </script>
 
