@@ -6737,7 +6737,7 @@ async function startReactionSequence() {
           if (rtState !== 'set') return;
           rtState = 'go';
           rtHornTime = performance.now();
-          playStartHorn(0.38);
+          playStartHorn(0.20);
           if (card) card.style.borderColor = 'var(--green)';
           if (badge) { badge.textContent = '🟢 ¡SALIDA!'; badge.style.color = 'var(--green)'; }
           if (main) { main.textContent = '¡YA!'; main.style.fontSize = '2.8rem'; main.style.color = 'var(--green)'; }
@@ -6794,9 +6794,9 @@ function monitorReactionMic() {
     if (meter) meter.style.width = Math.min(100, Math.round(maxPeak * 120)) + '%';
 
     const sens = parseInt(document.getElementById('rtSensitivity')?.value || '65', 10);
-    const threshold = 0.96 - (sens / 100) * 0.56; // Rango 0.40 a 0.96
-    const isSharpClap = maxPeak >= threshold && (maxPeak - prevPeak) > 0.14;
-    prevPeak = maxPeak * 0.65;
+    const threshold = 0.96 - (sens / 100) * 0.56;
+    const isSharpClap = maxPeak >= threshold && prevPeak < (threshold * 0.65);
+    prevPeak = maxPeak;
 
     if (isSharpClap) {
       const now = performance.now();
@@ -6804,7 +6804,7 @@ function monitorReactionMic() {
         clearTimeout(rtHoldTimeout);
         rtState = 'idle';
         registerReactionResult(-0.15, true);
-      } else if (rtState === 'go' && (now - rtHornTime) >= 140) {
+      } else if (rtState === 'go' && (now - rtHornTime) >= 300) {
         rtState = 'idle';
         registerReactionResult((now - rtHornTime) / 1000, false);
       }
@@ -6813,6 +6813,7 @@ function monitorReactionMic() {
   };
   rtRafId = requestAnimationFrame(loop);
 }
+
 
 
 
