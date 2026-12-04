@@ -6135,10 +6135,12 @@ async function initPfCameraStream() {
 }
 
 async function openPhotoFinish() {
+  if (!requireProFeature('Photo-Finish 0.25x (Vídeo y Láser de Meta)')) return;
   showTab('photofinish');
   resetPhotoFinishButtons();
   await initPfCameraStream();
 }
+
 
 function resetPhotoFinishButtons() {
   clearInterval(window.pfTimerInterval);
@@ -8249,12 +8251,14 @@ window.compScheduleData = JSON.parse(localStorage.getItem('swimCompSchedule')) |
 };
 
 function openHorariosView() {
+  if (!requireProFeature('Información y Horarios de Competición')) return;
   showTab('horarios');
   document.getElementById('schChampName').value = window.compScheduleData.champName || '';
   document.getElementById('schPoolName').value = window.compScheduleData.poolName || '';
   document.getElementById('schDaysText').value = window.compScheduleData.daysText || '';
   renderCompScheduleItems();
 }
+
 
 function saveCompScheduleMeta() {
   window.compScheduleData.champName = document.getElementById('schChampName')?.value || '';
