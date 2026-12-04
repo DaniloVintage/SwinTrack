@@ -2250,6 +2250,9 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
         <button type="button" class="btn-primary" onclick="exportClubTables()">📤 Descargar / Compartir Tablas (.json)</button>
         <label style="margin-top:14px;">📥 Cargar archivo de tablas recibido</label>
         <input type="file" accept=".json" onchange="importClubTables(event)">
+</div></div></div></div>
+
+        
 <nav class="pro-bottom-nav" id="proBottomNav">
   <button type="button" class="pro-nav-btn active" data-nav="home" onclick="showTab('home')" style="font-size:0.62rem;">
     <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
@@ -4596,7 +4599,7 @@ function shareCascadaReportWhatsApp() {
   if (navigator.share) {
     navigator.share({ title: 'Reporte Cascada SwimTrack', text: fullText }).catch(() => {});
  } else {
-  window.open('https://whatsapp.com' + encodeURIComponent(fullText), '_blank');
+   openCleanWhatsAppUrl(fullText);
 }
 
 }
@@ -5340,7 +5343,7 @@ function shareWorkoutReportWhatsApp() {
   if (navigator.share) {
     navigator.share({ title: 'Reporte Entrene SwimTrack', text: fullText }).catch(() => {});
  } else {
-  window.open('https://whatsapp.com' + encodeURIComponent(fullText), '_blank');
+  openCleanWhatsAppUrl(fullText);
 }
 
 }
@@ -9021,6 +9024,61 @@ window.updateLicenseStatusUI = function() {
   cleanDuplicateProLabels();
 };
 cleanDuplicateProLabels();
+
+  // =========================================================
+// FASE 1B: RULETA DIGITAL UNIFICADA (MANUAL · PACE · CONV · TE)
+// =========================================================
+window.watchStatesMap = {
+  manual: { min: 0, sec: 0, cs: 0, badge: 'watchPreviewBadge', input: 'mTimeInput' },
+  pace:   { min: 0, sec: 0, cs: 0, badge: 'paceWatchPreviewBadge', input: 'paceTimeInput' },
+  conv:   { min: 0, sec: 0, cs: 0, badge: 'convWatchPreviewBadge', input: 'convTimeInput' },
+  te:     { min: 0, sec: 0, cs: 0, badge: 'teWatchPreviewBadge', input: 'teNewVal' }
+};
+window.watchTargetMode = 'manual';
+
+window.openWatchRoulette = function(mode = 'manual') {
+  window.watchTargetMode = window.watchStatesMap[mode] ? mode : 'manual';
+  ensureWatchRouletteModal();
+  document.getElementById('watchRouletteModal').style.display = 'flex';
+  const st = window.watchStatesMap[window.watchTargetMode];
+  window.watchState = { min: st.min, sec: st.sec, cs: st.cs };
+  ['wrWheelMin', 'wrWheelSec', 'wrWheelCs'].forEach((id, idx) => {
+    const w = document.getElementById(id);
+    const cnt = idx === 2 ? 100 : 60;
+    const val = idx === 0 ? st.min : (idx === 1 ? st.sec : st.cs);
+    if (w) { w.scrollTop = (cnt + val) * 48; w.dispatchEvent(new Event('scroll')); }
+  });
+};
+
+window.closeWatchRoulette = function(apply) {
+  const modal = document.getElementById('watchRouletteModal');
+  if (modal) modal.style.display = 'none';
+  if (!apply) return;
+  const st = window.watchStatesMap[window.watchTargetMode];
+  if (!st) return;
+  const { min, sec, cs } = window.watchState;
+  st.min = min; st.sec = sec; st.cs = cs;
+  const sStr = String(sec).padStart(2, '0'), cStr = String(cs).padStart(2, '0');
+  const badgeEl = document.getElementById(st.badge);
+  if (badgeEl) badgeEl.textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
+  const inpEl = document.getElementById(st.input);
+  if (inpEl) inpEl.value = (min === 0 && sec === 0 && cs === 0) ? '' : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
+};
+
+// =========================================================
+// FASE 1D: ENLACES OFICIALES WHATSAPP (/send?text=)
+// =========================================================
+function openCleanWhatsAppUrl(text) {
+  const waBase = 'https://api.' + ['whatsapp', 'com'].join('.') + '/send?text=';
+  window.open(waBase + encodeURIComponent(text), '_blank');
+}
+
+window.sendWhatsAppMessage = function(text) {
+  if (navigator.share) navigator.share({ title: 'SwimTrack Pro', text }).catch(() => {});
+  else openCleanWhatsAppUrl(text);
+};
+
+
 
   
 </script>
