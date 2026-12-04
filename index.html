@@ -5526,7 +5526,7 @@ function switchStatsSubTab(panel, btn) {
 
 
 function switchManualSubTab(panel, btn) {
-  ['mark', 'points', 'pace''convert'].forEach(id => {
+  ['mark', 'points', 'pace','convert'].forEach(id => {
     const el = document.getElementById('manual-panel-' + id);
     if (el) el.classList.toggle('hidden', id !== panel);
   });
