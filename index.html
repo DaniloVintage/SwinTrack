@@ -7509,28 +7509,7 @@ function resetOfficialTables() {
   location.reload();
 }
 
-// Sincronización automática opcional desde tu repositorio (si subes tablas-oficiales.json)
-async function syncCloudOfficialTables() {
-  try {
-    const resp = await fetch('./tablas-oficiales.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!resp.ok) return;
-    const cloud = await resp.json();
-    const lastVer = localStorage.getItem('swimtrack_cloud_tables_ver');
-    if (cloud.version && cloud.version !== lastVer) {
-      if (cloud.rfen) { RFEN_DATA = cloud.rfen; localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA)); }
-      if (cloud.waq) { WAQ_BASE = cloud.waq; localStorage.setItem('customWaq', JSON.stringify(WAQ_BASE)); }
-      localStorage.setItem('swimtrack_cloud_tables_ver', cloud.version);
-      refreshCampSelector();
-      loadCurrentTableValue();
-    }
-  } catch (e) {}
-}
 
-window.addEventListener('DOMContentLoaded', () => {
-  showTab('home');
-  initTableEditor();
-  syncCloudOfficialTables();
-});
 
 // =========================================================
 // NAVEGACIÓN INTELIGENTE CON HISTORIAL REAL (VOLVER ATRÁS)
