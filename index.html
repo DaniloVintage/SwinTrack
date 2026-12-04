@@ -2835,11 +2835,14 @@ function startChrono() {
   updateGhostBanner(0, 0, totalDist);
   updateActionButton(step, totalDist);
 
-  clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
-    const timeEl = document.getElementById('chronoTime');
-    if (timeEl) timeEl.textContent = formatTime((performance.now() - startTime) / 1000);
-  }, 20);
+ cancelAnimationFrame(timerInterval);
+const updateMainChrono = () => {
+  const timeEl = document.getElementById('chronoTime');
+  if (timeEl) timeEl.textContent = formatTime((performance.now() - startTime) / 1000);
+  timerInterval = requestAnimationFrame(updateMainChrono);
+};
+timerInterval = requestAnimationFrame(updateMainChrono);
+
 
   srTaps = [];
   const srBtn = document.getElementById('btnStrokeRate');
@@ -2935,7 +2938,7 @@ function undoSplit() {
 
 
 function stopChrono() {
-  clearInterval(timerInterval);
+ cancelAnimationFrame(timerInterval);
   if (typeof releaseScreen === 'function') releaseScreen();
   if (typeof vibrate === 'function') vibrate(40);
   splits = [];
@@ -2950,7 +2953,7 @@ function stopChrono() {
 
 function finishChrono(finalSec) {
 vibrate([60, 50, 60]);
-  clearInterval(timerInterval);
+ cancelAnimationFrame(timerInterval);
   rawFinalSec = parseFloat(finalSec.toFixed(2));
      speakFinishTime(rawFinalSec);
 
@@ -3946,11 +3949,13 @@ function beginSwimRep() {
     btn.className = 'btn-phys-stop';
   }
 
-  clearInterval(sTimer);
-  sTimer = setInterval(() => {
-    document.getElementById('sChronoTime').textContent = formatTime((performance.now() - sStart) / 1000);
-  }, 20);
-}
+  cancelAnimationFrame(sTimer);
+const tickSwimRep = () => {
+  document.getElementById('sChronoTime').textContent = formatTime((performance.now() - sStart) / 1000);
+  sTimer = requestAnimationFrame(tickSwimRep);
+};
+sTimer = requestAnimationFrame(tickSwimRep);
+
 
 function beginRestPeriod() {
   sMode = 'rest';
@@ -3965,27 +3970,31 @@ function beginRestPeriod() {
   btn.textContent = `▶ SALIR YA (SERIE ${sCurrentRep + 1})`;
   btn.className = 'btn-phys-lap';
 
-  clearInterval(sTimer);
-  sTimer = setInterval(() => {
-    const elapsed = (performance.now() - sStart) / 1000;
-    const remaining = Math.max(0, sRestSec - elapsed);
-    document.getElementById('sChronoTime').textContent = formatTime(remaining);
+  cancelAnimationFrame(sTimer);
+const tickRestPeriod = () => {
+  const elapsed = (performance.now() - sStart) / 1000;
+  const remaining = Math.max(0, sRestSec - elapsed);
+  document.getElementById('sChronoTime').textContent = formatTime(remaining);
 
-    const secCeil = Math.ceil(remaining);
-    if (secCeil <= 3 && secCeil > 0 && secCeil !== sLastBeepSec) {
-      sLastBeepSec = secCeil;
-      vibrate(60);
-      playBeep(950, 0.15);
-      if (typeof speakText === 'function') speakText(`${secCeil}`);
-    }
-    if (remaining <= 0) {
-      vibrate();
-      playBeep(1760, 0.65);
-      if (typeof speakText === 'function') speakText('¡Ya!');
-      sCurrentRep++;
-      beginSwimRep();
-    }
-  }, 30);
+  const secCeil = Math.ceil(remaining);
+  if (secCeil <= 3 && secCeil > 0 && secCeil !== sLastBeepSec) {
+    sLastBeepSec = secCeil;
+    vibrate(60);
+    playBeep(950, 0.15);
+    if (typeof speakText === 'function') speakText(`${secCeil}`);
+  }
+  if (remaining <= 0) {
+    vibrate();
+    playBeep(1760, 0.65);
+    if (typeof speakText === 'function') speakText('¡Ya!');
+    sCurrentRep++;
+    beginSwimRep();
+    return;
+  }
+  sTimer = requestAnimationFrame(tickRestPeriod);
+};
+sTimer = requestAnimationFrame(tickRestPeriod);
+
 }
 function handleSeriesTap() {
   const now = Date.now();
@@ -4022,7 +4031,7 @@ function handleSeriesTap() {
 }
 
 function finishSeriesBlock() {
-  clearInterval(sTimer);
+cancelAnimationFrame(sTimer);
   releaseScreen();
   vibrate();
   if (typeof speakText === 'function') speakText('Bloque de series finalizado.');
@@ -4228,20 +4237,23 @@ document.getElementById('casRunTitle').textContent = `SERIE ${casCurrentSerie}/$
 
   renderCascadaGrid();
 
-  clearInterval(casTimer);
-  casTimer = setInterval(() => {
-    const elapsed = (performance.now() - casStart) / 1000;
-    document.getElementById('casChronoTime').textContent = formatTime(elapsed);
+  cancelAnimationFrame(casTimer);
+const tickCasSerie = () => {
+  const elapsed = (performance.now() - casStart) / 1000;
+  document.getElementById('casChronoTime').textContent = formatTime(elapsed);
 
-    const expectedStarted = Math.min(count, Math.floor(elapsed / casIntervalSec) + 1);
-    if (expectedStarted > casStartedCount) {
-      casStartedCount = expectedStarted;
-      vibrate(60);
-      playBeep(1760, 0.45);
-      document.getElementById('casNextStart').textContent = `SALIDAS: ${casStartedCount}/${count}`;
-      renderCascadaGrid();
-    }
-  }, 25);
+  const expectedStarted = Math.min(count, Math.floor(elapsed / casIntervalSec) + 1);
+  if (expectedStarted > casStartedCount) {
+    casStartedCount = expectedStarted;
+    vibrate(60);
+    playBeep(1760, 0.45);
+    document.getElementById('casNextStart').textContent = `SALIDAS: ${casStartedCount}/${count}`;
+    renderCascadaGrid();
+  }
+  casTimer = requestAnimationFrame(tickCasSerie);
+};
+casTimer = requestAnimationFrame(tickCasSerie);
+
 }
 
 function beginCascadaRest() {
@@ -4253,25 +4265,28 @@ function beginCascadaRest() {
   document.getElementById('casNextStart').textContent = 'PAUSA';
   document.getElementById('casStatusInfo').textContent = 'TOCA PARA SALIR YA';
 
-  clearInterval(casTimer);
-  casTimer = setInterval(() => {
-    const elapsed = (performance.now() - casStart) / 1000;
-    const remaining = Math.max(0, casRestSec - elapsed);
-    document.getElementById('casChronoTime').textContent = formatTime(remaining);
+  cancelAnimationFrame(casTimer);
+const tickCasRest = () => {
+  const elapsed = (performance.now() - casStart) / 1000;
+  const remaining = Math.max(0, casRestSec - elapsed);
+  document.getElementById('casChronoTime').textContent = formatTime(remaining);
 
-    const secCeil = Math.ceil(remaining);
-    if (secCeil <= 3 && secCeil > 0 && secCeil !== casLastBeepSec) {
-      casLastBeepSec = secCeil;
-      vibrate(60);
-      playBeep(950, 0.15);
-      speakText(`${secCeil}`);
-    }
-    if (remaining <= 0) {
-      clearInterval(casTimer);
-      casCurrentSerie++;
-      beginCascadaSerie();
-    }
-  }, 30);
+  const secCeil = Math.ceil(remaining);
+  if (secCeil <= 3 && secCeil > 0 && secCeil !== casLastBeepSec) {
+    casLastBeepSec = secCeil;
+    vibrate(60);
+    playBeep(950, 0.15);
+    speakText(`${secCeil}`);
+  }
+  if (remaining <= 0) {
+    casCurrentSerie++;
+    beginCascadaSerie();
+    return;
+  }
+  casTimer = requestAnimationFrame(tickCasRest);
+};
+casTimer = requestAnimationFrame(tickCasRest);
+
 }
 
 
@@ -4316,6 +4331,7 @@ function triggerCascadaNextSwimmerTap() {
 
 
 function finishCascadaSwimmer(i) {
+  
   if (casMode !== 'swim') return;
   const s = casSwimmers[i];
   if (!s || s.netTime !== null) return;
@@ -4335,7 +4351,7 @@ function finishCascadaSwimmer(i) {
   }
 
     if (doneCount === casSwimmers.length) {
-    clearInterval(casTimer);
+   cancelAnimationFrame(casTimer);
 
     if (typeof casSessionLog !== 'undefined' && casSessionLog) {
       casSessionLog.seriesRecords.push({
@@ -4363,7 +4379,7 @@ function finishCascadaSwimmer(i) {
 let casSessionLog = null;
 
 function stopCascada() {
-  clearInterval(casTimer);
+  cancelAnimationFrame(casTimer);
   releaseScreen();
   if (casSessionLog && typeof casSwimmers !== 'undefined' && casSwimmers.some(s => s.netTime !== null)) {
     const completed = casSwimmers.filter(s => s.netTime !== null).map(s => ({ name: s.name, timeSec: s.netTime }));
@@ -4943,23 +4959,26 @@ function runWorkoutStep() {
   document.getElementById('woSubRight').textContent = `META: 0/${b.swimmers}`;
   renderWorkoutGrid();
 
-  clearInterval(woTimer);
-  woTimer = setInterval(() => {
-    const elapsed = (performance.now() - woStart) / 1000;
-    document.getElementById('woChronoTime').textContent = formatTime(elapsed);
-    if (b.interval > 0) {
-      const exp = Math.min(b.swimmers, Math.floor(elapsed / b.interval) + 1);
-      if (exp > woStarted) {
-        woStarted = exp;
-        vibrate(60);
-        playBeep(1760, 0.45);
-        renderWorkoutGrid();
-      }
-    } else if (woStarted < b.swimmers) {
-      woStarted = b.swimmers;
+ cancelAnimationFrame(woTimer);
+const tickWoStep = () => {
+  const elapsed = (performance.now() - woStart) / 1000;
+  document.getElementById('woChronoTime').textContent = formatTime(elapsed);
+  if (b.interval > 0) {
+    const exp = Math.min(b.swimmers, Math.floor(elapsed / b.interval) + 1);
+    if (exp > woStarted) {
+      woStarted = exp;
+      vibrate(60);
+      playBeep(1760, 0.45);
       renderWorkoutGrid();
     }
-  }, 25);
+  } else if (woStarted < b.swimmers) {
+    woStarted = b.swimmers;
+    renderWorkoutGrid();
+  }
+  woTimer = requestAnimationFrame(tickWoStep);
+};
+woTimer = requestAnimationFrame(tickWoStep);
+
 }
 
 function renderWorkoutGrid() {
@@ -5017,7 +5036,7 @@ function finishWorkoutSwimmer(i) {
   speakText(`${s.name}: ${formatSecForSpeech(s.netTime)}`);
 
   if (done === woSwimmersArr.length) {
-    clearInterval(woTimer);
+   cancelAnimationFrame(woTimer);
 
     if (woSessionLog && woSessionLog.blocks[woBlockIdx]) {
       woSessionLog.blocks[woBlockIdx].seriesRecords.push({
@@ -5055,7 +5074,7 @@ function runWorkoutRest(sec, type) {
     if (nextB) speakText(`Pausa de ${sec} segundos. Siguiente bloque: ${nextB.series} por ${nextB.eventLabel}.`);
   }
 
-  clearInterval(woTimer);
+  cancelAnimationFrame(woTimer);
   woTimer = setInterval(() => {
     const rem = Math.max(0, sec - (performance.now() - woStart) / 1000);
     document.getElementById('woChronoTime').textContent = formatTime(rem);
@@ -5067,7 +5086,7 @@ function runWorkoutRest(sec, type) {
       speakText(`${c}`);
     }
     if (rem <= 0) {
-      clearInterval(woTimer);
+      cancelAnimationFrame(woTimer);
       if (type === 'serie') woSerieIdx++;
       else { woBlockIdx++; woSerieIdx = 1; }
       speakText('¡Ya!');
@@ -5077,7 +5096,7 @@ function runWorkoutRest(sec, type) {
 }
 
 function stopFullWorkout() {
-  clearInterval(woTimer);
+  cancelAnimationFrame(woTimer);
   releaseScreen();
   // Si había nadadores ya tocados en una serie a medias, guardarlos antes de mostrar reporte
   if (woSessionLog && woSwimmersArr && woSwimmersArr.some(s => s.netTime !== null)) {
@@ -6138,7 +6157,7 @@ async function openPhotoFinish() {
 
 
 function resetPhotoFinishButtons() {
-  clearInterval(window.pfTimerInterval);
+  cancelAnimationFrame(window.pfTimerInterval);
   cancelAnimationFrame(window.pfReplayRaf);
   window.pfCronoStartPerf = 0;
   window.pfStartOffsetSec = 0;
@@ -6240,15 +6259,18 @@ function triggerPhotoFinishCronoStart() {
   const timerEl = document.getElementById('pfLiveTimer');
   if (timerEl) timerEl.style.borderColor = 'var(--green)';
 
-  clearInterval(window.pfTimerInterval);
-  window.pfTimerInterval = setInterval(() => {
-    const elapsed = (performance.now() - window.pfCronoStartPerf) / 1000;
-    if (timerEl) timerEl.textContent = formatTime(elapsed);
-  }, 20);
+ cancelAnimationFrame(window.pfTimerInterval);
+const tickPfTimer = () => {
+  const elapsed = (performance.now() - window.pfCronoStartPerf) / 1000;
+  if (timerEl) timerEl.textContent = formatTime(elapsed);
+  window.pfTimerInterval = requestAnimationFrame(tickPfTimer);
+};
+window.pfTimerInterval = requestAnimationFrame(tickPfTimer);
+
 }
   
 function stopPhotoFinishRec() {
-  clearInterval(window.pfTimerInterval);
+  cancelAnimationFrame(window.pfTimerInterval);
   if (typeof vibrate === 'function') vibrate(50);
 
   const camBox = document.getElementById('pfCameraBox');
@@ -6335,10 +6357,11 @@ function resetPhotoFinishCamera() {
     replay.removeAttribute('src');
   }
   resetPhotoFinishButtons();
+  cancelAnimationFrame(window.pfTimerInterval);
 }
 
 function closePhotoFinish() {
-  clearInterval(window.pfTimerInterval);
+ cancelAnimationFrame(window.pfTimerInterval);
   cancelAnimationFrame(window.pfReplayRaf);
   if (window.pfMediaRecorder && window.pfMediaRecorder.state !== 'inactive') {
     try { window.pfMediaRecorder.stop(); } catch (e) {}
