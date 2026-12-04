@@ -3913,12 +3913,6 @@ function playBeep(freq = 1500, duration = 0.5) {
   } catch (e) {}
 }
 
-document.addEventListener('pointerdown', (e) => {
-  const runBox = document.getElementById('series-running');
-  if (!runBox || runBox.classList.contains('hidden')) return;
-  if (e.target && e.target.closest('button, nav, a, input, select')) return;
-  if (typeof handleSeriesTap === 'function') handleSeriesTap();
-});
 
 function startSeries() {
   vibrate(50);
@@ -4125,13 +4119,7 @@ document.addEventListener('keydown', function(e) {
   else if (isRunningVisible) recordSplit();
 });
 
-document.addEventListener('pointerdown', function(e) {
-  const runningBox = document.getElementById('crono-running');
-  if (!runningBox || runningBox.classList.contains('hidden')) return;
-  if (e.target.closest('button, select, input, nav, header')) return;
-  e.preventDefault();
-  recordSplit();
-});
+
 
 (function setupDynamicPWA() {
   const c = document.createElement('canvas');
@@ -4187,12 +4175,6 @@ function renderCascadaInputs() {
   container.innerHTML = html;
 }
 
-document.addEventListener('pointerdown', (e) => {
-  const runBox = document.getElementById('cascada-running');
-  if (!runBox || runBox.classList.contains('hidden')) return;
-  if (e.target && e.target.closest('button, nav, a, input, select')) return;
-  triggerCascadaNextSwimmerTap();
-});
 
 function startCascada() {
      casSessionLog = {
@@ -4336,12 +4318,7 @@ function triggerCascadaNextSwimmerTap() {
   }
 }
 
-document.addEventListener('pointerdown', (e) => {
-  const runBox = document.getElementById('cascada-running');
-  if (!runBox || runBox.classList.contains('hidden')) return;
-  if (e.target && e.target.closest('button, nav, a, input, select')) return;
-  triggerCascadaNextSwimmerTap();
-});
+
 
 function finishCascadaSwimmer(i) {
   if (casMode !== 'swim') return;
@@ -5028,12 +5005,6 @@ function handleWorkoutScreenTap(event) {
   triggerWorkoutNextSwimmerTap();
 }
 
-document.addEventListener('pointerdown', (e) => {
-  const runBox = document.getElementById('entrene-running');
-  if (!runBox || runBox.classList.contains('hidden')) return;
-  if (e.target && e.target.closest('button, nav, a, input, select')) return;
-  triggerWorkoutNextSwimmerTap();
-});
 
 function finishWorkoutSwimmer(i) {
   if (woMode !== 'swim') return;
@@ -8822,6 +8793,23 @@ window.addEventListener('DOMContentLoaded', () => {
   else showTab('home');
 });
 
+// =========================================================
+// CONTROLADOR ÚNICO DE TOQUES EN PANTALLA (CRONÓMETROS)
+// =========================================================
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, select, input, textarea, label, summary, nav, header, a')) return;
+
+  if (!document.getElementById('crono-running')?.classList.contains('hidden')) {
+    e.preventDefault();
+    recordSplit();
+  } else if (!document.getElementById('series-running')?.classList.contains('hidden')) {
+    handleSeriesTap();
+  } else if (!document.getElementById('cascada-running')?.classList.contains('hidden')) {
+    triggerCascadaNextSwimmerTap();
+  } else if (!document.getElementById('entrene-running')?.classList.contains('hidden')) {
+    triggerWorkoutNextSwimmerTap();
+  }
+});
 
   
 </script>
