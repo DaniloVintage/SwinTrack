@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 
+
 <meta name="theme-color" content="#090d16">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2244,6 +2245,7 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
           💾 Guardar Tiempo en Tabla
         </button>
       </div>
+    
 
       <div class="card">
         <h3 style="margin-top:0;">📲 Compartir o Cargar Tablas del Club</h3>
@@ -2251,7 +2253,7 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
         <label style="margin-top:14px;">📥 Cargar archivo de tablas recibido</label>
         <input type="file" accept=".json" onchange="importClubTables(event)">
 </div></div></div></div>
-
+</main>
         
 <nav class="pro-bottom-nav" id="proBottomNav">
   <button type="button" class="pro-nav-btn active" data-nav="home" onclick="showTab('home')" style="font-size:0.62rem;">
@@ -7258,88 +7260,6 @@ window.addEventListener('DOMContentLoaded', () => {
   initSwimTrackLicense();
 });
 
-window.generarClaveCliente = async function(nombreCliente) {
-  const cleanName = String(nombreCliente || 'PRO').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'PRO';
-  const base = 'SWIM-' + cleanName;
-  const sig = await computeLicenseSignature(base);
-  const full = base + '-' + sig;
-  console.log('🔑 Clave oficial generada:', full);
-  return full;
-};
-
-window.addEventListener('DOMContentLoaded', initSwimTrackLicense);
-window.stopPhotoFinishRec = function() {
-  clearInterval(window.pfTimerInterval);
-  if (typeof vibrate === 'function') vibrate(50);
-
-  const showReplayBox = () => {
-    const camBox = document.getElementById('pfCameraBox');
-    const revBox = document.getElementById('pfReviewBox');
-    if (camBox) { camBox.classList.add('hidden'); camBox.style.display = 'none'; }
-    if (revBox) { revBox.classList.remove('hidden'); revBox.style.display = 'block'; }
-  };
-
-  if (window.pfMediaRecorder && window.pfMediaRecorder.state !== 'inactive') {
-    window.pfMediaRecorder.onstop = () => {
-      const blob = new Blob(window.pfRecordedChunks, { type: window.pfMediaRecorder.mimeType || 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const replay = document.getElementById('pfReplayVideo');
-      showReplayBox();
-      if (replay) {
-        replay.src = url;
-        replay.load();
-        replay.playbackRate = 0.25;
-        replay.onloadedmetadata = () => {
-          replay.currentTime = Math.max(0, window.pfStartOffsetSec - 0.5);
-          if (typeof updatePfReplayBadge === 'function') updatePfReplayBadge();
-        };
-        if (typeof startPfReplayBadgeLoop === 'function') startPfReplayBadgeLoop();
-      }
-    };
-    window.pfMediaRecorder.stop();
-  } else {
-    showReplayBox();
-  }
-};
-
-  
-window.stopPhotoFinishRec = function() {
-  clearInterval(window.pfTimerInterval);
-  if (typeof vibrate === 'function') vibrate(50);
-
-  const camBox = document.getElementById('pfCameraBox');
-  const revBox = document.getElementById('pfReviewBox');
-  if (camBox && revBox && camBox.contains(revBox)) {
-    camBox.parentNode.insertBefore(revBox, camBox.nextSibling);
-  }
-
-  const showReplayBox = () => {
-    if (camBox) { camBox.classList.add('hidden'); camBox.style.display = 'none'; }
-    if (revBox) { revBox.classList.remove('hidden'); revBox.style.display = 'block'; }
-  };
-
-  showReplayBox();
-
-  if (window.pfMediaRecorder && window.pfMediaRecorder.state !== 'inactive') {
-    window.pfMediaRecorder.onstop = () => {
-      const blob = new Blob(window.pfRecordedChunks, { type: window.pfMediaRecorder.mimeType || 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const replay = document.getElementById('pfReplayVideo');
-      showReplayBox();
-      if (replay) {
-        replay.src = url;
-        replay.load();
-        replay.playbackRate = 0.25;
-        replay.onloadedmetadata = () => {
-          replay.currentTime = Math.max(0, window.pfStartOffsetSec - 0.5);
-          if (typeof updatePfReplayBadge === 'function') updatePfReplayBadge();
-        };
-        if (typeof startPfReplayBadgeLoop === 'function') startPfReplayBadgeLoop();
-      }
-    };
-    window.pfMediaRecorder.stop();
-  }
-};
 
 // =========================================================
 // EDITOR VISUAL DE TABLAS + SINCRONIZACIÓN AUTOMÁTICA NUBE
