@@ -3890,7 +3890,7 @@ function importBackup(e) {
 }
 
 function sendToPace(dist, timeStr) {
-  const validDists =;
+  const validDists = new Array(100, 200, 400, 800, 1500);
   if (validDists.includes(dist)) {
     document.getElementById('paceDist').value = String(dist);
   }
