@@ -659,28 +659,22 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
         </button>
       </div>
 
-      <!-- BOTÓN DE PERFIL Y LICENCIAS -->
-      <button type="button" class="hub-profile-bar" onclick="showTab('perfil')">
-        <span style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:1.25rem;">👤</span>
-          <span>
-            <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Perfil, Nadadores y Backup</strong>
-            <span style="font-size:0.72rem;color:#94a3b8;">Gestionar deportistas, tablas RFEN/WAQ y licencia</span>
-          </span>
+          <!-- BOTÓN DE PERFIL Y LICENCIAS -->
+      <button type="button" class="hub-profile-bar" onclick="showTab('perfil')" style="justify-content:center;text-align:center;">
+        <span>
+          <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Perfil, Nadadores y Backup</strong>
+          <span style="font-size:0.72rem;color:#94a3b8;">Gestionar deportistas, tablas RFEN/WAQ y licencia</span>
         </span>
-        <span style="color:#38bdf8;font-weight:900;font-size:1.1rem;">➔</span>
       </button>
-            <!-- BOTÓN DE GUÍA OFICIAL PASO A PASO -->
-      <button type="button" class="hub-profile-bar" onclick="showTab('guia')" style="border-color:rgba(16,185,129,0.35);">
-        <span style="display:flex;align-items:center;gap:10px;">
-          <span style="font-size:1.25rem;">📖</span>
-          <span>
-            <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Guía Oficial y Manual de Uso</strong>
-            <span style="font-size:0.72rem;color:#94a3b8;">Aprende paso a paso a exprimir cada herramienta</span>
-          </span>
+
+      <!-- BOTÓN DE GUÍA OFICIAL PASO A PASO -->
+      <button type="button" class="hub-profile-bar" onclick="showTab('guia')" style="border-color:rgba(16,185,129,0.35);justify-content:center;text-align:center;">
+        <span>
+          <strong style="display:block;font-size:0.88rem;color:#f8fafc;">Guía Oficial y Manual de Uso</strong>
+          <span style="font-size:0.72rem;color:#94a3b8;">Aprende paso a paso a exprimir cada herramienta</span>
         </span>
-        <span style="color:#34d399;font-weight:900;font-size:1.1rem;">➔</span>
       </button>
+
 
 
     </div>
@@ -2475,7 +2469,7 @@ function renderProfileSelect() {
   const sel = document.getElementById('activeSwimmerSelect');
   const manageEl = document.getElementById('profilesManageList');
   const welcomeEl = document.getElementById('homeWelcome');
-  const profileSubEl = document.querySelector('.hub-profile-bar span span span');
+  const profileSubEl = document.querySelector('.hub-profile-bar span span');
 
   if (profiles.length === 0) {
     if (sel) sel.innerHTML = '<option>Sin perfil</option>';
