@@ -6249,7 +6249,7 @@ function triggerPhotoFinishCronoStart() {
     if (timerEl) timerEl.textContent = formatTime(elapsed);
   }, 20);
 }
-
+  
 function stopPhotoFinishRec() {
   clearInterval(window.pfTimerInterval);
   if (typeof vibrate === 'function') vibrate(50);
@@ -6301,6 +6301,9 @@ function resetPhotoFinishCamera() {
   const replay = document.getElementById('pfReplayVideo');
   if (replay) {
     replay.pause();
+    if (replay.src && replay.src.startsWith('blob:')) {
+      URL.revokeObjectURL(replay.src);
+    }
     replay.removeAttribute('src');
   }
   resetPhotoFinishButtons();
