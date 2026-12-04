@@ -3890,7 +3890,7 @@ function importBackup(e) {
 }
 
 function sendToPace(dist, timeStr) {
- const validDists = new Array(100, 200, 400, 800, 1500);
+  const validDists =;
   if (validDists.includes(dist)) {
     document.getElementById('paceDist').value = String(dist);
   }
@@ -3899,9 +3899,22 @@ function sendToPace(dist, timeStr) {
   if (invPoolEl && pacePoolEl) pacePoolEl.value = invPoolEl.value;
 
   document.getElementById('paceTimeInput').value = timeStr;
+
+  const secTotal = parseTime(timeStr);
+  if (!isNaN(secTotal) && secTotal > 0) {
+    const m = Math.floor(secTotal / 60);
+    const rem = secTotal - m * 60;
+    const s = Math.floor(rem);
+    const c = Math.round((rem - s) * 100);
+    window.watchStatesByMode.pace = { min: m, sec: s, cs: c };
+    const badge = document.getElementById('paceWatchPreviewBadge');
+    if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
+  }
+
   openManualDirect('pace');
   calcPacePlan();
 }
+
 
 function calcPacePlan() {
   const totalSec = parseTime(document.getElementById('paceTimeInput').value);
@@ -5513,7 +5526,7 @@ function switchStatsSubTab(panel, btn) {
 
 
 function switchManualSubTab(panel, btn) {
-  ['mark', 'points', 'pace'].forEach(id => {
+  ['mark', 'points', 'pace''convert'].forEach(id => {
     const el = document.getElementById('manual-panel-' + id);
     if (el) el.classList.toggle('hidden', id !== panel);
   });
@@ -7718,10 +7731,27 @@ function buildInfiniteWheel(elId, count, key) {
   });
 }
 
-function openWatchRoulette() {
+window.watchTargetMode = 'manual';
+window.watchStatesByMode = {
+  manual: { min: 0, sec: 0, cs: 0 },
+  pace:   { min: 0, sec: 0, cs: 0 },
+  conv:   { min: 0, sec: 0, cs: 0 },
+  te:     { min: 0, sec: 0, cs: 0 }
+};
+
+const WATCH_DOM_TARGETS = {
+  manual: { badge: 'watchPreviewBadge',     input: 'mTimeInput' },
+  pace:   { badge: 'paceWatchPreviewBadge', input: 'paceTimeInput' },
+  conv:   { badge: 'convWatchPreviewBadge', input: 'convTimeInput' },
+  te:     { badge: 'teWatchPreviewBadge',   input: 'teNewVal' }
+};
+
+function openWatchRoulette(mode = 'manual') {
+  window.watchTargetMode = WATCH_DOM_TARGETS[mode] ? mode : 'manual';
   ensureWatchRouletteModal();
-  const modal = document.getElementById('watchRouletteModal');
-  modal.style.display = 'flex';
+  document.getElementById('watchRouletteModal').style.display = 'flex';
+
+  const st = window.watchStatesByMode[window.watchTargetMode];
   const itemH = 48;
   const setWheelPos = (id, count, val) => {
     const w = document.getElementById(id);
@@ -7729,14 +7759,15 @@ function openWatchRoulette() {
     w.scrollTop = (count + val) * itemH;
     w.dispatchEvent(new Event('scroll'));
   };
-  setWheelPos('wrWheelMin', 60, window.watchState.min);
-  setWheelPos('wrWheelSec', 60, window.watchState.sec);
-  setWheelPos('wrWheelCs', 100, window.watchState.cs);
+  setWheelPos('wrWheelMin', 60, st.min);
+  setWheelPos('wrWheelSec', 60, st.sec);
+  setWheelPos('wrWheelCs', 100, st.cs);
 }
 
 function resetWatchRoulette() {
   window.watchState = { min: 0, sec: 0, cs: 0 };
-  openWatchRoulette();
+  window.watchStatesByMode[window.watchTargetMode] = { min: 0, sec: 0, cs: 0 };
+  openWatchRoulette(window.watchTargetMode);
 }
 
 function closeWatchRoulette(apply) {
@@ -7744,19 +7775,24 @@ function closeWatchRoulette(apply) {
   if (modal) modal.style.display = 'none';
   if (!apply) return;
 
+  const mode = window.watchTargetMode;
   const { min, sec, cs } = window.watchState;
+  window.watchStatesByMode[mode] = { min, sec, cs };
+
   const sStr = String(sec).padStart(2, '0');
   const cStr = String(cs).padStart(2, '0');
-  const badge = document.getElementById('watchPreviewBadge');
+  const target = WATCH_DOM_TARGETS[mode];
+
+  const badge = document.getElementById(target.badge);
   if (badge) badge.textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
 
-  const hiddenInput = document.getElementById('mTimeInput');
+  const hiddenInput = document.getElementById(target.input);
   if (hiddenInput) {
     hiddenInput.value = (min === 0 && sec === 0 && cs === 0)
       ? ''
       : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
   }
-}
+}  
 
 
 
@@ -8263,113 +8299,13 @@ window.updateLicenseStatusUI = function() {
 };
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
-// =========================================================
-// CONEXIÓN DE RULETA DE TIEMPO CON PLAN RACE (TIEMPO OBJETIVO)
-// =========================================================
-window.watchTargetMode = 'manual';
-window.paceWatchState = { min: 0, sec: 0, cs: 0 };
 
-window.openWatchRoulette = function(mode = 'manual') {
-  window.watchTargetMode = mode;
-  ensureWatchRouletteModal();
-  const modal = document.getElementById('watchRouletteModal');
-  modal.style.display = 'flex';
-  const st = mode === 'pace' ? window.paceWatchState : window.watchState;
-  const itemH = 48;
-  const setPos = (id, count, val) => {
-    const w = document.getElementById(id);
-    if (!w) return;
-    w.scrollTop = (count + val) * itemH;
-    w.dispatchEvent(new Event('scroll'));
-  };
-  setPos('wrWheelMin', 60, st.min);
-  setPos('wrWheelSec', 60, st.sec);
-  setPos('wrWheelCs', 100, st.cs);
-};
-
-window.closeWatchRoulette = function(apply) {
-  const modal = document.getElementById('watchRouletteModal');
-  if (modal) modal.style.display = 'none';
-  if (!apply) return;
-
-  const { min, sec, cs } = window.watchState;
-  if (window.watchTargetMode === 'pace') {
-    window.paceWatchState = { min, sec, cs };
-  }
-  const sStr = String(sec).padStart(2, '0');
-  const cStr = String(cs).padStart(2, '0');
-  const badgeId = window.watchTargetMode === 'pace' ? 'paceWatchPreviewBadge' : 'watchPreviewBadge';
-  const inputId = window.watchTargetMode === 'pace' ? 'paceTimeInput' : 'mTimeInput';
-
-  const badge = document.getElementById(badgeId);
-  if (badge) badge.textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
-  const hiddenInput = document.getElementById(inputId);
-  if (hiddenInput) {
-    hiddenInput.value = (min === 0 && sec === 0 && cs === 0) ? '' : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
-  }
-};
-
-const _origSendToPace = window.sendToPace;
-window.sendToPace = function(dist, timeStr) {
-  if (typeof _origSendToPace === 'function') _origSendToPace(dist, timeStr);
-  const secTotal = parseTime(timeStr);
-  if (!isNaN(secTotal) && secTotal > 0) {
-    const m = Math.floor(secTotal / 60);
-    const rem = secTotal - m * 60;
-    const s = Math.floor(rem);
-    const c = Math.round((rem - s) * 100);
-    window.paceWatchState = { min: m, sec: s, cs: c };
-    const badge = document.getElementById('paceWatchPreviewBadge');
-    if (badge) badge.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
-  }
-};
 // =========================================================
 // CONVERSOR OFICIAL 25M <-> 50M + VISTA WAQ EN GRÁFICA
 // =========================================================
-window.convWatchState = { min: 0, sec: 0, cs: 0 };
 
-const _origSwitchManual = window.switchManualSubTab;
-window.switchManualSubTab = function(panel, btn) {
-  ['mark', 'points', 'pace', 'convert'].forEach(id => {
-    const el = document.getElementById('manual-panel-' + id);
-    if (el) el.classList.toggle('hidden', id !== panel);
-  });
-  document.querySelectorAll('#manualSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-};
 
-const _origOpenWatch2 = window.openWatchRoulette;
-window.openWatchRoulette = function(mode = 'manual') {
-  if (mode === 'conv') {
-    window.watchTargetMode = 'conv';
-    ensureWatchRouletteModal();
-    document.getElementById('watchRouletteModal').style.display = 'flex';
-    const st = window.convWatchState;
-    ['wrWheelMin', 'wrWheelSec', 'wrWheelCs'].forEach((id, idx) => {
-      const w = document.getElementById(id);
-      const cnt = idx === 2 ? 100 : 60;
-      const val = idx === 0 ? st.min : (idx === 1 ? st.sec : st.cs);
-      if (w) { w.scrollTop = (cnt + val) * 48; w.dispatchEvent(new Event('scroll')); }
-    });
-    return;
-  }
-  if (typeof _origOpenWatch2 === 'function') _origOpenWatch2(mode);
-};
 
-const _origCloseWatch2 = window.closeWatchRoulette;
-window.closeWatchRoulette = function(apply) {
-  if (window.watchTargetMode === 'conv') {
-    document.getElementById('watchRouletteModal').style.display = 'none';
-    if (!apply) return;
-    const { min, sec, cs } = window.watchState;
-    window.convWatchState = { min, sec, cs };
-    const sStr = String(sec).padStart(2, '0'), cStr = String(cs).padStart(2, '0');
-    document.getElementById('convWatchPreviewBadge').textContent = `${String(min).padStart(2, '0')}:${sStr}.${cStr}`;
-    document.getElementById('convTimeInput').value = (min === 0 && sec === 0 && cs === 0) ? '' : (min > 0 ? `${min}:${sStr}.${cStr}` : `${sec}.${cStr}`);
-    return;
-  }
-  if (typeof _origCloseWatch2 === 'function') _origCloseWatch2(apply);
-};
 function calcPoolConversion() {
   if (profiles.length === 0) return alert('Crea primero un perfil de nadador.');
   const p = profiles[activeIdx];
@@ -8756,7 +8692,7 @@ window.saveTableEditorEntry = function() {
     });
     localStorage.setItem('customRfen', JSON.stringify(RFEN_DATA));
   }
-  window.teWatchState = { min: 0, sec: 0, cs: 0 };
+window.watchStatesByMode.te = { min: 0, sec: 0, cs: 0 };
   document.getElementById('teWatchPreviewBadge').textContent = '00:00.00';
   document.getElementById('teNewVal').value = '';
   loadCurrentTableValue();
