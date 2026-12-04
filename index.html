@@ -605,12 +605,13 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
 <div class="container">
   
      <!-- BARRA SUPERIOR VOLVER A INICIO (VISIBLE EN TODAS LAS SUBPANTALLAS) -->
-  <div id="topBackBar" class="hidden" style="margin-bottom:12px;position:relative;z-index:25;">
-    <button type="button" onclick="goBackStep()" style="width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,212,255,0.35);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:0.86rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;backdrop-filter:blur(8px);">
-      <span id="topBackLabel">← Volver atrás</span>
-      <span id="topBackTitle" style="font-size:0.72rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">PANEL PRINCIPAL</span>
-    </button>
-  </div>
+<div id="topBackBar" class="hidden" style="margin-bottom:12px;position:relative;z-index:25;">
+  <button type="button" onclick="goBackStep()" style="width:100%;padding:11px 14px;border-radius:14px;border:1px solid rgba(0,212,255,0.35);background:rgba(15,23,42,0.88);color:#38bdf8;font-weight:800;font-size:0.86rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;backdrop-filter:blur(8px);">
+    <span id="topBackLabel">← Volver atrás</span>
+    <span id="topBackTitle" style="font-size:0.72rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">PANEL PRINCIPAL</span>
+  </button>
+</div>
+
 
 
   <!-- =========================================================
@@ -2253,7 +2254,10 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
         <button type="button" class="btn-primary" onclick="exportClubTables()">📤 Descargar / Compartir Tablas (.json)</button>
         <label style="margin-top:14px;">📥 Cargar archivo de tablas recibido</label>
         <input type="file" accept=".json" onchange="importClubTables(event)">
-</div></div></div></div>
+</div>
+    </div>
+  </div>
+  </div>
 </main>
         
 <nav class="pro-bottom-nav" id="proBottomNav">
@@ -8138,37 +8142,7 @@ function exportPostChampPDF() {
 // =========================================================
 // BLINDAJE PRO EN INFORMES POST-CAMPEONATO, PDF NADADOR Y EXCEL
 // =========================================================
-document.addEventListener('click', (e) => {
-  if (window.isSwimTrackPro) return;
-  const campLbl = e.target.closest('label[for="campResultPdfInput"]');
-  if (campLbl) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    requireProFeature('Informe Post-Campeonato (Análisis PDF)');
-  }
-}, true);
 
-const _origGenSwimmerPDF = window.generateSwimmerPDF;
-window.generateSwimmerPDF = function() {
-  if (!requireProFeature('Generar Informe PDF del Nadador')) return;
-  if (typeof _origGenSwimmerPDF === 'function') _origGenSwimmerPDF();
-};
-
-const _origExportCSV = window.exportCSV;
-window.exportCSV = function() {
-  if (!requireProFeature('Exportar Historial a Excel (.CSV)')) return;
-  if (typeof _origExportCSV === 'function') _origExportCSV();
-};
-
-const _origUpdateLicUI = window.updateLicenseStatusUI;
-window.updateLicenseStatusUI = function() {
-  if (typeof _origUpdateLicUI === 'function') _origUpdateLicUI();
-  document.querySelectorAll('#stats-panel-export summary').forEach(el => {
-    el.textContent = el.textContent.replace(/\s*🔒/g, '');
-    if (!window.isSwimTrackPro) el.textContent += ' 🔒';
-  });
-};
-if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
 // =========================================================
@@ -8475,33 +8449,7 @@ function shareScheduleWhatsApp() {
 // =========================================================
 // BLOQUEO PRO EN PHOTO-FINISH Y HORARIOS DE COMPETICIÓN
 // =========================================================
-const _origOpenPhotoFinish = window.openPhotoFinish;
-window.openPhotoFinish = async function() {
-  if (!requireProFeature('Photo-Finish 0.25x (Vídeo y Láser de Meta)')) return;
-  if (typeof _origOpenPhotoFinish === 'function') await _origOpenPhotoFinish();
-};
 
-const _origOpenHorariosView = window.openHorariosView;
-window.openHorariosView = function() {
-  if (!requireProFeature('Información y Horarios de Competición')) return;
-  if (typeof _origOpenHorariosView === 'function') _origOpenHorariosView();
-};
-
-const _origUpdateLicUI2 = window.updateLicenseStatusUI;
-window.updateLicenseStatusUI = function() {
-  if (typeof _origUpdateLicUI2 === 'function') _origUpdateLicUI2();
-  const pfBtn = document.querySelector('button[onclick*="openPhotoFinish"]');
-  if (pfBtn) {
-    pfBtn.textContent = pfBtn.textContent.replace(/\s*🔒/g, '');
-    if (!window.isSwimTrackPro) pfBtn.textContent += ' 🔒';
-  }
-  const horTitle = document.querySelector('button[onclick*="openHorariosView"] strong');
-  if (horTitle) {
-    horTitle.textContent = horTitle.textContent.replace(/\s*🔒/g, '');
-    if (!window.isSwimTrackPro) horTitle.textContent += ' 🔒';
-  }
-};
-if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 function getEditorCategoryKeys(cat) {
   if (cat === 'INFANTIL') return ['2012', '2013', 'INFANTIL'];
   if (cat === 'JUNIOR') return ['2009', '2010', '2011', 'JUNIOR'];
@@ -8570,11 +8518,6 @@ window.watchStatesByMode.te = { min: 0, sec: 0, cs: 0 };
   alert(`✅ Guardado: ${formatTime(sec)} aplicado en toda la app.`);
 };
 
- const _origSwitchPerfilTabFix = window.switchPerfilSubTab;
-window.switchPerfilSubTab = function(tab, btn) {
-  if (typeof _origSwitchPerfilTabFix === 'function') _origSwitchPerfilTabFix(tab, btn);
-  if (tab === 'system' && typeof initTableEditor === 'function') initTableEditor();
-};
 
  // =========================================================
 // ESTUDIO DE RITMOS EN 3 FASES: SALIDA · CRUCERO · REMATE
@@ -8761,45 +8704,7 @@ if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 // =========================================================
 // LIMPIEZA DE ETIQUETAS "PRO" DUPLICADAS
 // =========================================================
-const FULL_SYMBOL_RX = /[\u{1F300}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu;
 
-function cleanDuplicateProLabels() {
-  const cleanList = [
-    { sel: 'button[onclick*="openHorariosView"] strong', label: 'Información y Horarios Competición' },
-    { sel: 'button[onclick*="openPhotoFinish"]', label: 'Photo-Finish 0.25x (Vídeo y Láser de Meta)' }
-  ];
-  cleanList.forEach(item => {
-    const el = document.querySelector(item.sel);
-    if (!el) return;
-    el.textContent = item.label;
-    if (!window.isSwimTrackPro) {
-      const pill = document.createElement('span');
-      pill.className = 'pro-pill-badge';
-      pill.textContent = 'PRO';
-      el.appendChild(pill);
-    }
-  });
-  document.querySelectorAll('h1, h2, h3, h4, label, summary, button, span, p, small').forEach(el => {
-    if (el.id === 'topBackLabel' || el.classList.contains('hub-profile-bar')) return;
-    el.childNodes.forEach(n => {
-      if (n.nodeType === Node.TEXT_NODE && n.nodeValue) {
-        n.nodeValue = n.nodeValue.replace(FULL_SYMBOL_RX, '').replace(/\s{2,}/g, ' ');
-      }
-    });
-    const pills = el.querySelectorAll('.pro-pill-badge');
-    pills.forEach((p, idx) => { if (idx > 0 || window.isSwimTrackPro) p.remove(); });
-  });
-}
-cleanDuplicateProLabels();
-
-
-
-const _origLicCleanPro = window.updateLicenseStatusUI;
-window.updateLicenseStatusUI = function() {
-  if (typeof _origLicCleanPro === 'function') _origLicCleanPro();
-  cleanDuplicateProLabels();
-};
-cleanDuplicateProLabels();
 
   // =========================================================
 // FASE 1B: RULETA DIGITAL UNIFICADA (MANUAL · PACE · CONV · TE)
@@ -8854,6 +8759,77 @@ window.sendWhatsAppMessage = function(text) {
   else openCleanWhatsAppUrl(text);
 };
 
+// =========================================================
+// CONTROL UNIFICADO DE LICENCIA PRO Y PESTAÑAS DE PERFIL
+// =========================================================
+function updateLicenseStatusUI() {
+  const profBtn = document.querySelector('button[onclick*="openLicenseModal"]');
+  if (profBtn) {
+    profBtn.textContent = window.isSwimTrackPro
+      ? 'Suscripción SwimTrack PRO Activa'
+      : 'Suscribirse a SwimTrack PRO (Anual)';
+    profBtn.style.background = window.isSwimTrackPro ? 'rgba(16,185,129,0.18)' : '';
+    profBtn.style.color = window.isSwimTrackPro ? '#34d399' : '';
+    profBtn.style.border = window.isSwimTrackPro ? '1px solid #10b981' : '';
+  }
+
+  document.querySelectorAll('.pro-pill-badge, .pro-lock-badge').forEach(el => el.remove());
+
+  if (!window.isSwimTrackPro) {
+    const proSelectors = [
+      'button[onclick*="cascada"] strong',
+      'button[onclick*="entrene"] strong',
+      'button[onclick*="openReactionView"] strong',
+      'button[onclick*="openManualDirect(\'pace\')"] strong',
+      'button[onclick*="openOracleView"] strong',
+      'button[onclick*="openHorariosView"] strong',
+      'button[onclick*="openPhotoFinish"]',
+      '#stats-panel-export summary'
+    ];
+    document.querySelectorAll(proSelectors.join(', ')).forEach(el => {
+      const pill = document.createElement('span');
+      pill.className = 'pro-pill-badge';
+      pill.textContent = 'PRO';
+      el.appendChild(pill);
+    });
+  }
+}
+
+function switchPerfilSubTab(panel, btn) {
+  if (!window.isSwimTrackPro && panel === 'backup') {
+    return requireProFeature('Copia de Seguridad y Restauración (Backup)');
+  }
+  if (!window.isSwimTrackPro && panel === 'system') {
+    return requireProFeature('Editor Avanzado de Tablas RFEN / WAQ');
+  }
+  ['swimmers', 'backup', 'system'].forEach(id => {
+    document.getElementById('perfil-panel-' + id)?.classList.toggle('hidden', id !== panel);
+  });
+  document.querySelectorAll('#perfilSubTabs .sub-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (panel === 'system' && typeof initTableEditor === 'function') initTableEditor();
+}
+
+// Protección PRO en PDF y Excel
+const _origGenSwimmerPDF = window.generateSwimmerPDF;
+window.generateSwimmerPDF = function() {
+  if (!requireProFeature('Generar Informe PDF del Nadador')) return;
+  if (typeof _origGenSwimmerPDF === 'function') _origGenSwimmerPDF();
+};
+
+const _origExportCSV = window.exportCSV;
+window.exportCSV = function() {
+  if (!requireProFeature('Exportar Historial a Excel (.CSV)')) return;
+  if (typeof _origExportCSV === 'function') _origExportCSV();
+};
+
+// Arranque único de la aplicación
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof initTableEditor === 'function') initTableEditor();
+  if (typeof initSwimTrackLicense === 'function') initSwimTrackLicense();
+  if (profiles.length === 0) showTab('perfil');
+  else showTab('home');
+});
 
 
   
