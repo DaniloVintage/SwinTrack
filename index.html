@@ -514,6 +514,42 @@ input, textarea {
   -webkit-user-select: text !important;
 }
 
+/* UNIFICACION VISUAL DE PAGINAS INTERIORES CON LA PORTADA */
+.card, details.modern-acc {
+  background: rgba(15, 23, 42, 0.90) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+.event-box, .seg-group, .sub-tabs {
+  background: rgba(9, 13, 22, 0.85) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+  border-radius: 14px !important;
+}
+.seg-btn, .sub-tab-btn {
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
+.seg-btn.active, .sub-tab-btn.active {
+  background: linear-gradient(135deg, #0284c7, #00b4d8) !important;
+  color: #ffffff !important;
+}
+.btn-green, .btn-start-pro {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(52, 211, 153, 0.45) !important;
+}
+.btn-start-pro span { color: rgba(255, 255, 255, 0.88) !important; }
+#topBackBar button {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(56, 189, 248, 0.35) !important;
+  border-radius: 14px !important;
+}
+body.sun-mode .card, body.sun-mode details.modern-acc,
+body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
 
   
 </style>
@@ -8946,22 +8982,37 @@ window.showTab = function(tab, isBackNav = false) {
 // =========================================================
 // LIMPIEZA DE ETIQUETAS "PRO" DUPLICADAS
 // =========================================================
+const FULL_SYMBOL_RX = /[\u{1F300}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu;
+
 function cleanDuplicateProLabels() {
-  const horTitle = document.querySelector('button[onclick*="openHorariosView"] strong');
-  if (horTitle) {
-    horTitle.textContent = 'Información y Horarios Competición';
+  const cleanList = [
+    { sel: 'button[onclick*="openHorariosView"] strong', label: 'Información y Horarios Competición' },
+    { sel: 'button[onclick*="openPhotoFinish"]', label: 'Photo-Finish 0.25x (Vídeo y Láser de Meta)' }
+  ];
+  cleanList.forEach(item => {
+    const el = document.querySelector(item.sel);
+    if (!el) return;
+    el.textContent = item.label;
     if (!window.isSwimTrackPro) {
       const pill = document.createElement('span');
       pill.className = 'pro-pill-badge';
       pill.textContent = 'PRO';
-      horTitle.appendChild(pill);
+      el.appendChild(pill);
     }
-  }
-  document.querySelectorAll('strong, button, summary').forEach(el => {
+  });
+  document.querySelectorAll('h1, h2, h3, h4, label, summary, button, span, p, small').forEach(el => {
+    if (el.id === 'topBackLabel' || el.classList.contains('hub-profile-bar')) return;
+    el.childNodes.forEach(n => {
+      if (n.nodeType === Node.TEXT_NODE && n.nodeValue) {
+        n.nodeValue = n.nodeValue.replace(FULL_SYMBOL_RX, '').replace(/\s{2,}/g, ' ');
+      }
+    });
     const pills = el.querySelectorAll('.pro-pill-badge');
     pills.forEach((p, idx) => { if (idx > 0 || window.isSwimTrackPro) p.remove(); });
   });
 }
+cleanDuplicateProLabels();
+
 
 
 const _origLicCleanPro = window.updateLicenseStatusUI;
