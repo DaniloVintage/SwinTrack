@@ -1706,9 +1706,10 @@ body.sun-mode .event-box, body.sun-mode .seg-group, body.sun-mode .sub-tabs {
           <label style="margin-top:0;">Tu Club (opcional: lo detecta solo del nadador)</label>
           <input type="text" id="campReportClubInput" placeholder="Ej. Ferca, Valenciano, Delfín...">
 
-          <label for="campResultPdfInput" class="btn-primary" style="margin-top:10px;padding:12px;font-size:0.88rem;cursor:pointer;text-transform:none;letter-spacing:0;">
-            📂 Subir PDF de Resultados del Campeonato
-          </label>
+         <label for="campResultPdfInput" onclick="if(!requireProFeature('Informe Post-Campeonato (Análisis PDF)')) return false;" class="btn-primary" style="margin-top:10px;padding:12px;font-size:0.88rem;cursor:pointer;text-transform:none;letter-spacing:0;">
+  Subir PDF de Resultados del Campeonato
+</label>
+
           <input type="file" id="campResultPdfInput" accept=".pdf,application/pdf" class="hidden" onchange="analyzePostChampionship(this)">
 
           <div id="campReportStatus" style="font-size:0.8rem;color:var(--accent);margin-top:10px;display:none;"></div>
@@ -7953,6 +7954,7 @@ function parsePostChampLines(rawText) {
   return { eventsMap, pool, champDate };
 }
 async function analyzePostChampionship(inputEl) {
+  if (!requireProFeature('Informe Post-Campeonato (Análisis PDF)')) { if (inputEl) inputEl.value = ''; return; }
   const file = inputEl?.files?.item(0);
   if (!file) return;
   if (profiles.length === 0) return alert('Crea primero un perfil de nadador.');
