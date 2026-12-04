@@ -2644,47 +2644,29 @@ const VIEW_TITLES = {
 
 };
 
-  window.currentViewTab = 'home';
+window.currentViewTab = 'home';
 window.lastHubTab = 'home';
-
-const PARENT_VIEWS = {
-  'series': 'hub-entrene',
-  'cascada': 'hub-entrene',
-  'entrene': 'hub-entrene',
-  'reaction': 'hub-entrene',
-  'oracle': 'hub-proyeccion',
-'horarios': 'hub-proyeccion',
-  'photofinish': 'crono',
-  'hub-entrene': 'home',
-  'hub-proyeccion': 'home',
-  'hub-historial': 'home',
-  'hub-carga': 'home',
-  'crono': 'home',
-  'perfil': 'home',
-'guia': 'home'
-};
+window.navStack = ['home'];
 
 function goBackStep() {
-  const views = [
-    'series', 'cascada', 'entrene', 'reaction',
-    'oracle', 'photofinish', 'manual', 'history',
-    'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
-    'crono', 'perfil'
-  ];
-  const cur = views.find(v => {
-    const el = document.getElementById('view-' + v);
-    return el && !el.classList.contains('hidden');
-  }) || 'home';
-
-  if (cur === 'manual' || cur === 'history') {
-    return showTab(window.lastHubTab || 'home');
+  if (window.navStack.length > 1) {
+    window.navStack.pop();
+    showTab(window.navStack.at(-1) || 'home', true);
+  } else {
+    showTab('home', true);
   }
-  const parent = PARENT_VIEWS[cur] || 'home';
-  showTab(parent);
 }
 
+function showTab(tab, isBackNav = false) {
+  if (!tab) return;
 
-function showTab(tab) {
+  // 1. Historial de navegación
+  if (!isBackNav) {
+    if (tab === 'home') window.navStack = ['home'];
+    else if (window.navStack.at(-1) !== tab) window.navStack.push(tab);
+  }
+
+  // 2. Apagar cámara si salimos de Photo-Finish
   if (tab !== 'photofinish' && window.pfStream) {
     window.pfStream.getTracks().forEach(t => t.stop());
     window.pfStream = null;
@@ -2692,20 +2674,14 @@ function showTab(tab) {
 
   window.currentViewTab = tab;
   if (tab.startsWith('hub-')) window.lastHubTab = tab;
-  const backBtn = document.querySelector('#topBackBar button');
-  if (backBtn) backBtn.onclick = goBackStep;
-  const backLabel = document.getElementById('topBackLabel');
-  if (backLabel) {
-    const parent = (tab === 'manual' || tab === 'history') ? window.lastHubTab : (PARENT_VIEWS[tab] || 'home');
-    backLabel.textContent = parent === 'home' ? '← Volver a Inicio' : '← Volver atrás';
-  }
 
+  // 3. Mostrar/ocultar vistas
   const allViews = [
     'home', 'hub-entrene', 'hub-proyeccion', 'hub-historial', 'hub-carga',
     'crono', 'manual', 'series', 'cascada', 'entrene', 'history', 'perfil',
     'photofinish', 'oracle', 'reaction', 'guia', 'horarios'
   ];
-   allViews.forEach(v => {
+  allViews.forEach(v => {
     const el = document.getElementById('view-' + v);
     if (el) {
       el.classList.toggle('hidden', v !== tab);
@@ -2717,23 +2693,39 @@ function showTab(tab) {
     }
   });
 
-
+  // 4. Barra superior "Volver"
   const topBar = document.getElementById('topBackBar');
   const topTitle = document.getElementById('topBackTitle');
+  const backLabel = document.getElementById('topBackLabel');
   if (topBar) {
     topBar.classList.toggle('hidden', tab === 'home');
     if (topTitle) topTitle.textContent = VIEW_TITLES[tab] || 'INICIO';
+    if (backLabel) {
+      const prev = window.navStack.length > 1 ? window.navStack.at(-2) : 'home';
+      backLabel.textContent = prev === 'home' ? '← Volver a Inicio' : '← Volver atrás';
+    }
   }
 
-  if (tab === 'history' && typeof renderEvolutionChart === 'function') {
-    renderEvolutionChart();
-    if (typeof renderHistory === 'function') renderHistory();
-  }
-  if (tab === 'perfil' && typeof renderProfilesList === 'function') {
-    renderProfilesList();
-  }
+  // 5. Sincronizar barra inferior ergonómica
+  const mapGroup = {
+    'home': 'home', 'guia': 'home',
+    'crono': 'crono', 'photofinish': 'crono',
+    'hub-entrene': 'hub-entrene', 'series': 'hub-entrene', 'cascada': 'hub-entrene', 'entrene': 'hub-entrene', 'reaction': 'hub-entrene',
+    'hub-proyeccion': 'hub-proyeccion', 'oracle': 'hub-proyeccion', 'horarios': 'hub-proyeccion',
+    'hub-historial': 'hub-historial', 'history': 'hub-historial',
+    'hub-carga': 'hub-carga', 'manual': 'hub-carga'
+  };
+  const activeKey = mapGroup[tab] || 'none';
+  document.querySelectorAll('#proBottomNav .pro-nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.nav === activeKey);
+  });
+
+  // 6. Refrescos específicos
+  if (tab === 'history' && typeof renderHistory === 'function') renderHistory();
+  if (tab === 'perfil' && typeof renderProfileSelect === 'function') renderProfileSelect();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 
 function openManualDirect(subTab) {
   showTab('manual');
@@ -7547,33 +7539,11 @@ window.navStack = ['home'];
 
 const _origShowTab = window.showTab;
 window.showTab = function(tab, isBackNav = false) {
-  if (!isBackNav && tab) {
-    if (tab === 'home') {
-      window.navStack = ['home'];
-    } else if (window.navStack[window.navStack.length - 1] !== tab) {
-      window.navStack.push(tab);
-    }
-  }
-
-  if (typeof _origShowTab === 'function') {
-    _origShowTab(tab);
-  }
-
-  const backLabel = document.getElementById('topBackLabel');
-  if (backLabel) {
-    const prev = window.navStack.length > 1 ? window.navStack[window.navStack.length - 2] : 'home';
-    backLabel.textContent = prev === 'home' ? '← Volver a Inicio' : '← Volver atrás';
-  }
+  // ... borra todo esto ...
 };
 
 window.goBackStep = function() {
-  if (window.navStack.length > 1) {
-    window.navStack.pop();
-    const prevTab = window.navStack[window.navStack.length - 1] || 'home';
-    window.showTab(prevTab, true);
-  } else {
-    window.showTab('home', true);
-  }
+  // ... borra todo esto ...
 };
 
 document.addEventListener('click', (e) => {
@@ -7584,6 +7554,7 @@ document.addEventListener('click', (e) => {
     window.goBackStep();
   }
 }, true);
+
 // Blindaje directo de Backup y Tablas/Guía en Perfil
 const _origSwitchPerfilSubTab = window.switchPerfilSubTab;
 window.switchPerfilSubTab = function(tab, btn) {
@@ -8885,37 +8856,6 @@ window.updateLicenseStatusUI = function() {
 if (typeof updateLicenseStatusUI === 'function') updateLicenseStatusUI();
 
 
-// =========================================================
-// SINCRONIZACION DE BARRA INFERIOR ERGONOMICA
-// =========================================================
-const _origShowTabBottomNav = window.showTab;
-window.showTab = function(tab, isBackNav = false) {
-  if (typeof _origShowTabBottomNav === 'function') _origShowTabBottomNav(tab, isBackNav);
-  const mapGroup = {
-    'home': 'home', 'guia': 'home',
-    'crono': 'crono', 'photofinish': 'crono',
-    'hub-entrene': 'hub-entrene', 'series': 'hub-entrene', 'cascada': 'hub-entrene', 'entrene': 'hub-entrene', 'reaction': 'hub-entrene',
-    'hub-proyeccion': 'hub-proyeccion', 'oracle': 'hub-proyeccion', 'horarios': 'hub-proyeccion',
-    'hub-historial': 'hub-historial', 'history': 'hub-historial',
-    'hub-carga': 'hub-carga', 'manual': 'hub-carga',
-    'perfil': 'none'
-  };
-  const activeKey = mapGroup[tab] || 'none';
-  document.querySelectorAll('#proBottomNav .pro-nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.nav === activeKey);
-  });
-};
-(function liftBottomNavToBody() {
-  const nav = document.getElementById('proBottomNav');
-  if (!nav) return;
-  document.body.appendChild(nav);
-  nav.style.setProperty('display', 'flex', 'important');
-  nav.style.setProperty('position', 'fixed', 'important');
-  nav.style.setProperty('bottom', '0', 'important');
-  nav.style.setProperty('left', '0', 'important');
-  nav.style.setProperty('right', '0', 'important');
-  nav.style.setProperty('z-index', '9990', 'important');
-})();
 
 
 // =========================================================
